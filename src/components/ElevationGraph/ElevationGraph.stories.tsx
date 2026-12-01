@@ -56,6 +56,27 @@ export const RouteDetailOverlay: StoryObj<typeof ElevationGraphView> = {
     },
 };
 
+// The ride screen's bottom bar on a phone in landscape is ~12% of screen height (~50dp), and
+// the rider on a climb sits at or near the highest point - the tightest spot for the avatar.
+const teideSummit = (teideRoute as any).points.reduce(
+    (best: any, p: any) => (p.elevation > best.elevation ? p : best),
+    (teideRoute as any).points[0],
+).routeDistance;
+
+export const RideBottomBarAtSummit: StoryObj<typeof ElevationGraphView> = {
+    args: {
+        width: 800,
+        height: 50,
+        showColors: true,
+        showLine: true,
+        showXAxis: false,
+        showYAxis: false,
+        ...computeGraphPoints(teideRoute as any, 800, 50, {}),
+        markerPosition: teideSummit,
+        currentAvatar: { shirt: '#079FDD' },
+    },
+};
+
 export const RidePreview2km: StoryObj<typeof ElevationGraphView> = {
     args: {
         width: 350,

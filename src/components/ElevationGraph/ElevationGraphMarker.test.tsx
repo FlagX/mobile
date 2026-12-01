@@ -1,7 +1,8 @@
 import React from 'react';
 import { render } from '@testing-library/react-native';
-import { ElevationGraphMarker } from './ElevationGraphMarker';
+import { ElevationGraphMarker, AVATAR_MAX_SIZE, AVATAR_MIN_SIZE } from './ElevationGraphMarker';
 import { GraphPoint } from './types';
+import { computeGraphPoints, computeMargins } from './utils';
 
 const mockAvatarMarker = jest.fn();
 jest.mock('./AvatarMarker', () => ({
@@ -83,5 +84,52 @@ describe('ElevationGraphMarker', () => {
     test('non-loop route beyond the end is not drawn (unchanged behaviour)', () => {
         renderMarker(LAP_LENGTH + 1000, false);
         expect(mockAvatarMarker).not.toHaveBeenCalled();
+    });
+});
+
+describe('ElevationGraphMarker avatar size', () => {
+    // A steady 10% climb (e.g. Lago del Sambuco): the rider is always at or near the highest
+    // point of the profile, i.e. as close to the top of the canvas as the avatar ever gets.
+    const CLIMB_LENGTH = 10000;
+    const climb = {
+        id: 'climb',
+        title: 'climb',
+        distance: CLIMB_LENGTH,
+        points: Array.from({ length: 101 }, (_, i) => ({
+            routeDistance: i * 100,
+            elevation: i * 10,
+            slope: 10,
+        })),
+    } as any;
+
+    const renderOnGraph = (width: number, height: number) => {
+        const margins = computeMargins(false, false);
+        const { graphPoints, domain } = computeGraphPoints(climb, width, height, {});
+        render(
+            <ElevationGraphMarker
+                domain={domain}
+                margins={margins}
+                plotWidth={width - margins.left - margins.right}
+                plotHeight={height - margins.top - margins.bottom}
+                graphPoints={graphPoints}
+                markerPosition={CLIMB_LENGTH}
+            />
+        );
+        return mockAvatarMarker.mock.calls[0][0];
+    };
+
+    beforeEach(() => mockAvatarMarker.mockClear());
+
+    test('short strip (phone bottom bar, ~50dp): avatar shrinks to the room above the summit', () => {
+        const { cy, size } = renderOnGraph(800, 50);
+        expect(size).toBeLessThan(AVATAR_MAX_SIZE);
+        expect(size).toBeGreaterThanOrEqual(AVATAR_MIN_SIZE);
+        expect(size).toBe(Math.max(AVATAR_MIN_SIZE, Math.floor(cy)));
+    });
+
+    test('tall graph: full-size avatar fits above the summit', () => {
+        const { cy, size } = renderOnGraph(800, 300);
+        expect(size).toBe(AVATAR_MAX_SIZE);
+        expect(cy - size).toBeGreaterThanOrEqual(0);
     });
 });

@@ -39,9 +39,10 @@ export const AvatarMarker = ({
     const avatarHeight = size;
     const avatarWidth = avatarHeight * (originalWidth / originalHeight);
 
-    // Position avatar: centered horizontally over cx, bottom edge just above cy
+    // Position avatar: centered horizontally over cx, bottom edge just above cy - but never above
+    // the top of the canvas, which would crop it. If there isn't room, it overlaps the line instead.
     const avatarX = cx - avatarWidth / 2;
-    const avatarY = cy - avatarHeight;
+    const avatarY = Math.max(0, cy - avatarHeight);
 
     const helmetOverride = avatar?.helmet;
 

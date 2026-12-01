@@ -46,6 +46,37 @@ const resolveLapPosition = (
     return inLap;
 };
 
+/** Avatar height on a graph with enough room above its highest point. */
+export const AVATAR_MAX_SIZE = 40;
+/** Never shrink the avatar below this, even on a very short strip - it has to stay recognisable. */
+export const AVATAR_MIN_SIZE = 20;
+
+/**
+ * Height of the avatar for this graph: as tall as the room between the top of the canvas and the
+ * highest point of the profile allows, capped at `AVATAR_MAX_SIZE`.
+ *
+ * The avatar stands on the line, and the marker canvas crops whatever is drawn above its top
+ * edge. The headroom `computeGraphPoints` reserves above the highest point scales with the graph
+ * height, so on a short strip (the ~50dp bottom bar or compact 2km preview on a phone in
+ * landscape) it is far less than a full-size avatar: on a steady climb, where the rider sits at or
+ * near the highest point, the top of the avatar was cut off. Sizing it per graph rather than per
+ * position keeps it from growing and shrinking as the rider climbs.
+ */
+export const getAvatarSize = (
+    graphPoints: GraphPoint[],
+    domain: GraphDomain,
+    margins: GraphMargins,
+    plotHeight: number,
+): number => {
+    if (graphPoints.length === 0) return AVATAR_MAX_SIZE;
+
+    const peak = graphPoints.reduce((max, p) => Math.max(max, p.y), -Infinity);
+    const peakPx = margins.top + domainToPixel(peak, domain.yMin, domain.yMax, plotHeight, 0);
+    if (!Number.isFinite(peakPx)) return AVATAR_MAX_SIZE;
+
+    return Math.min(AVATAR_MAX_SIZE, Math.max(AVATAR_MIN_SIZE, Math.floor(peakPx)));
+};
+
 export const ElevationGraphMarker = ({
     domain,
     margins,
@@ -61,6 +92,7 @@ export const ElevationGraphMarker = ({
 }: ElevationGraphMarkerProps) => {
     const domainRaw = { min: domain.xMin / xScale.value, max: domain.xMax / xScale.value };
     const toGraphPosition = (position: number) => resolveLapPosition(position, domainRaw, lapMode, lapLength);
+    const avatarSize = getAvatarSize(graphPoints, domain, margins, plotHeight);
 
     // Helper to get interpolated Y domain value at a given scaled X domain value
     const getElevationYDomainAtXDomain = (targetXDomain: number): number | null => {
@@ -163,6 +195,7 @@ export const ElevationGraphMarker = ({
                     cx={marker.cx}
                     cy={marker.cy}
                     avatar={marker.avatarConfig}
+                    size={avatarSize}
                     isCurrentUser={marker.isCurrentUser}
                 />
             ))}
