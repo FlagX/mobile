@@ -45,6 +45,7 @@ export const PasswordEdit = ({
                 )}
                 <View style={[inputWrapperStyle, styles.inputWrapperFixed]}>
                     <TextInput
+                        disableFullscreenUI
                         style={inputStyle}
                         value={value ?? ''}
                         onChangeText={onChangeText}

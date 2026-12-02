@@ -21,6 +21,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ButtonBar } from '../ButtonBar';
 import { colors, textSizes } from '../../theme';
 import { useLogging, useUnmountEffect, useScreenLayout } from '../../hooks';
+// Imported from its own file rather than the hooks barrel: many tests of dialog-hosting
+// components replace '../../hooks' with a fixed set of mocks, and this hook needs none.
+import { useKeyboardPan } from '../../hooks/render/useKeyboardPan';
 import { EventLogger } from 'gd-eventlog';
 
 // Conditional import - same pattern as DeviceEntry/RouteItemView/WorkoutItemView: a static
@@ -142,6 +145,12 @@ export const Dialog = ({
     const [isModalActive, setIsModalActive] = useState(false);
     const [isAnimating, setIsAnimating] = useState(false);
 
+    // Android draws the keyboard over the Modal without resizing or panning it (see
+    // useKeyboardPan), so the dialog moves its content up itself when the keyboard would
+    // otherwise cover the focused field.
+    const keyboardPan = useKeyboardPan();
+    const keyboardSpaceStyle = { transform: [{ translateY: -keyboardPan }] };
+
     const isCompact = layout === 'compact';
     const NAV_BAR_HEIGHT = 56;
     const stripHeight = NAV_BAR_HEIGHT;
@@ -262,7 +271,7 @@ export const Dialog = ({
                 statusBarTranslucent
                 navigationBarTranslucent
             >
-                <GestureHandlerRootView style={styles.fullScreenWrapper}>
+                <GestureHandlerRootView style={[styles.fullScreenWrapper, keyboardSpaceStyle]}>
                     <Animated.View style={[
                         styles.fullScreenWrapper,
                         { transform: [dynamicTransform] },
@@ -307,7 +316,7 @@ export const Dialog = ({
             statusBarTranslucent
             navigationBarTranslucent
         >
-            <GestureHandlerRootView style={styles.fullScreenWrapper}>
+            <GestureHandlerRootView style={[styles.fullScreenWrapper, keyboardSpaceStyle]}>
                 <TouchableWithoutFeedback onPress={onOutsideClick}>
                     <View style={styles.overlay}>
                         <TouchableWithoutFeedback>

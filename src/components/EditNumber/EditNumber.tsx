@@ -112,6 +112,7 @@ export const EditNumber = ({
             <View style={styles.row}>
                 <Text style={[styles.label, labelStyle]}>{label}</Text>
                 <TextInput
+                    disableFullscreenUI
                     style={[
                         styles.input,
                         inputWidthStyle, // Apply dynamic width here

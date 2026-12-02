@@ -17,6 +17,13 @@ describe('EditNumber', () => {
         expect(getByDisplayValue('224')).toBeTruthy();
     });
 
+    // Android's full-screen keyboard editing mode (landscape) puts the text in the screen's
+    // top-left corner, where rounded display corners cut it off.
+    it('edits in place instead of in the full-screen keyboard mode', () => {
+        const { getByDisplayValue } = render(<EditNumber {...MOCK_EDIT_NUMBER_PROPS} />);
+        expect(getByDisplayValue('224').props.disableFullscreenUI).toBe(true);
+    });
+
     it('renders without a value', () => {
         const { getByText } = render(<EditNumber label="Empty" onValueChange={jest.fn()} />);
         expect(getByText('Empty')).toBeTruthy();

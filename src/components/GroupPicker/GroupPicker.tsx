@@ -70,6 +70,7 @@ export const GroupPicker = (props: GroupPickerProps) => {
         return (
             <View style={styles.container}>
                 <TextInput
+                    disableFullscreenUI
                     style={styles.input}
                     value={newGroup}
                     onChangeText={setNewGroup}

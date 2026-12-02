@@ -43,6 +43,7 @@ export const ServerTextField = ({
         <View style={inline ? styles.inline : styles.container}>
             {!!label && <Text style={styles.label}>{label}</Text>}
             <TextInput
+                disableFullscreenUI
                 style={[styles.input, error && styles.inputError, readOnly && styles.inputReadOnly]}
                 value={text}
                 onChangeText={handleChange}
