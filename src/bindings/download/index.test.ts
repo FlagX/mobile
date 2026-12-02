@@ -9,6 +9,7 @@ jest.mock('react-native-fs', () => ({
         exists: jest.fn().mockResolvedValue(false),
         unlink: jest.fn().mockResolvedValue(undefined),
         moveFile: jest.fn().mockResolvedValue(undefined),
+        stat: jest.fn().mockResolvedValue({ size: 0 }),
         ExternalDirectoryPath: '/storage/emulated/0/Android/data/com.incyclist.app/files',
         DocumentDirectoryPath: '/data/user/0/com.incyclist.app/files',
     },
@@ -23,6 +24,11 @@ jest.mock('react-native', () => ({
 }));
 
 const flushPromises = () => new Promise((resolve) => setImmediate(resolve));
+
+const headResponse = (ok: boolean, contentLength?: number) => ({
+    ok,
+    headers: { get: (name: string) => (name.toLowerCase() === 'content-length' && contentLength !== undefined ? String(contentLength) : null) },
+});
 
 describe('buildVideoUrl', () => {
     test('Unix absolute path produces a 3-slash video:// URL', () => {
@@ -71,6 +77,9 @@ describe('MobileDownloadSession', () => {
         (RNFS.exists as jest.Mock).mockResolvedValue(false);
         (RNFS.unlink as jest.Mock).mockResolvedValue(undefined);
         (RNFS.moveFile as jest.Mock).mockResolvedValue(undefined);
+        (RNFS.stat as jest.Mock).mockResolvedValue({ size: 0 });
+        // Default: the size check is inconclusive, so a download starts as before.
+        global.fetch = jest.fn().mockResolvedValue(headResponse(false));
     });
 
     afterEach(() => {
@@ -148,5 +157,64 @@ describe('MobileDownloadSession', () => {
 
         expect(emitSpy).toHaveBeenCalledWith('error', moveError);
         expect(emitSpy).not.toHaveBeenCalledWith('done', expect.anything());
+    });
+
+    describe('temp file left over from an earlier session', () => {
+        const VIDEO_BYTES = 2508217062;
+
+        // Only the temp file exists; the final destination does not.
+        const givenTempFile = (size: number) => {
+            (RNFS.exists as jest.Mock).mockImplementation(async (p: string) => p === tempFileName);
+            (RNFS.stat as jest.Mock).mockResolvedValue({ size });
+        };
+
+        const start = async () => {
+            const session = new MobileDownloadSession(url, fileName);
+            session.on('error', () => { /* asserted via emitSpy */ });
+            const emitSpy = jest.spyOn(session, 'emit');
+            session.start();
+            await flushPromises();
+            await flushPromises();
+            return emitSpy;
+        };
+
+        test('a complete temp file is moved into place without downloading again', async () => {
+            givenTempFile(VIDEO_BYTES);
+            (global.fetch as jest.Mock).mockResolvedValue(headResponse(true, VIDEO_BYTES));
+
+            const emitSpy = await start();
+
+            expect(global.fetch).toHaveBeenCalledWith(url, { method: 'HEAD' });
+            expect(createDownloadTask).not.toHaveBeenCalled();
+            expect(RNFS.moveFile).toHaveBeenCalledWith(tempFileName, fileName);
+            expect(emitSpy).toHaveBeenCalledWith('done', 'video:///storage/emulated/0/Android/data/com.incyclist.app/files/videos/FR_Galibier_Demo.mp4');
+        });
+
+        test('an incomplete temp file is downloaded again', async () => {
+            givenTempFile(Math.floor(VIDEO_BYTES * 0.82));
+            (global.fetch as jest.Mock).mockResolvedValue(headResponse(true, VIDEO_BYTES));
+
+            await start();
+
+            expect(createDownloadTask).toHaveBeenCalledWith(expect.objectContaining({ destination: tempFileName }));
+            expect(RNFS.moveFile).not.toHaveBeenCalled();
+        });
+
+        test('if the size check fails, it downloads as before', async () => {
+            givenTempFile(VIDEO_BYTES);
+            (global.fetch as jest.Mock).mockRejectedValue(new Error('Network request failed'));
+
+            await start();
+
+            expect(createDownloadTask).toHaveBeenCalled();
+            expect(RNFS.moveFile).not.toHaveBeenCalled();
+        });
+
+        test('without a temp file, no size check is made', async () => {
+            await start();
+
+            expect(global.fetch).not.toHaveBeenCalled();
+            expect(createDownloadTask).toHaveBeenCalled();
+        });
     });
 });

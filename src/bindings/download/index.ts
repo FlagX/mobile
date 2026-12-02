@@ -76,8 +76,15 @@ export class MobileDownloadSession extends EventEmitter implements IDownloadSess
 
 
         RNFS.mkdir(videoDir)
-            .then(() => {
+            .then(() => this.isTempFileComplete())
+            .then((complete) => {
                 if (this.stopped) return;
+
+                if (complete) {
+                    this.logger.logEvent({message: 'DownloadSession found completed download', url: this.url, fileName: this.tempFileName})
+                    this.finalizeDownload();
+                    return;
+                }
 
                 const id = path.parse(this.fileName).name;
                 this.task = createDownloadTask({
@@ -158,6 +165,39 @@ export class MobileDownloadSession extends EventEmitter implements IDownloadSess
         this.logger.logEvent({message: 'DownloadSession start download', url: this.url})
 
         this.task.start()
+    }
+
+    // A download can be complete on disk without ever having been moved into
+    // place. If the app is swiped away while downloading, its process is kept
+    // alive only by the downloader's foreground service - and Android kills it
+    // ("remove task") the moment that service ends, i.e. right after the
+    // library reports 'done' and before finalizeDownload() gets to move the
+    // file. The route is then still "not downloaded", and pressing Download
+    // again would fetch the whole video a second time. So before starting a
+    // download, a temp file that already has the full size is finalized
+    // instead. Any failure to tell (offline, no Content-Length, ...) falls
+    // back to downloading as before.
+    private async isTempFileComplete(): Promise<boolean> {
+        try {
+            if (!(await RNFS.exists(this.tempFileName))) return false;
+
+            const [stat, expectedBytes] = await Promise.all([
+                RNFS.stat(this.tempFileName),
+                this.getRemoteSize(),
+            ]);
+            return expectedBytes !== undefined && Number(stat.size) === expectedBytes;
+        }
+        catch {
+            return false;
+        }
+    }
+
+    private async getRemoteSize(): Promise<number | undefined> {
+        const response = await fetch(this.url, { method: 'HEAD' });
+        if (!response.ok) return undefined;
+
+        const length = Number(response.headers.get('content-length'));
+        return Number.isFinite(length) && length > 0 ? length : undefined;
     }
 
     // Relocates the completed download from the temp path to the real
