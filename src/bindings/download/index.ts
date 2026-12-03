@@ -82,8 +82,9 @@ export class MobileDownloadSession extends EventEmitter implements IDownloadSess
 
                 if (complete) {
                     this.logger.logEvent({message: 'DownloadSession found completed download', url: this.url, fileName: this.tempFileName})
-                    this.finalizeDownload();
-                    return;
+                    // finalizeDownload() reports its own failures as 'error'; returning it keeps
+                    // the promise in this chain rather than leaving it floating
+                    return this.finalizeDownload();
                 }
 
                 const id = path.parse(this.fileName).name;
