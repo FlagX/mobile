@@ -1,5 +1,5 @@
 import { EventEmitter } from 'events'
-import { NativeEventEmitter, NativeModules, Platform } from 'react-native'
+import { Platform } from 'react-native'
 import BleManager, { BleManagerDidUpdateStateEvent, BleState, Peripheral } from 'react-native-ble-manager'
 import {
     BleBinding,
@@ -11,8 +11,9 @@ import { BlePeripheralRN } from './peripheral'
 import { EventLogger } from 'gd-eventlog'
 import { PermissionService } from '../../services'
 
-const BleManagerModule = NativeModules.BleManager
-const bleEmitter = new NativeEventEmitter(BleManagerModule)
+// results already queued natively may still arrive shortly after a scan was stopped
+const LATE_RESULT_GRACE = 5000
+const LATE_RESULT_LOG_INTERVAL = 60000
 
 export class BleBindingRN extends EventEmitter implements BleBinding {
 
@@ -21,6 +22,9 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
     private _state: BleInterfaceState | undefined
     private authState: 'unknown' | 'known' = 'unknown'
     private scanning = false
+    private scanStoppedAt = 0
+    private lateResults = 0
+    private lateResultsLoggedAt = 0
     private started = false
 
     private logger = new EventLogger('BLE')
@@ -147,10 +151,12 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
 
 
     onScanStopped() {
-        this.scanning = false
+        this.setScanStopped()
     }
 
     onDiscoverPeripheral(announced:Peripheral) {
+        this.checkForLateResult()
+
         try {
             const peripheral = new BlePeripheralRN(announced)
 
@@ -175,9 +181,6 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
         this.scanning = true
 
         this.logger.logEvent({message:'starting BLE peripheral scan ...'})
-
-        
-        bleEmitter.addListener( 'BleManagerDiscoverPeripheral',this.onDiscoverPeripheral.bind(this))
 
         BleManager.scan( { 
             serviceUUIDs:serviceUUIDs ?? [],
@@ -206,10 +209,39 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
         this.logger.logEvent({message:'stopping BLE peripheral scan'})
 
         BleManager.stopScan()
+            // success only means the call was accepted: Android also reports it when there was
+            // no scanner to stop, hence the adapter state
+            .then(() => this.logger.logEvent({message:'BLE peripheral scan stopped', state:this._state}))
+            .catch((err) => this.logger.logEvent({message:'stopping BLE peripheral scan failed', state:this._state, error:err?.message ?? String(err)}))
             .finally(() => {
-                this.scanning = false
+                this.setScanStopped()
                 callback?.()
             })
+    }
+
+    private setScanStopped() {
+        this.scanning = false
+        this.scanStoppedAt = Date.now()
+    }
+
+    // Results while no scan should be running mean that the native scan is still active.
+    // Logs at most once per interval, as there can be many results per second.
+    private checkForLateResult() {
+        const now = Date.now()
+        if (this.scanning || now - this.scanStoppedAt < LATE_RESULT_GRACE)
+            return
+
+        this.lateResults++
+        if (now - this.lateResultsLoggedAt < LATE_RESULT_LOG_INTERVAL)
+            return
+
+        this.logger.logEvent({
+            message:'BLE scan result without active scan',
+            count:this.lateResults,
+            sinceStop:this.scanStoppedAt ? now - this.scanStoppedAt : undefined
+        })
+        this.lateResults = 0
+        this.lateResultsLoggedAt = now
     }
 
     pauseLogging(): void {
