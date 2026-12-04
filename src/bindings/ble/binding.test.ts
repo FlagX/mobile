@@ -3,11 +3,6 @@ import { BleBindingRN } from './binding'
 
 jest.mock('react-native', () => ({
     Platform: { OS: 'ios', Version: 14 },
-    NativeEventEmitter: jest.fn().mockImplementation(() => ({
-        addListener: jest.fn(),
-        removeListener: jest.fn(),
-    })),
-    NativeModules: { BleManager: {} },
 }))
 
 jest.mock('react-native-ble-manager', () => ({
@@ -113,5 +108,93 @@ describe('BleBindingRN.startScanning', () => {
         await flush()
 
         expect(onError).toHaveBeenCalledWith(new Error('scan failed'))
+    })
+})
+
+describe('BleBindingRN scan diagnostics', () => {
+
+    let binding: BleBindingRN
+    let logEvent: jest.SpyInstance
+
+    const START = 1_000_000
+
+    beforeEach(() => {
+        jest.clearAllMocks()
+        jest.useFakeTimers({ now: START, doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] })
+        bleManager.scan.mockResolvedValue(undefined)
+        bleManager.stopScan.mockResolvedValue(undefined)
+        binding = new BleBindingRN()
+        logEvent = jest.spyOn((binding as any).logger, 'logEvent')
+    })
+
+    afterEach(() => {
+        jest.useRealTimers()
+    })
+
+    const flush = () => new Promise(resolve => setImmediate(resolve))
+    const result = () => binding.onDiscoverPeripheral({ id: 'x', advertising: {} } as any)
+    const logged = (message: string) => logEvent.mock.calls.map(c => c[0]).filter(e => e.message === message)
+
+    const scanAndStop = async () => {
+        binding.startScanning()
+        binding.stopScanning()
+        await flush()
+    }
+
+    test('logs that the scan was stopped', async () => {
+        await scanAndStop()
+
+        expect(logged('BLE peripheral scan stopped')).toHaveLength(1)
+    })
+
+    test('logs a failed stop and still completes it', async () => {
+        bleManager.stopScan.mockRejectedValue(new Error('no adapter'))
+        const callback = jest.fn()
+
+        binding.startScanning()
+        binding.stopScanning(callback)
+        await flush()
+
+        expect(logged('stopping BLE peripheral scan failed')).toEqual([expect.objectContaining({ error: 'no adapter' })])
+        expect(callback).toHaveBeenCalled()
+        expect((binding as any).scanning).toBe(false)
+    })
+
+    test('does not report results during a scan or right after it was stopped', async () => {
+        binding.startScanning()
+        result()
+        binding.stopScanning()
+        await flush()
+        jest.advanceTimersByTime(4000)
+        result()
+
+        expect(logged('BLE scan result without active scan')).toHaveLength(0)
+    })
+
+    test('reports late results at most once a minute, with their number', async () => {
+        await scanAndStop()
+
+        jest.advanceTimersByTime(10_000)
+        result()
+        result()
+        result()
+        jest.advanceTimersByTime(60_000)
+        result()
+
+        expect(logged('BLE scan result without active scan')).toEqual([
+            expect.objectContaining({ count: 1, sinceStop: 10_000 }),
+            expect.objectContaining({ count: 3, sinceStop: 70_000 }),
+        ])
+    })
+
+    test('still forwards late results', async () => {
+        await scanAndStop()
+        const onDiscover = jest.fn()
+        binding.on('discover', onDiscover)
+
+        jest.advanceTimersByTime(10_000)
+        result()
+
+        expect(onDiscover).toHaveBeenCalledTimes(1)
     })
 })
