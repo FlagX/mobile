@@ -58,4 +58,63 @@ describe('ReactNativeNetBinding / RNSocket', () => {
         expect(onError).toHaveBeenCalledWith(new Error('boom'))
         expect(onClose).toHaveBeenCalled()
     })
+
+    describe('destroy', () => {
+        // fires the callback the wrapper passed to the library's connect()
+        const emitConnect = () => mockNativeSocket.connect.mock.calls[0][1]()
+
+        const createConnectingSocket = () => {
+            const socket = new ReactNativeNetBinding().createSocket()
+            socket.connect(5000, '192.168.1.50')
+            return socket
+        }
+
+        it('passes a connect timeout to the native socket', () => {
+            createConnectingSocket()
+
+            expect(mockNativeSocket.connect).toHaveBeenCalledWith(
+                { host: '192.168.1.50', port: 5000, connectTimeout: 10000 }, expect.any(Function))
+        })
+
+        it('does not reach the native socket when connect() was never called', () => {
+            new ReactNativeNetBinding().createSocket().destroy()
+
+            expect(mockNativeSocket.destroy).not.toHaveBeenCalled()
+        })
+
+        it('destroys a connected socket right away', () => {
+            const socket = createConnectingSocket()
+            emitConnect()
+
+            socket.destroy()
+
+            expect(mockNativeSocket.destroy).toHaveBeenCalledTimes(1)
+        })
+
+        it('defers while connecting, and destroys without reporting the late connect', () => {
+            const socket = createConnectingSocket()
+            const onConnect = jest.fn()
+            socket.on('connect', onConnect)
+
+            socket.destroy()
+            socket.destroy()
+            expect(mockNativeSocket.destroy).not.toHaveBeenCalled()
+            expect(socket.write(Buffer.from('x'))).toBe(false)
+            expect(mockNativeSocket.write).not.toHaveBeenCalled()
+
+            emitConnect()
+
+            expect(mockNativeSocket.destroy).toHaveBeenCalledTimes(1)
+            expect(onConnect).not.toHaveBeenCalled()
+        })
+
+        it('leaves the cleanup to the library when a deferred attempt fails', () => {
+            const socket = createConnectingSocket()
+
+            socket.destroy()
+            mockNativeSocket.emit('error', new Error('ECONNREFUSED'))
+
+            expect(mockNativeSocket.destroy).not.toHaveBeenCalled()
+        })
+    })
 })
