@@ -1,0 +1,92 @@
+name: iOS — Build check
+
+# Compiles the iOS app for the simulator: no signing, no secrets, no upload.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'ios/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'patches/**'
+      - '.github/workflows/ios-build.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Same pin as the TestFlight workflow, see there for the reason
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.3.app
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Apply patches
+        run: node_modules/.bin/patch-package
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: false
+
+      # The version recorded in Podfile.lock, so that the lock only changes with the dependencies
+      - name: Install CocoaPods
+        run: gem install cocoapods --version 1.16.2 --no-document
+
+      - name: Install pods
+        run: pod install
+        working-directory: ios
+
+      - name: Show Podfile.lock changes
+        run: git diff -- ios/Podfile.lock
+
+      - name: Upload Podfile.lock
+        uses: actions/upload-artifact@v4
+        with:
+          name: podfile-lock
+          path: ios/Podfile.lock
+          retention-days: 7
+
+      # Debug for the simulator does not bundle the JS code
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace ios/Incyclist.xcworkspace \
+            -scheme Incyclist \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tee xcodebuild.log | grep -E "error:|\*\* BUILD" || { tail -100 xcodebuild.log; exit 1; }
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+          retention-days: 7
