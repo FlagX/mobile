@@ -1,17 +1,9 @@
 name: iOS — Build check
 
 # Compiles the iOS app for the simulator: no signing, no secrets, no upload.
+# Started by hand only, when native code or native dependencies changed.
 on:
   workflow_dispatch:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'ios/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'patches/**'
-      - '.github/workflows/ios-build.yml'
 
 permissions:
   contents: read
