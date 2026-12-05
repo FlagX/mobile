@@ -1,5 +1,6 @@
 import { createDownloadTask } from '@kesha-antonov/react-native-background-downloader';
 import RNFS from 'react-native-fs';
+import { Platform } from 'react-native';
 import { buildVideoUrl, MobileDownloadSession } from './index';
 
 jest.mock('react-native-fs', () => ({
@@ -20,8 +21,13 @@ jest.mock('@kesha-antonov/react-native-background-downloader', () => ({
 }));
 
 jest.mock('react-native', () => ({
-    Platform: { OS: 'android' },
+    Platform: { OS: 'android', Version: 36 },
 }));
+
+const setPlatform = (OS: string, Version: number) => {
+    (Platform as { OS: string }).OS = OS;
+    (Platform as { Version: number }).Version = Version;
+};
 
 const flushPromises = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -178,13 +184,18 @@ describe('MobileDownloadSession', () => {
             return emitSpy;
         };
 
+        afterEach(() => {
+            setPlatform('android', 36);
+            jest.useRealTimers();
+        });
+
         test('a complete temp file is moved into place without downloading again', async () => {
             givenTempFile(VIDEO_BYTES);
             (global.fetch as jest.Mock).mockResolvedValue(headResponse(true, VIDEO_BYTES));
 
             const emitSpy = await start();
 
-            expect(global.fetch).toHaveBeenCalledWith(url, { method: 'HEAD' });
+            expect(global.fetch).toHaveBeenCalledWith(url, expect.objectContaining({ method: 'HEAD' }));
             expect(createDownloadTask).not.toHaveBeenCalled();
             expect(RNFS.moveFile).toHaveBeenCalledWith(tempFileName, fileName);
             expect(emitSpy).toHaveBeenCalledWith('done', 'video:///storage/emulated/0/Android/data/com.incyclist.app/files/videos/FR_Galibier_Demo.mp4');
@@ -215,6 +226,67 @@ describe('MobileDownloadSession', () => {
 
             expect(global.fetch).not.toHaveBeenCalled();
             expect(createDownloadTask).toHaveBeenCalled();
+        });
+
+        // Below Android 16 the DownloadManager reserves the file's full size before the first
+        // byte, so a full-size temp file can still be a partial download.
+        test('below Android 16, a full-size temp file is downloaded again', async () => {
+            setPlatform('android', 35);
+            givenTempFile(VIDEO_BYTES);
+            (global.fetch as jest.Mock).mockResolvedValue(headResponse(true, VIDEO_BYTES));
+
+            await start();
+
+            expect(global.fetch).not.toHaveBeenCalled();
+            expect(RNFS.moveFile).not.toHaveBeenCalled();
+            expect(createDownloadTask).toHaveBeenCalledWith(expect.objectContaining({ destination: tempFileName }));
+        });
+
+        test('on iOS, a complete temp file is moved into place', async () => {
+            setPlatform('ios', 17);
+            givenTempFile(VIDEO_BYTES);
+            (global.fetch as jest.Mock).mockResolvedValue(headResponse(true, VIDEO_BYTES));
+
+            await start();
+
+            expect(createDownloadTask).not.toHaveBeenCalled();
+            expect(RNFS.moveFile).toHaveBeenCalledWith(tempFileName, fileName);
+        });
+
+        test('if the server does not answer the size check within 10s, it downloads as before', async () => {
+            jest.useFakeTimers();
+            givenTempFile(VIDEO_BYTES);
+            (global.fetch as jest.Mock).mockImplementation((_url: string, init: { signal: AbortSignal }) =>
+                new Promise((_resolve, reject) => {
+                    init.signal.addEventListener('abort', () => reject(new Error('Aborted')));
+                })
+            );
+
+            const session = new MobileDownloadSession(url, fileName);
+            session.start();
+            await jest.advanceTimersByTimeAsync(9999);
+            expect(createDownloadTask).not.toHaveBeenCalled();
+
+            await jest.advanceTimersByTimeAsync(1);
+            expect(createDownloadTask).toHaveBeenCalled();
+            expect(RNFS.moveFile).not.toHaveBeenCalled();
+        });
+
+        test('stopping while the size check runs neither finalizes nor starts a download', async () => {
+            givenTempFile(VIDEO_BYTES);
+            let answer: (value: unknown) => void = () => {};
+            (global.fetch as jest.Mock).mockReturnValue(new Promise(resolve => { answer = resolve; }));
+
+            const session = new MobileDownloadSession(url, fileName);
+            session.start();
+            await flushPromises();
+            session.stop();
+            answer(headResponse(true, VIDEO_BYTES));
+            await flushPromises();
+            await flushPromises();
+
+            expect(RNFS.moveFile).not.toHaveBeenCalled();
+            expect(createDownloadTask).not.toHaveBeenCalled();
         });
     });
 });
