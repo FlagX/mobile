@@ -4,6 +4,7 @@ import { colors } from '../../theme/colors';
 import { textSizes } from '../../theme/textSizes';
 import { useLogging } from '../../hooks';
 import { PasswordEditProps } from './types';
+import { editTextInPlace } from '../../utils/keyboard';
 
 export const PasswordEdit = ({
     label,
@@ -45,7 +46,7 @@ export const PasswordEdit = ({
                 )}
                 <View style={[inputWrapperStyle, styles.inputWrapperFixed]}>
                     <TextInput
-                        disableFullscreenUI
+                        disableFullscreenUI={editTextInPlace()}
                         style={inputStyle}
                         value={value ?? ''}
                         onChangeText={onChangeText}

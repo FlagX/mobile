@@ -1,6 +1,6 @@
 import React from 'react';
-import { render, within } from '@testing-library/react-native';
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { act, render, within } from '@testing-library/react-native';
+import { Keyboard, Modal, ScrollView, StyleSheet, Text, TouchableWithoutFeedback, View } from 'react-native';
 import * as SafeAreaContext from 'react-native-safe-area-context';
 import { EventLogger } from 'gd-eventlog';
 import { Dialog } from './Dialog';
@@ -235,6 +235,48 @@ describe('Dialog', () => {
                 safeAreaRight: 0,
             }));
         });
+    });
+});
+
+describe('Dialog outside tap', () => {
+    // The details variant's overlay: the outermost touchable that reacts to a tap
+    const tapOutside = (root: ReturnType<typeof render>['UNSAFE_root']) => {
+        const overlay = root.findAllByType(TouchableWithoutFeedback).find(t => typeof t.props.onPress === 'function');
+        act(() => { overlay!.props.onPress(); });
+    };
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    it('closes the dialog while no keyboard is shown', () => {
+        jest.spyOn(Keyboard, 'isVisible').mockReturnValue(false);
+        const onOutsideClick = jest.fn();
+        const { UNSAFE_root } = render(
+            <Dialog title="Test Dialog" onOutsideClick={onOutsideClick}>
+                <Text>content</Text>
+            </Dialog>
+        );
+
+        tapOutside(UNSAFE_root);
+
+        expect(onOutsideClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('only dismisses the keyboard while it is shown, keeping the dialog (and the value being typed)', () => {
+        jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
+        const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
+        const onOutsideClick = jest.fn();
+        const { UNSAFE_root } = render(
+            <Dialog title="Test Dialog" onOutsideClick={onOutsideClick}>
+                <Text>content</Text>
+            </Dialog>
+        );
+
+        tapOutside(UNSAFE_root);
+
+        expect(dismiss).toHaveBeenCalledTimes(1);
+        expect(onOutsideClick).not.toHaveBeenCalled();
     });
 });
 

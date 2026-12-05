@@ -5,83 +5,147 @@ import { useKeyboardPan } from './useKeyboardPan'
 // Pixel 9 Pro XL in landscape, roughly: 448dp tall, keyboard 270dp -> keyboard top at 178dp
 const WINDOW_HEIGHT = 448
 const KEYBOARD_HEIGHT = 270
+const GAP = 12
 
 type Listener = (e?: any) => void
+type Field = { y: number, height: number }
 
 describe('useKeyboardPan', () => {
     let listeners: Record<string, Listener>
-    let focusedInput: { measureInWindow: jest.Mock } | null
+    let focused: Field | null
+    let result: { current: number }
 
-    const givenFocusedField = (y: number, height: number) => {
-        focusedInput = {
-            measureInWindow: jest.fn((cb: (x: number, y: number, w: number, h: number) => void) => cb(0, y, 100, height)),
-        }
+    // The field is measured where it is drawn, i.e. moved up by the current pan
+    const fieldInput = (field: Field) => ({
+        measureInWindow: jest.fn((cb: (x: number, y: number, w: number, h: number) => void) =>
+            cb(0, field.y - result.current, 100, field.height)),
+    })
+    let inputs: Map<Field, ReturnType<typeof fieldInput>>
+    const focus = (field: Field | null) => {
+        focused = field
+        if (field && !inputs.has(field))
+            inputs.set(field, fieldInput(field))
     }
-    const showKeyboard = () => act(() => {
-        listeners.keyboardDidShow({ endCoordinates: { height: KEYBOARD_HEIGHT, screenY: WINDOW_HEIGHT - KEYBOARD_HEIGHT, width: 900, screenX: 0 } })
+
+    const showKeyboard = (height = KEYBOARD_HEIGHT) => act(() => {
+        listeners.keyboardDidShow({ endCoordinates: { height, screenY: WINDOW_HEIGHT - height, width: 900, screenX: 0 } })
     })
     const hideKeyboard = () => act(() => { listeners.keyboardDidHide() })
+    const keyboardTop = (height = KEYBOARD_HEIGHT) => WINDOW_HEIGHT - height
+
+    const render = () => {
+        const hook = renderHook(() => useKeyboardPan())
+        result = hook.result
+        return hook
+    }
 
     beforeEach(() => {
+        jest.useFakeTimers()
         listeners = {}
-        focusedInput = null
+        focused = null
+        inputs = new Map()
         jest.replaceProperty(Platform, 'OS', 'android')
+        jest.spyOn(Platform, 'Version', 'get').mockReturnValue(36)
         jest.spyOn(Keyboard, 'addListener').mockImplementation(((event: string, cb: Listener) => {
             listeners[event] = cb
             return { remove: jest.fn() }
         }) as any)
         jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 998, height: WINDOW_HEIGHT, scale: 2.25, fontScale: 1 })
-        jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockImplementation(() => focusedInput as any)
+        jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockImplementation(() => (focused ? inputs.get(focused) : null) as any)
     })
 
     afterEach(() => {
         jest.restoreAllMocks()
+        jest.useRealTimers()
     })
 
     test('is 0 while the keyboard is hidden', () => {
-        const { result } = renderHook(() => useKeyboardPan())
+        render()
         expect(result.current).toBe(0)
     })
 
     test('moves a field the keyboard would cover just above it', () => {
-        givenFocusedField(180, 30) // bottom at 210dp, keyboard top at 178dp
-        const { result } = renderHook(() => useKeyboardPan())
+        focus({ y: 180, height: 30 }) // bottom at 210dp, keyboard top at 178dp
+        render()
 
         showKeyboard()
 
-        expect(result.current).toBe(180 + 30 + 12 - (WINDOW_HEIGHT - KEYBOARD_HEIGHT))
+        expect(result.current).toBe(180 + 30 + GAP - keyboardTop())
     })
 
     test('does not move a field that is already above the keyboard', () => {
-        givenFocusedField(100, 30)
-        const { result } = renderHook(() => useKeyboardPan())
+        focus({ y: 100, height: 30 })
+        render()
 
         showKeyboard()
 
         expect(result.current).toBe(0)
     })
 
-    test('goes back to 0 when the keyboard closes', () => {
-        givenFocusedField(180, 30)
-        const { result } = renderHook(() => useKeyboardPan())
+    // Below Android 11, keyboardDidShow is sent again whenever the keyboard's height changes, and
+    // the field is then measured on the already moved dialog
+    test('keyboard shown again with another height: corrects the current distance', () => {
+        focus({ y: 180, height: 30 })
+        render()
+
+        showKeyboard()
+        showKeyboard(KEYBOARD_HEIGHT + 20)
+
+        expect(result.current).toBe(180 + 30 + GAP - keyboardTop(KEYBOARD_HEIGHT + 20))
+    })
+
+    test('focus moves to a lower field while the keyboard is shown: moves further up', () => {
+        focus({ y: 150, height: 30 })
+        render()
+        showKeyboard()
+
+        focus({ y: 220, height: 30 })
+        act(() => { jest.advanceTimersByTime(250) })
+
+        expect(result.current).toBe(220 + 30 + GAP - keyboardTop())
+    })
+
+    test('focus moves to a higher field while the keyboard is shown: moves back down', () => {
+        focus({ y: 220, height: 30 })
+        render()
+        showKeyboard()
+
+        focus({ y: 60, height: 30 })
+        act(() => { jest.advanceTimersByTime(250) })
+
+        expect(result.current).toBe(0)
+    })
+
+    test('goes back to 0 when the keyboard closes, and stops watching the focus', () => {
+        focus({ y: 180, height: 30 })
+        render()
 
         showKeyboard()
         hideKeyboard()
+        focus({ y: 220, height: 30 })
+        act(() => { jest.advanceTimersByTime(1000) })
 
         expect(result.current).toBe(0)
     })
 
     test('stays 0 if no text field has focus', () => {
-        const { result } = renderHook(() => useKeyboardPan())
+        render()
 
         showKeyboard()
 
         expect(result.current).toBe(0)
     })
 
+    test('does nothing below Android 11, where text is not edited in place', () => {
+        jest.spyOn(Platform, 'Version', 'get').mockReturnValue(29)
+        render()
+
+        expect(Keyboard.addListener).not.toHaveBeenCalled()
+    })
+
     test('does nothing on iOS', () => {
         jest.replaceProperty(Platform, 'OS', 'ios')
-        renderHook(() => useKeyboardPan())
+        render()
 
         expect(Keyboard.addListener).not.toHaveBeenCalled()
     })

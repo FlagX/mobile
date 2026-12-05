@@ -5,6 +5,7 @@ import { textSizes } from '../../theme/textSizes';
 import { EditTextProps } from './types';
 import { CHAR_WIDTH_MULTIPLIER } from '../../utils/ui'; // Import shared constant
 import { useLogging } from '../../hooks';
+import { editTextInPlace } from '../../utils/keyboard';
 
 const LABEL_MARGIN = 8;
 
@@ -60,7 +61,7 @@ export const EditText = ({
             <View style={styles.row}>
                 <Text style={[styles.label, labelStyle]}>{label}</Text>
                 <TextInput
-                    disableFullscreenUI
+                    disableFullscreenUI={editTextInPlace()}
                     style={[
                         styles.input,
                         inputWidthStyle, // Apply dynamic width here
