@@ -37,6 +37,7 @@ class MainApplication : Application(), ReactApplication {
                 packages.add(MapAvailabilityPackage())
                 packages.add(AudioCuePackage())
                 packages.add(ExitReasonPackage())
+                packages.add(KeyboardInsetsPackage())
 
                 return packages
             }
@@ -122,6 +123,7 @@ class MainApplication : Application(), ReactApplication {
         packages.add(MapAvailabilityPackage())
         packages.add(AudioCuePackage())
         packages.add(ExitReasonPackage())
+        packages.add(KeyboardInsetsPackage())
 
         getDefaultReactHost(
             context = applicationContext,
