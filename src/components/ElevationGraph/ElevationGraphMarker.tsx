@@ -46,35 +46,28 @@ const resolveLapPosition = (
     return inLap;
 };
 
-/** Avatar height on a graph with enough room above its highest point. */
+/** Avatar height on a graph tall enough for it (tablet bottom bar and preview). */
 export const AVATAR_MAX_SIZE = 40;
 /** Never shrink the avatar below this, even on a very short strip - it has to stay recognisable. */
 export const AVATAR_MIN_SIZE = 20;
+/** Share of the graph's height the avatar takes, between AVATAR_MIN_SIZE and AVATAR_MAX_SIZE. */
+const AVATAR_HEIGHT_RATIO = 0.4;
 
 /**
- * Height of the avatar for this graph: as tall as the room between the top of the canvas and the
- * highest point of the profile allows, capped at `AVATAR_MAX_SIZE`.
+ * Height of the avatar for a graph of the given height: 40% of it, at least `AVATAR_MIN_SIZE` and
+ * at most `AVATAR_MAX_SIZE`.
  *
- * The avatar stands on the line, and the marker canvas crops whatever is drawn above its top
- * edge. The headroom `computeGraphPoints` reserves above the highest point scales with the graph
- * height, so on a short strip (the ~50dp bottom bar or compact 2km preview on a phone in
- * landscape) it is far less than a full-size avatar: on a steady climb, where the rider sits at or
- * near the highest point, the top of the avatar was cut off. Sizing it per graph rather than per
- * position keeps it from growing and shrinking as the rider climbs.
+ * A full-size avatar covers most of the ~50dp bottom bar or compact 2km preview on a phone in
+ * landscape, so it is scaled down there (to 20px), while a tablet's graphs keep (nearly) the full
+ * 40px. It depends on the graph's height only, not on the profile, so it never changes during a
+ * ride - not even in the 2km preview, whose vertical scale changes as its window moves along the
+ * route. Keeping it inside the canvas near a summit is AvatarMarker's job.
  */
-export const getAvatarSize = (
-    graphPoints: GraphPoint[],
-    domain: GraphDomain,
-    margins: GraphMargins,
-    plotHeight: number,
-): number => {
-    if (graphPoints.length === 0) return AVATAR_MAX_SIZE;
+export const getAvatarSize = (graphHeight: number): number => {
+    if (!Number.isFinite(graphHeight) || graphHeight <= 0) return AVATAR_MAX_SIZE;
 
-    const peak = graphPoints.reduce((max, p) => Math.max(max, p.y), -Infinity);
-    const peakPx = margins.top + domainToPixel(peak, domain.yMin, domain.yMax, plotHeight, 0);
-    if (!Number.isFinite(peakPx)) return AVATAR_MAX_SIZE;
-
-    return Math.min(AVATAR_MAX_SIZE, Math.max(AVATAR_MIN_SIZE, Math.floor(peakPx)));
+    const size = Math.floor(graphHeight * AVATAR_HEIGHT_RATIO);
+    return Math.min(AVATAR_MAX_SIZE, Math.max(AVATAR_MIN_SIZE, size));
 };
 
 export const ElevationGraphMarker = ({
@@ -92,7 +85,7 @@ export const ElevationGraphMarker = ({
 }: ElevationGraphMarkerProps) => {
     const domainRaw = { min: domain.xMin / xScale.value, max: domain.xMax / xScale.value };
     const toGraphPosition = (position: number) => resolveLapPosition(position, domainRaw, lapMode, lapLength);
-    const avatarSize = getAvatarSize(graphPoints, domain, margins, plotHeight);
+    const avatarSize = getAvatarSize(margins.top + plotHeight + margins.bottom);
 
     // Helper to get interpolated Y domain value at a given scaled X domain value
     const getElevationYDomainAtXDomain = (targetXDomain: number): number | null => {

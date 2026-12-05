@@ -88,23 +88,28 @@ describe('ElevationGraphMarker', () => {
 });
 
 describe('ElevationGraphMarker avatar size', () => {
-    // A steady 10% climb (e.g. Lago del Sambuco): the rider is always at or near the highest
-    // point of the profile, i.e. as close to the top of the canvas as the avatar ever gets.
-    const CLIMB_LENGTH = 10000;
-    const climb = {
-        id: 'climb',
-        title: 'climb',
-        distance: CLIMB_LENGTH,
+    const LENGTH = 10000;
+    const route = (elevationAt: (distance: number) => number) => ({
+        id: 'route',
+        title: 'route',
+        distance: LENGTH,
         points: Array.from({ length: 101 }, (_, i) => ({
             routeDistance: i * 100,
-            elevation: i * 10,
-            slope: 10,
+            elevation: elevationAt(i * 100),
+            slope: 0,
         })),
-    } as any;
+    }) as any;
+    // A steady 10% climb (e.g. Lago del Sambuco), rolling terrain with 40m of elevation range, and
+    // a flat route
+    const climb = route(d => d / 10);
+    const rolling = route(d => 20 + 20 * Math.sin(d / 1000));
+    const flat = route(() => 100);
 
-    const renderOnGraph = (width: number, height: number) => {
-        const margins = computeMargins(false, false);
-        const { graphPoints, domain } = computeGraphPoints(climb, width, height, {});
+    const renderOnGraph = (routeData: any, height: number, markerPosition = LENGTH, withAxes = false) => {
+        const width = 800;
+        const margins = computeMargins(withAxes, withAxes);
+        const { graphPoints, domain } = computeGraphPoints(routeData, width, height, {});
+        mockAvatarMarker.mockClear();
         render(
             <ElevationGraphMarker
                 domain={domain}
@@ -112,24 +117,33 @@ describe('ElevationGraphMarker avatar size', () => {
                 plotWidth={width - margins.left - margins.right}
                 plotHeight={height - margins.top - margins.bottom}
                 graphPoints={graphPoints}
-                markerPosition={CLIMB_LENGTH}
+                markerPosition={markerPosition}
             />
         );
         return mockAvatarMarker.mock.calls[0][0];
     };
 
-    beforeEach(() => mockAvatarMarker.mockClear());
-
-    test('short strip (phone bottom bar, ~50dp): avatar shrinks to the room above the summit', () => {
-        const { cy, size } = renderOnGraph(800, 50);
-        expect(size).toBeLessThan(AVATAR_MAX_SIZE);
-        expect(size).toBeGreaterThanOrEqual(AVATAR_MIN_SIZE);
-        expect(size).toBe(Math.max(AVATAR_MIN_SIZE, Math.floor(cy)));
+    test('phone bottom bar or compact preview (~50dp): avatar is scaled down to the minimum', () => {
+        expect(renderOnGraph(climb, 50).size).toBe(AVATAR_MIN_SIZE);
     });
 
-    test('tall graph: full-size avatar fits above the summit', () => {
-        const { cy, size } = renderOnGraph(800, 300);
-        expect(size).toBe(AVATAR_MAX_SIZE);
-        expect(cy - size).toBeGreaterThanOrEqual(0);
+    test('in between, the avatar takes 40% of the graph height', () => {
+        expect(renderOnGraph(climb, 75).size).toBe(30);
+    });
+
+    test('tablet bottom bar (~100-120dp) and preview with axes (~150-200dp): full-size avatar', () => {
+        expect(renderOnGraph(climb, 100).size).toBe(AVATAR_MAX_SIZE);
+        expect(renderOnGraph(climb, 120).size).toBe(AVATAR_MAX_SIZE);
+        expect(renderOnGraph(climb, 150, LENGTH, true).size).toBe(AVATAR_MAX_SIZE);
+        expect(renderOnGraph(climb, 200, LENGTH, true).size).toBe(AVATAR_MAX_SIZE);
+    });
+
+    test('size does not depend on the profile', () => {
+        const sizes = [climb, rolling, flat].map(r => renderOnGraph(r, 100).size);
+        expect(sizes).toEqual([AVATAR_MAX_SIZE, AVATAR_MAX_SIZE, AVATAR_MAX_SIZE]);
+    });
+
+    test('size does not depend on where the rider is', () => {
+        expect(renderOnGraph(climb, 100, 0).size).toBe(renderOnGraph(climb, 100, LENGTH).size);
     });
 });
