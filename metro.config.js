@@ -49,7 +49,7 @@ let settingsPath;
 if (isDev) {
     settingsPath=path.resolve(__dirname, `config/${process.env.APP_VARIANT }/settings.json`)
     if (!fs.existsSync(settingsPath)) {
-      settingsPath = path.resolve(__dirname, 'polyfill/empty-config.ts');  
+      settingsPath = path.resolve(__dirname, 'polyfill/empty-config.js');  
     }
 }
 else {
@@ -60,7 +60,7 @@ else {
 const configPath = path.resolve(__dirname, 'config/config.json');
 const configAlias = fs.existsSync(configPath)
     ? configPath
-    : path.resolve(__dirname, 'polyfill/empty-config.ts');
+    : path.resolve(__dirname, 'polyfill/empty-config.js');
 
 const assetsPath = path.resolve(__dirname, 'src/assets');
 /**
