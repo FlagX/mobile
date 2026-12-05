@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors, textSizes } from '../../theme';
+import { editTextInPlace } from '../../utils/keyboard';
 
 interface ServerTextFieldProps {
     label?: string;
@@ -43,6 +44,7 @@ export const ServerTextField = ({
         <View style={inline ? styles.inline : styles.container}>
             {!!label && <Text style={styles.label}>{label}</Text>}
             <TextInput
+                disableFullscreenUI={editTextInPlace()}
                 style={[styles.input, error && styles.inputError, readOnly && styles.inputReadOnly]}
                 value={text}
                 onChangeText={handleChange}

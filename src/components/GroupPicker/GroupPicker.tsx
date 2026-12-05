@@ -5,6 +5,7 @@ import { textSizes } from '../../theme/textSizes';
 import { useLogging } from '../../hooks';
 import { ChipSelect } from '../ChipSelect';
 import { GroupPickerProps } from './types';
+import { editTextInPlace } from '../../utils/keyboard';
 
 // Same threshold `RouteDetailsView` uses for its segment picker
 // (SEGMENT_CHIP_THRESHOLD) — ChipSelect's chip row never wraps
@@ -70,6 +71,7 @@ export const GroupPicker = (props: GroupPickerProps) => {
         return (
             <View style={styles.container}>
                 <TextInput
+                    disableFullscreenUI={editTextInPlace()}
                     style={styles.input}
                     value={newGroup}
                     onChangeText={setNewGroup}

@@ -18,6 +18,7 @@ import { colors } from '../../theme';
 import { useLogging } from '../../hooks';
 import { Icon } from '../Icon';
 import { isFormattedNumber } from '../../utils/formattedNumber';
+import { editTextInPlace } from '../../utils/keyboard';
 
 const APPLY_DEBOUNCE_MS = 300;
 
@@ -104,6 +105,7 @@ const FilterInput = ({ value, placeholder, max, fieldName, onValueChange, large,
     return (
         <View style={styles.flexInputWrapper}>
             <TextInput
+                disableFullscreenUI={editTextInPlace()}
                 style={[
                     styles.input,
                     large && styles.inputLarge,
@@ -473,6 +475,7 @@ export const FilterPanel = (props: FilterPanelProps) => {
                             <View style={styles.inlineFieldRow}>
                                 <Text style={[styles.label, styles.inlineLabel]} numberOfLines={1}>Title</Text>
                                 <TextInput
+                                    disableFullscreenUI={editTextInPlace()}
                                     style={[styles.input, styles.inputFlex, styles.inputLarge]}
                                     value={localTitle}
                                     onChangeText={handleTitleChange}
@@ -565,6 +568,7 @@ export const FilterPanel = (props: FilterPanelProps) => {
                     <View style={styles.fullWidth}>
                         <Text style={styles.label}>Title</Text>
                         <TextInput
+                            disableFullscreenUI={editTextInPlace()}
                             style={styles.input}
                             value={localTitle}
                             onChangeText={setLocalTitle}

@@ -16,6 +16,13 @@ describe('EditText', () => {
         expect(getByDisplayValue('Guido Doumen')).toBeTruthy();
     });
 
+    // Android's full-screen keyboard editing mode (landscape) puts the text in the screen's
+    // top-left corner, where rounded display corners cut it off.
+    it('edits in place instead of in the full-screen keyboard mode', () => {
+        const { getByDisplayValue } = render(<EditText {...MOCK_EDIT_TEXT_PROPS} />);
+        expect(getByDisplayValue('Guido Doumen').props.disableFullscreenUI).toBe(true);
+    });
+
     it('renders without a value (empty)', () => {
         const { getByPlaceholderText } = render(
             <EditText label="Empty" placeholder="Type here" onValueChange={jest.fn()} />
