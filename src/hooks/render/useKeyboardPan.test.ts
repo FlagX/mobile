@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native'
-import { Dimensions, Keyboard, Platform, TextInput } from 'react-native'
+import { Dimensions, Keyboard, LayoutAnimation, Platform, TextInput } from 'react-native'
 import { useKeyboardPan } from './useKeyboardPan'
 
 // Pixel 9 Pro XL in landscape, roughly: 448dp tall, keyboard 270dp -> keyboard top at 178dp
@@ -143,10 +143,79 @@ describe('useKeyboardPan', () => {
         expect(Keyboard.addListener).not.toHaveBeenCalled()
     })
 
-    test('does nothing on iOS', () => {
-        jest.replaceProperty(Platform, 'OS', 'ios')
+    test('does nothing on other platforms', () => {
+        jest.replaceProperty(Platform, 'OS', 'web')
         render()
 
         expect(Keyboard.addListener).not.toHaveBeenCalled()
+    })
+
+    describe('iOS', () => {
+        const DURATION = 250
+        const willShow = () => {
+            listeners.keyboardWillShow({ duration: DURATION, endCoordinates: { height: KEYBOARD_HEIGHT } })
+        }
+
+        beforeEach(() => {
+            jest.replaceProperty(Platform, 'OS', 'ios')
+            jest.spyOn(LayoutAnimation, 'configureNext').mockImplementation(() => {})
+        })
+
+        test('moves a covered field above the keyboard, along with the keyboard', () => {
+            focus({ y: 180, height: 30 })
+            render()
+
+            act(willShow)
+
+            expect(result.current).toBe(180 + 30 + GAP - keyboardTop())
+            expect(LayoutAnimation.configureNext).toHaveBeenCalledWith({ duration: DURATION, update: { duration: DURATION, type: 'keyboard' } })
+        })
+
+        test('events arriving before the content has moved do not add up', () => {
+            focus({ y: 180, height: 30 })
+            render()
+
+            act(() => {
+                willShow()
+                willShow()
+            })
+
+            expect(result.current).toBe(180 + 30 + GAP - keyboardTop())
+        })
+
+        test('follows the focus to a lower and a higher field', () => {
+            focus({ y: 150, height: 30 })
+            render()
+            act(willShow)
+
+            focus({ y: 220, height: 30 })
+            act(() => { jest.advanceTimersByTime(250) })
+            expect(result.current).toBe(220 + 30 + GAP - keyboardTop())
+
+            focus({ y: 60, height: 30 })
+            act(() => { jest.advanceTimersByTime(250) })
+            expect(result.current).toBe(0)
+        })
+
+        test('goes back to 0 when the keyboard is about to close', () => {
+            focus({ y: 180, height: 30 })
+            render()
+            act(willShow)
+
+            act(() => { listeners.keyboardWillHide({ duration: DURATION }) })
+
+            expect(result.current).toBe(0)
+            expect(LayoutAnimation.configureNext).toHaveBeenCalledTimes(2)
+        })
+
+        test('does not move or animate anything for a field above the keyboard', () => {
+            focus({ y: 100, height: 30 })
+            render()
+
+            act(willShow)
+
+            expect(result.current).toBe(0)
+            expect(LayoutAnimation.configureNext).not.toHaveBeenCalled()
+        })
     })
 })

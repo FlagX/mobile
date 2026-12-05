@@ -146,11 +146,13 @@ export const Dialog = ({
     const [isModalActive, setIsModalActive] = useState(false);
     const [isAnimating, setIsAnimating] = useState(false);
 
-    // Android draws the keyboard over the Modal without resizing or panning it (see
+    // Android and iOS draw the keyboard over the Modal without resizing or panning it (see
     // useKeyboardPan), so the dialog moves its content up itself when the keyboard would
-    // otherwise cover the focused field.
+    // otherwise cover the focused field. iOS uses `top`, as its LayoutAnimation moves layout.
     const keyboardPan = useKeyboardPan();
-    const keyboardSpaceStyle = { transform: [{ translateY: -keyboardPan }] };
+    const keyboardSpaceStyle = Platform.OS === 'ios'
+        ? { top: -keyboardPan }
+        : { transform: [{ translateY: -keyboardPan }] };
 
     // With the keyboard open, a tap beside the dialog is how one dismisses the keyboard - it must
     // not also close the dialog, as a value that is only saved when editing ends would be lost.
