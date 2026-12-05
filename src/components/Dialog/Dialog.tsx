@@ -299,17 +299,19 @@ export const Dialog = ({
                                 colors={gradientColors}
                                 style={[backgroundStyle, styles.fullContentArea, style]}
                             >
-                                <DialogContent
-                                    title={title}
-                                    titleStyle={titleStyle}
-                                    scrollable={scrollable}
-                                    buttons={buttons}
-                                    buttonSignature={buttonSignature}
-                                    footerNote={footerNote}
-                                    styles={styles}
-                                >
-                                    {children}
-                                </DialogContent>
+                                <View testID="dialog-safe-area" style={styles.fullSafeArea}>
+                                    <DialogContent
+                                        title={title}
+                                        titleStyle={titleStyle}
+                                        scrollable={scrollable}
+                                        buttons={buttons}
+                                        buttonSignature={buttonSignature}
+                                        footerNote={footerNote}
+                                        styles={styles}
+                                    >
+                                        {children}
+                                    </DialogContent>
+                                </View>
                             </BackgroundContainer>
                         </View>
                     </Animated.View>
@@ -385,13 +387,6 @@ const getStyles = ({ width, height, minWidth, minHeight, variant = 'details', is
             borderRadius: variant === 'full' ? 0 : 12,
             overflow: 'hidden',
             color: colors.text,
-            // The dialog's own gradient/background always runs to the physical screen edge
-            // (statusBarTranslucent/navigationBarTranslucent on the Modals below let the window
-            // draw under the notch/cutout) - this padding only keeps the *content* (header,
-            // buttons) clear of it. Content-only, so it's on `container` (the element
-            // DialogContent's children sit inside), not on the background surface itself.
-            paddingLeft: safeAreaPad,
-            paddingRight: safeAreaPad,
             // Shadow and thin white frame for info variant only
             ...( (isInfoVariant||nested) && {
                 borderWidth: 1,
@@ -457,9 +452,19 @@ const getStyles = ({ width, height, minWidth, minHeight, variant = 'details', is
             height: isCompact ? 0 : '100%',
             width: isCompact ? '100%' : 0,
         },
-        // Left/right safe-area padding for the 'full' variant is already carried by `container`
-        // above - both land on the same BackgroundContainer element via the style array, and RN
-        // overrides rather than adds within one array, so declaring it here too was dead code.
+        // The dialog's own gradient/background always runs to the physical screen edge
+        // (statusBarTranslucent/navigationBarTranslucent on the Modals let the window draw under
+        // the notch/cutout) - this padding only keeps the *content* (header, buttons) clear of it.
+        // It sits on a plain View inside the gradient, not on the gradient itself: on iOS,
+        // react-native-linear-gradient is a Paper view mounted through Fabric's legacy interop
+        // layer, which shrinks the native view by its own padding and then offsets the children
+        // by that padding again - the gradient started at the inset and the content was cut off
+        // on the right by the same amount (#512).
+        fullSafeArea: {
+            flex: 1,
+            paddingLeft: safeAreaPad,
+            paddingRight: safeAreaPad,
+        },
         fullContentArea: {
             flex: 1,
             height: isCompact ? undefined : '100%',
