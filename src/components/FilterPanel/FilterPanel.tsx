@@ -87,8 +87,9 @@ const FilterInput = ({ value, placeholder, max, fieldName, onValueChange, large,
     };
 
     const handleChange = (text: string) => {
-        // Allow only digits and one decimal point
-        const cleaned = text.replace(/[^0-9.]/g, '');
+        // Allow only digits and one decimal point. A decimal comma (the only decimal key the iOS
+        // number pad offers in e.g. German) becomes a point first - stripped, "12,6" would be 126.
+        const cleaned = text.replace(/,/g, '.').replace(/[^0-9.]/g, '');
         setLocalValue(cleaned);
         if (debounceRef.current) clearTimeout(debounceRef.current);
         debounceRef.current = setTimeout(() => commitValue(cleaned), APPLY_DEBOUNCE_MS);

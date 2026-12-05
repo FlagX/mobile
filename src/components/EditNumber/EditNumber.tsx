@@ -14,6 +14,14 @@ const LABEL_MARGIN = 8;
 // been loaded. Both spellings of absent have to read the same way here.
 const isSet = (v?: number): v is number => v !== undefined && v !== null;
 
+// With a region that uses a decimal comma (e.g. German), the iOS number pad only offers "," - and
+// parseFloat stops at it, so "12,6" would silently become 12. A comma is read as the decimal
+// separator as long as the input doesn't also contain a point.
+const parseNumberInput = (text: string): number => {
+    const normalized = text.includes('.') ? text : text.replace(',', '.');
+    return Number.parseFloat(normalized);
+};
+
 export const EditNumber = ({
     label,
     value,
@@ -62,7 +70,7 @@ export const EditNumber = ({
             return;
         }
 
-        const numericValue = Number.parseFloat(internalValue);
+        const numericValue = parseNumberInput(internalValue);
 
         if (Number.isNaN(numericValue)) {
             // Reject non-numeric input silently (leave text for correction)

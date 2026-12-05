@@ -175,6 +175,19 @@ describe('FilterPanel', () => {
             expect(queryByText(/Max/)).toBeNull();
         });
 
+        // The iOS number pad only offers "," as the decimal key in regions that use a decimal comma.
+        it('reads a decimal comma as a decimal point instead of dropping it', () => {
+            const onFilterChanged = jest.fn();
+            const { getByTestId } = render(
+                <FilterPanel {...COMPACT_PROPS} onFilterChanged={onFilterChanged} />
+            );
+            fireEvent.changeText(getByTestId('distance_min'), '12,5');
+            advanceDebounce();
+            expect(onFilterChanged).toHaveBeenCalledWith(
+                expect.objectContaining({ distance: { min: { value: 12.5, unit: 'km' } } })
+            );
+        });
+
         it('selects a content-type filter via chips, with an "All" chip that clears it', () => {
             const onFilterChanged = jest.fn();
             const { getByText } = render(<FilterPanel {...COMPACT_PROPS} onFilterChanged={onFilterChanged} />);

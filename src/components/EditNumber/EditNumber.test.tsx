@@ -61,6 +61,32 @@ describe('EditNumber', () => {
         expect(onValueChange).toHaveBeenCalledWith(250);
     });
 
+    // The iOS number pad only offers "," as the decimal key in regions that use a decimal comma.
+    it('reads a decimal comma as the decimal separator', () => {
+        const onValueChange = jest.fn();
+        const { getByDisplayValue } = render(
+            <EditNumber {...MOCK_EDIT_NUMBER_PROPS} digits={1} onValueChange={onValueChange} />
+        );
+        const input = getByDisplayValue('224.0');
+
+        fireEvent.changeText(input, '12,6');
+        fireEvent(input, 'blur');
+        expect(onValueChange).toHaveBeenCalledWith(12.6);
+        expect(getByDisplayValue('12.6')).toBeTruthy();
+    });
+
+    it('keeps reading a decimal point as before', () => {
+        const onValueChange = jest.fn();
+        const { getByDisplayValue } = render(
+            <EditNumber {...MOCK_EDIT_NUMBER_PROPS} digits={1} onValueChange={onValueChange} />
+        );
+        const input = getByDisplayValue('224.0');
+
+        fireEvent.changeText(input, '12.6');
+        fireEvent(input, 'blur');
+        expect(onValueChange).toHaveBeenCalledWith(12.6);
+    });
+
     it('silently rejects non-numeric input', () => {
         const onValueChange = jest.fn();
         const { getByDisplayValue } = render(
