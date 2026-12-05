@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native'
-import { Dimensions, Keyboard, Platform, TextInput } from 'react-native'
+import { DeviceEventEmitter, Dimensions, Keyboard, NativeModules, Platform, TextInput } from 'react-native'
 import { useKeyboardPan } from './useKeyboardPan'
 
 // Pixel 9 Pro XL in landscape, roughly: 448dp tall, keyboard 270dp -> keyboard top at 178dp
@@ -148,5 +148,72 @@ describe('useKeyboardPan', () => {
         render()
 
         expect(Keyboard.addListener).not.toHaveBeenCalled()
+    })
+
+    // React Native reports the keyboard's height only when it appears; the native KeyboardInsets
+    // module also reports later changes, e.g. Gboard's taller layout for password fields
+    describe('with the native KeyboardInsets module', () => {
+        let keyboardInsets: { startObserving: jest.Mock, stopObserving: jest.Mock, addListener: jest.Mock, removeListeners: jest.Mock }
+
+        const nativeHeight = (height: number) => act(() => {
+            DeviceEventEmitter.emit('keyboardHeightDidChange', { height })
+        })
+
+        beforeEach(() => {
+            keyboardInsets = { startObserving: jest.fn(), stopObserving: jest.fn(), addListener: jest.fn(), removeListeners: jest.fn() }
+            NativeModules.KeyboardInsets = keyboardInsets
+        })
+
+        afterEach(() => {
+            delete NativeModules.KeyboardInsets
+        })
+
+        test('observes while mounted', () => {
+            const { unmount } = render()
+            expect(keyboardInsets.startObserving).toHaveBeenCalledTimes(1)
+
+            unmount()
+            expect(keyboardInsets.stopObserving).toHaveBeenCalledTimes(1)
+        })
+
+        test('keyboard grows while shown (password layout): the field is moved up further', () => {
+            focus({ y: 180, height: 30 })
+            render()
+            showKeyboard()
+
+            nativeHeight(KEYBOARD_HEIGHT + 21)
+
+            expect(result.current).toBe(180 + 30 + GAP - keyboardTop(KEYBOARD_HEIGHT + 21))
+        })
+
+        test('keyboard shrinks again: the field is moved back down by as much', () => {
+            focus({ y: 180, height: 30 })
+            render()
+            showKeyboard()
+            nativeHeight(KEYBOARD_HEIGHT + 21)
+
+            nativeHeight(KEYBOARD_HEIGHT)
+
+            expect(result.current).toBe(180 + 30 + GAP - keyboardTop())
+        })
+
+        test('a height reported before keyboardDidShow is the one used', () => {
+            focus({ y: 180, height: 30 })
+            render()
+
+            nativeHeight(KEYBOARD_HEIGHT + 21)
+            showKeyboard()
+
+            expect(result.current).toBe(180 + 30 + GAP - keyboardTop(KEYBOARD_HEIGHT + 21))
+        })
+
+        test('heights reported while the keyboard is hidden do not move anything', () => {
+            focus({ y: 180, height: 30 })
+            render()
+
+            nativeHeight(0)
+
+            expect(result.current).toBe(0)
+        })
     })
 })
