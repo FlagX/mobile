@@ -13,14 +13,28 @@ interface AvatarMarkerProps {
     cy: number; // Pixel y position for the anchor dot
     avatar?: AvatarConfig;
     size?: number; // Target height for the avatar
+    canvasWidth?: number; // Width of the graph canvas; keeps the avatar inside it horizontally
     isCurrentUser?: boolean;
 }
+
+/**
+ * Left edge of the avatar: centred over cx, but moved inwards where that would cut it off at the
+ * left or right edge of the canvas (start and end of a route). Without a canvas width it stays
+ * centred.
+ */
+const getAvatarX = (cx: number, avatarWidth: number, canvasWidth: number | undefined): number => {
+    const centred = cx - avatarWidth / 2;
+    if (canvasWidth === undefined) return centred;
+
+    return Math.min(Math.max(0, centred), Math.max(0, canvasWidth - avatarWidth));
+};
 
 export const AvatarMarker = ({
     cx,
     cy,
     avatar,
     size = 40,
+    canvasWidth,
     isCurrentUser: _isCurrentUser,
 }: AvatarMarkerProps) => {
     const avatarColors: AvatarColors = useMemo(() => {
@@ -41,7 +55,8 @@ export const AvatarMarker = ({
 
     // Position avatar: centered horizontally over cx, bottom edge just above cy - but never above
     // the top of the canvas, which would crop it. If there isn't room, it overlaps the line instead.
-    const avatarX = cx - avatarWidth / 2;
+    // The anchor dot stays at cx, only the avatar is kept inside the canvas.
+    const avatarX = getAvatarX(cx, avatarWidth, canvasWidth);
     const avatarY = Math.max(0, cy - avatarHeight);
 
     const helmetOverride = avatar?.helmet;
