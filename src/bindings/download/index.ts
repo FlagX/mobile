@@ -32,6 +32,27 @@ export const buildVideoUrl = (filePath: string): string => {
     return `video://${filePath}`;
 }
 
+/** How long the size check of a leftover temp file waits for the server before downloading anyway. */
+const REMOTE_SIZE_TIMEOUT_MS = 10 * 1000;
+
+/** Android 16: from here on the download library uses its own downloader on Android. */
+const ANDROID_OWN_DOWNLOADER_API_LEVEL = 36;
+
+/**
+ * Whether the size of a temp file shows how much of it has been downloaded.
+ *
+ * Below Android 16, @kesha-antonov/react-native-background-downloader (4.5.4) downloads through
+ * Android's DownloadManager, which reserves the full file size before writing the first byte. From
+ * Android 16 on it uses its own downloader, which grows the file as data arrives. On iOS the
+ * finished download is only moved to the destination once it is complete.
+ */
+const tempFileSizeShowsProgress = (): boolean => {
+    if (Platform.OS !== 'android') return true;
+
+    const apiLevel = Number(Platform.Version);
+    return apiLevel >= ANDROID_OWN_DOWNLOADER_API_LEVEL;
+};
+
 export class MobileDownloadSession extends EventEmitter implements IDownloadSession {
     private task?: any;
     private lastUpdate: number = 0;
@@ -76,8 +97,16 @@ export class MobileDownloadSession extends EventEmitter implements IDownloadSess
 
 
         RNFS.mkdir(videoDir)
-            .then(() => {
+            .then(() => this.isTempFileComplete())
+            .then((complete) => {
                 if (this.stopped) return;
+
+                if (complete) {
+                    this.logger.logEvent({message: 'DownloadSession found completed download', url: this.url, fileName: this.tempFileName})
+                    // finalizeDownload() reports its own failures as 'error'; returning it keeps
+                    // the promise in this chain rather than leaving it floating
+                    return this.finalizeDownload();
+                }
 
                 const id = path.parse(this.fileName).name;
                 this.task = createDownloadTask({
@@ -92,7 +121,7 @@ export class MobileDownloadSession extends EventEmitter implements IDownloadSess
                 this.attachHandlers();
             })
             .catch((err) => {
-                this.logger.logEvent({message: 'DownloadSession mkdir error', error: err.message})
+                this.logger.logEvent({message: 'DownloadSession start error', error: err.message})
                 this.emit('error', err);
             });
     }
@@ -158,6 +187,58 @@ export class MobileDownloadSession extends EventEmitter implements IDownloadSess
         this.logger.logEvent({message: 'DownloadSession start download', url: this.url})
 
         this.task.start()
+    }
+
+    // A download can be complete on disk without ever having been moved into
+    // place. If the app is swiped away while downloading, its process is kept
+    // alive only by the downloader's foreground service - and Android kills it
+    // ("remove task") the moment that service ends, i.e. right after the
+    // library reports 'done' and before finalizeDownload() gets to move the
+    // file. The route is then still "not downloaded", and pressing Download
+    // again would fetch the whole video a second time. So before starting a
+    // download, a temp file that already has the full size is finalized
+    // instead. Any failure to tell (offline, no Content-Length, ...) falls
+    // back to downloading as before.
+    //
+    // Only where the temp file's size reflects the bytes actually written:
+    // below Android 16 the library downloads through Android's DownloadManager,
+    // which reserves the file's full size before the first byte is written
+    // (posix_fallocate), so a download at 5% already has the final size.
+    private async isTempFileComplete(): Promise<boolean> {
+        if (!tempFileSizeShowsProgress()) return false;
+
+        try {
+            if (!(await RNFS.exists(this.tempFileName))) return false;
+
+            const [stat, expectedBytes] = await Promise.all([
+                RNFS.stat(this.tempFileName),
+                this.getRemoteSize(),
+            ]);
+            const actualBytes = Number(stat.size);
+            const complete = expectedBytes !== undefined && actualBytes === expectedBytes;
+            if (!complete) {
+                this.logger.logEvent({message: 'DownloadSession temp file incomplete', url: this.url, actualBytes, expectedBytes})
+            }
+            return complete;
+        }
+        catch {
+            return false;
+        }
+    }
+
+    private async getRemoteSize(): Promise<number | undefined> {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), REMOTE_SIZE_TIMEOUT_MS);
+        try {
+            const response = await fetch(this.url, { method: 'HEAD', signal: controller.signal });
+            if (!response.ok) return undefined;
+
+            const length = Number(response.headers.get('content-length'));
+            return Number.isFinite(length) && length > 0 ? length : undefined;
+        }
+        finally {
+            clearTimeout(timeout);
+        }
     }
 
     // Relocates the completed download from the temp path to the real
