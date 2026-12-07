@@ -162,21 +162,38 @@ describe('Dialog', () => {
         it('pads dialog content symmetrically by the larger of left/right, not directionally', () => {
             jest.spyOn(SafeAreaContext, 'useSafeAreaInsets').mockReturnValue({ top: 10, left: 24, right: 0, bottom: 34 });
 
+            const { getByTestId } = render(
+                <Dialog title="Test Dialog" variant="full">
+                    <Text>content</Text>
+                </Dialog>
+            );
+
+            const flat = StyleSheet.flatten(getByTestId('dialog-safe-area').props.style);
+            expect(flat.paddingLeft).toBe(24);
+            expect(flat.paddingRight).toBe(24);
+        });
+
+        // On iOS the gradient is a Paper view mounted through Fabric's legacy interop layer, which
+        // applies padding on the gradient twice: the background then starts at the inset and the
+        // content is cut off on the right (#512). The padding belongs on a plain View inside it.
+        it('keeps the safe-area padding off the full-variant background', () => {
+            jest.spyOn(SafeAreaContext, 'useSafeAreaInsets').mockReturnValue({ top: 0, left: 62, right: 62, bottom: 21 });
+
             const { UNSAFE_root } = render(
                 <Dialog title="Test Dialog" variant="full">
                     <Text>content</Text>
                 </Dialog>
             );
 
-            const container = UNSAFE_root.findAllByType(View).find((v: any) => {
+            const background = UNSAFE_root.findAllByType(View).find((v: any) => {
                 const flat = StyleSheet.flatten(v.props.style);
                 return flat?.overflow === 'hidden';
             });
 
-            expect(container).toBeTruthy();
-            const flat = StyleSheet.flatten(container!.props.style);
-            expect(flat.paddingLeft).toBe(24);
-            expect(flat.paddingRight).toBe(24);
+            expect(background).toBeTruthy();
+            const flat = StyleSheet.flatten(background!.props.style);
+            expect(flat.paddingLeft ?? 0).toBe(0);
+            expect(flat.paddingRight ?? 0).toBe(0);
         });
 
         it('does not pad dialog if its not full', () => {
@@ -195,26 +212,20 @@ describe('Dialog', () => {
 
             expect(container).toBeTruthy();
             const flat = StyleSheet.flatten(container!.props.style);
-            expect(flat.paddingLeft).toBe(0);
-            expect(flat.paddingRight).toBe(0);
+            expect(flat.paddingLeft ?? 0).toBe(0);
+            expect(flat.paddingRight ?? 0).toBe(0);
         });
 
         it('pads the full-variant content area symmetrically too', () => {
             jest.spyOn(SafeAreaContext, 'useSafeAreaInsets').mockReturnValue({ top: 0, left: 0, right: 28, bottom: 21 });
 
-            const { UNSAFE_root } = render(
+            const { getByTestId } = render(
                 <Dialog title="Test Dialog" variant="full">
                     <Text>content</Text>
                 </Dialog>
             );
 
-            const fullContentArea = UNSAFE_root.findAllByType(View).find((v: any) => {
-                const flat = StyleSheet.flatten(v.props.style);
-                return flat?.maxHeight === '100%' && flat?.borderRadius === 0;
-            });
-
-            expect(fullContentArea).toBeTruthy();
-            const flat = StyleSheet.flatten(fullContentArea!.props.style);
+            const flat = StyleSheet.flatten(getByTestId('dialog-safe-area').props.style);
             expect(flat.paddingLeft).toBe(28);
             expect(flat.paddingRight).toBe(28);
         });

@@ -86,6 +86,7 @@ export const ElevationGraphMarker = ({
     const domainRaw = { min: domain.xMin / xScale.value, max: domain.xMax / xScale.value };
     const toGraphPosition = (position: number) => resolveLapPosition(position, domainRaw, lapMode, lapLength);
     const avatarSize = getAvatarSize(margins.top + plotHeight + margins.bottom);
+    const canvasWidth = margins.left + plotWidth + margins.right;
 
     // Helper to get interpolated Y domain value at a given scaled X domain value
     const getElevationYDomainAtXDomain = (targetXDomain: number): number | null => {
@@ -189,6 +190,7 @@ export const ElevationGraphMarker = ({
                     cy={marker.cy}
                     avatar={marker.avatarConfig}
                     size={avatarSize}
+                    canvasWidth={canvasWidth}
                     isCurrentUser={marker.isCurrentUser}
                 />
             ))}
