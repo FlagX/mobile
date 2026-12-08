@@ -188,6 +188,43 @@ describe('FilterPanel', () => {
             );
         });
 
+        it.each(['12abc', '1.234,5', '1,234.5', '12,5,3'])('refuses %s and keeps the previous text', (text) => {
+            const onFilterChanged = jest.fn();
+            const { getByTestId } = render(
+                <FilterPanel {...COMPACT_PROPS} onFilterChanged={onFilterChanged} />
+            );
+            const input = getByTestId('distance_min');
+            fireEvent.changeText(input, '12');
+            advanceDebounce();
+            onFilterChanged.mockClear();
+
+            fireEvent.changeText(input, text);
+            advanceDebounce();
+            expect(onFilterChanged).not.toHaveBeenCalled();
+            expect(input.props.value).toBe('12');
+        });
+
+        // The debounced value comes back as the field's value: written back as "12", the separator
+        // would be lost, and the next "5" would give 125.
+        it.each(['12,', '12.'])('keeps the separator of %s once the debounce has applied the value', (text) => {
+            const onFilterChanged = jest.fn();
+            const { getByTestId } = render(
+                <FilterPanel {...COMPACT_PROPS} onFilterChanged={onFilterChanged} />
+            );
+            fireEvent.changeText(getByTestId('distance_min'), text);
+            advanceDebounce();
+            expect(onFilterChanged).toHaveBeenCalledWith(
+                expect.objectContaining({ distance: { min: { value: 12, unit: 'km' } } })
+            );
+            expect(getByTestId('distance_min').props.value).toBe('12.');
+
+            fireEvent.changeText(getByTestId('distance_min'), '12.5');
+            advanceDebounce();
+            expect(onFilterChanged).toHaveBeenLastCalledWith(
+                expect.objectContaining({ distance: { min: { value: 12.5, unit: 'km' } } })
+            );
+        });
+
         it('selects a content-type filter via chips, with an "All" chip that clears it', () => {
             const onFilterChanged = jest.fn();
             const { getByText } = render(<FilterPanel {...COMPACT_PROPS} onFilterChanged={onFilterChanged} />);

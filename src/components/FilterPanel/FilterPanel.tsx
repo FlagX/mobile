@@ -19,6 +19,7 @@ import { useLogging } from '../../hooks';
 import { Icon } from '../Icon';
 import { isFormattedNumber } from '../../utils/formattedNumber';
 import { editTextInPlace } from '../../utils/keyboard';
+import { normalizeNumberInput } from '../../utils/numberInput';
 
 const APPLY_DEBOUNCE_MS = 300;
 
@@ -60,8 +61,10 @@ const FilterInput = ({ value, placeholder, max, fieldName, onValueChange, large,
     const [error, setError] = useState(false);
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+    // The value applied by the debounce comes back here. If it means the same number as the typed
+    // text, the text stays: written back, "12," would lose its separator and the next "5" give 125.
     useEffect(() => {
-        setLocalValue(value?.toString() ?? '');
+        setLocalValue((prev: string) => (prev !== '' && Number(prev) === value) ? prev : value?.toString() ?? '');
     }, [value]);
 
     useEffect(() => () => {
@@ -74,7 +77,7 @@ const FilterInput = ({ value, placeholder, max, fieldName, onValueChange, large,
             onValueChange(undefined);
             return;
         }
-        const val = Number.parseFloat(cleaned);
+        const val = Number(cleaned);
         if (Number.isNaN(val)) {
             setError(true);
             return;
@@ -87,9 +90,9 @@ const FilterInput = ({ value, placeholder, max, fieldName, onValueChange, large,
     };
 
     const handleChange = (text: string) => {
-        // Allow only digits and one decimal point. A decimal comma (the only decimal key the iOS
-        // number pad offers in e.g. German) becomes a point first - stripped, "12,6" would be 126.
-        const cleaned = text.replace(/,/g, '.').replace(/[^0-9.]/g, '');
+        // A keystroke that leaves no number (e.g. a second decimal separator) is refused
+        const cleaned = normalizeNumberInput(text);
+        if (cleaned === null) return;
         setLocalValue(cleaned);
         if (debounceRef.current) clearTimeout(debounceRef.current);
         debounceRef.current = setTimeout(() => commitValue(cleaned), APPLY_DEBOUNCE_MS);

@@ -87,17 +87,27 @@ describe('EditNumber', () => {
         expect(onValueChange).toHaveBeenCalledWith(12.6);
     });
 
-    it('silently rejects non-numeric input', () => {
+    it('shows a typed decimal comma as a point', () => {
+        const { getByDisplayValue } = render(<EditNumber {...MOCK_EDIT_NUMBER_PROPS} />);
+        const input = getByDisplayValue('224');
+
+        fireEvent.changeText(input, '12,');
+        expect(getByDisplayValue('12.')).toBeTruthy();
+    });
+
+    // Like the desktop app: a keystroke that leaves no number is refused, rather than a shortened
+    // number (parseFloat("1.234,5") = 1.234) being saved silently.
+    it.each(['abc', '12abc', '1.234,5', '1,234.5', '12,5,3'])('refuses %s and keeps the previous text', (text) => {
         const onValueChange = jest.fn();
         const { getByDisplayValue } = render(
             <EditNumber {...MOCK_EDIT_NUMBER_PROPS} onValueChange={onValueChange} />
         );
         const input = getByDisplayValue('224');
 
-        fireEvent.changeText(input, 'abc');
+        fireEvent.changeText(input, text);
         fireEvent(input, 'blur');
         expect(onValueChange).not.toHaveBeenCalled();
-        expect(getByDisplayValue('abc')).toBeTruthy();
+        expect(getByDisplayValue('224')).toBeTruthy();
     });
 });
 // `min`, `max` and `value` are typed as optional numbers, but callers routinely pass an explicit

@@ -6,6 +6,7 @@ import { EditNumberProps } from './types';
 import { CHAR_WIDTH_MULTIPLIER } from '../../utils/ui'; // Import shared constant
 import { useLogging } from '../../hooks';
 import { editTextInPlace } from '../../utils/keyboard';
+import { normalizeNumberInput } from '../../utils/numberInput';
 
 const LABEL_MARGIN = 8;
 
@@ -13,14 +14,6 @@ const LABEL_MARGIN = 8;
 // null for "not known" - a route distance, for instance, is null until the route's points have
 // been loaded. Both spellings of absent have to read the same way here.
 const isSet = (v?: number): v is number => v !== undefined && v !== null;
-
-// With a region that uses a decimal comma (e.g. German), the iOS number pad only offers "," - and
-// parseFloat stops at it, so "12,6" would silently become 12. A comma is read as the decimal
-// separator as long as the input doesn't also contain a point.
-const parseNumberInput = (text: string): number => {
-    const normalized = text.includes('.') ? text : text.replace(',', '.');
-    return Number.parseFloat(normalized);
-};
 
 export const EditNumber = ({
     label,
@@ -70,10 +63,10 @@ export const EditNumber = ({
             return;
         }
 
-        const numericValue = parseNumberInput(internalValue);
+        // handleChangeText only lets a number into the field, so this is just a safeguard
+        const numericValue = Number(internalValue);
 
         if (Number.isNaN(numericValue)) {
-            // Reject non-numeric input silently (leave text for correction)
             return;
         }
 
@@ -94,6 +87,12 @@ export const EditNumber = ({
         // Sync display to precision
         setInternalValue(formatValue(numericValue));
     }, [internalValue, formatValue, min, max, logEvent, label, onValueChange, allowEmpty]);
+
+    // A keystroke that leaves no number (e.g. a second decimal separator) is refused
+    const handleChangeText = useCallback((text: string) => {
+        const normalized = normalizeNumberInput(text);
+        if (normalized !== null) setInternalValue(normalized);
+    }, []);
 
     const deriveLength = useCallback((): number | undefined => {
         if (length !== undefined) return length;
@@ -129,7 +128,7 @@ export const EditNumber = ({
                         error !== null && styles.errorBorder,
                     ]}
                     value={internalValue}
-                    onChangeText={setInternalValue}
+                    onChangeText={handleChangeText}
                     onBlur={handleCommit}
                     onEndEditing={handleCommit}
                     keyboardType="numeric"
