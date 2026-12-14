@@ -35,6 +35,7 @@ describe('BlePeripheralRN', () => {
         removeSpy = jest.fn()
 
         bleManager.connect.mockResolvedValue(undefined as any)
+        bleManager.isPeripheralConnected.mockResolvedValue(true)
         bleManager.onDisconnectPeripheral.mockImplementation((cb: NativeCallback) => {
             nativeCallback = cb
             return { remove: removeSpy } as any
@@ -114,6 +115,29 @@ describe('BlePeripheralRN', () => {
             expect(logEvent).not.toHaveBeenCalledWith(expect.objectContaining({ message: 'error' }))
         })
 
+        test('fails the connect if the link was lost during the MTU request (no disconnect event yet)', async () => {
+            Platform.OS = 'android'
+            bleManager.requestMTU.mockRejectedValue('Error requesting MTU status = 133')
+            bleManager.isPeripheralConnected.mockResolvedValue(false)
+            const peripheral = createPeripheral()
+
+            await expect(peripheral.connectAsync()).rejects.toThrow('Peripheral disconnected during connect')
+            expect(peripheral.state).toBe('disconnected')
+            expect(removeSpy).toHaveBeenCalledTimes(1)
+        })
+
+        test('fails the connect if the disconnect event arrives during the MTU request', async () => {
+            Platform.OS = 'android'
+            bleManager.requestMTU.mockImplementation(async () => {
+                nativeCallback({ peripheral: deviceId })
+                throw 'Device disconnected'
+            })
+            const peripheral = createPeripheral()
+
+            await expect(peripheral.connectAsync()).rejects.toThrow('Peripheral disconnected during connect')
+            expect(peripheral.state).toBe('disconnected')
+        })
+
         test('does not request an MTU on iOS', async () => {
             await createPeripheral().connectAsync()
 
@@ -130,7 +154,9 @@ describe('BlePeripheralRN', () => {
 
         test('forces the native disconnect so that the GATT object is closed', async () => {
             const peripheral = createPeripheral()
+            bleManager.isPeripheralConnected.mockResolvedValue(true)
             await peripheral.connectAsync()
+            bleManager.isPeripheralConnected.mockResolvedValue(false)
 
             await peripheral.disconnectAsync()
 
@@ -203,14 +229,26 @@ describe('BlePeripheralRN', () => {
             expect(logEvent).not.toHaveBeenCalledWith(expect.objectContaining({ message: 'error' }))
         })
 
-        test('Bluetooth on: logged as error, including the text of the rejection', async () => {
+        test('unknown peripheral: not logged as error', async () => {
             bleManager.checkState.mockResolvedValue('on' as any)
             const peripheral = createPeripheral()
             const logEvent = jest.spyOn((peripheral as any).logger, 'logEvent')
 
             await peripheral.disconnectAsync()
 
-            expect(logEvent).toHaveBeenCalledWith(expect.objectContaining({ message: 'error', fn: 'disconnectAsync', error: 'Peripheral not found' }))
+            expect(logEvent).toHaveBeenCalledWith(expect.objectContaining({ message: 'disconnect failed', reason: 'Peripheral not found' }))
+            expect(logEvent).not.toHaveBeenCalledWith(expect.objectContaining({ message: 'error' }))
+        })
+
+        test('Bluetooth on: logged as error, including the text of the rejection', async () => {
+            bleManager.disconnect.mockRejectedValue('gatt stalled')
+            bleManager.checkState.mockResolvedValue('on' as any)
+            const peripheral = createPeripheral()
+            const logEvent = jest.spyOn((peripheral as any).logger, 'logEvent')
+
+            await peripheral.disconnectAsync()
+
+            expect(logEvent).toHaveBeenCalledWith(expect.objectContaining({ message: 'error', fn: 'disconnectAsync', error: 'gatt stalled' }))
         })
 
         test('concurrent calls share one native disconnect', async () => {
@@ -234,6 +272,7 @@ describe('BlePeripheralRN', () => {
                 const peripheral = new BlePeripheralRN({ id, name: 'Test' } as any)
 
                 await peripheral.disconnectAsync()
+                bleManager.isPeripheralConnected.mockResolvedValue(true)
                 const p = peripheral.connectAsync()
 
                 await jest.advanceTimersByTimeAsync(1000)
@@ -261,6 +300,20 @@ describe('BlePeripheralRN', () => {
             const peripheral = createPeripheral()
 
             await expect(peripheral.discoverServicesAsync([])).resolves.toEqual([])
+        })
+
+        test('a lost link is logged as warning, other failures as error', async () => {
+            const peripheral = createPeripheral()
+            peripheral.state = 'connected'
+            const logEvent = jest.spyOn((peripheral as any).logger, 'logEvent')
+
+            bleManager.retrieveServices.mockRejectedValue('Peripheral not connected')
+            await peripheral.discoverSomeServicesAndCharacteristicsAsync([], [])
+            expect(logEvent).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'warning', fn: 'discoverSomeServicesAndCharacteristicsAsync' }))
+
+            bleManager.retrieveServices.mockRejectedValue('gatt stalled')
+            await peripheral.discoverSomeServicesAndCharacteristicsAsync([], [])
+            expect(logEvent).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'error', error: 'gatt stalled' }))
         })
     })
 })

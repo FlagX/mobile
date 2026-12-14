@@ -53,8 +53,8 @@ export class BlePeripheralRN
         await this.waitForLinkIdle()
         await BleManager.connect(this.id!)
         this.state = 'connected'
-        await this.requestLargerMtu()
 
+        // must be registered before the MTU request: the link can be lost while it is pending
         this.subDisconnect = BleManager.onDisconnectPeripheral((event) => {
             try {
                 if (event.peripheral === this.id) {
@@ -72,6 +72,19 @@ export class BlePeripheralRN
                 this.logger.logEvent({message:'error', fn:'onDisconnectPeripheral', error:err.message, stack:err.stack})
             }
         })
+
+        await this.requestLargerMtu()
+
+        // a link that was lost during the MTU request must fail the connect, otherwise the caller
+        // continues (subscribe, discover) on a dead link
+        if (this.state!=='connected' || !(await this.isNativeConnected(this.id!))) {
+            this.state = 'disconnected'
+            if (this.subDisconnect) {
+                this.subDisconnect.remove()
+                delete this.subDisconnect
+            }
+            throw new Error('Peripheral disconnected during connect')
+        }
     }
 
     private async requestLargerMtu(): Promise<void> {
@@ -144,7 +157,11 @@ export class BlePeripheralRN
     /** with Bluetooth switched off the links are gone already, so a failing disconnect is expected and no error */
     private async logDisconnectFailure(id:string, err:any): Promise<void> {
         const reason = errorText(err)
-        if (await this.isBluetoothOn())
+        // a peripheral the native layer does not know (e.g. after an app restart) has no link to disconnect
+        if (/not found/i.test(reason)) {
+            this.logger.logEvent({message:'disconnect failed', address:id, reason, peripheral:'unknown'})
+        }
+        else if (await this.isBluetoothOn())
             this.logger.logEvent({message:'error', fn:'disconnectAsync', address:id, error:reason})
         else
             this.logger.logEvent({message:'disconnect failed', address:id, reason, bluetooth:'off'})
@@ -187,6 +204,13 @@ export class BlePeripheralRN
         }
     }
 
+    // a lost link is already handled by the disconnect/reconnect flow - not a new failure
+    private logDiscoveryFailure(fn:string, err:any):void {
+        const error = errorText(err)
+        const linkLost = this.state==='disconnected' || /not connected|did disconnect/i.test(error)
+        this.logger.logEvent({message:linkLost ? 'warning' : 'error', fn, address:this.id, error})
+    }
+
     async discoverServicesAsync(serviceUUIDs: string[]):Promise<BleService[]> {
         try {
             const filter = serviceUUIDs?.length>0 ? serviceUUIDs : undefined
@@ -199,7 +223,7 @@ export class BlePeripheralRN
 
         }
         catch(err:any) {
-            this.logger.logEvent({message:'error', fn:'discoverServicesAsync', address:this.id, error:errorText(err)})
+            this.logDiscoveryFailure('discoverServicesAsync', err)
             return []
         }
     }
@@ -261,7 +285,7 @@ export class BlePeripheralRN
             return res;
         }
         catch(err:any) {
-            this.logger.logEvent({message:'error', fn:'discoverSomeServicesAndCharacteristicsAsync', address:this.id, error:errorText(err)})
+            this.logDiscoveryFailure('discoverSomeServicesAndCharacteristicsAsync', err)
             return {services:[], characteristics:[]}
         }
 
