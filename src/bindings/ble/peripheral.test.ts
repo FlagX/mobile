@@ -315,5 +315,19 @@ describe('BlePeripheralRN', () => {
             await peripheral.discoverSomeServicesAndCharacteristicsAsync([], [])
             expect(logEvent).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'error', error: 'gatt stalled' }))
         })
+
+        test.each([
+            'Device disconnected',
+            'Peripheral did disconnect: 3a44235f-2bd2-fb45-4d12-6fa4600ab1c3',
+        ])('"%s" is a lost link and logged as warning', async (reason) => {
+            const peripheral = createPeripheral()
+            peripheral.state = 'connected'
+            const logEvent = jest.spyOn((peripheral as any).logger, 'logEvent')
+
+            bleManager.retrieveServices.mockRejectedValue(new Error(reason))
+            await peripheral.discoverSomeServicesAndCharacteristicsAsync([], [])
+
+            expect(logEvent).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'warning', error: reason }))
+        })
     })
 })

@@ -5,7 +5,7 @@ import { Dialog } from '../Dialog';
 import { FreeMap } from '../FreeMap';
 import { ActivityGraph } from '../ActivityGraph';
 import { WorkoutGraph } from '../WorkoutGraph';
-import { ActivitySummaryDialogViewProps, VideoRemovalNotice } from './types';
+import { ActivitySaveError, ActivitySummaryDialogViewProps, VideoRemovalNotice } from './types';
 import type { ActivitySummaryDonation, DonationChannelId } from 'incyclist-services';
 import { isFormattedNumber } from '../../utils/formattedNumber';
 import { ButtonProps } from '../ButtonBar/types';
@@ -68,6 +68,18 @@ const VideoRemovalLine = ({ videoRemoval, isCompact, onVideoKeepInstead }: {
             )}
         </View>
     );
+};
+
+// Why the ride could not be saved. The ride stays unsaved, so the rider can fix the cause and save again.
+const SaveErrorLine = ({ saveError }: { saveError?: ActivitySaveError }) => {
+    if (!saveError)
+        return null;
+
+    const text = saveError === 'storage-full'
+        ? 'Your ride is not saved yet: the storage of this device is full. Free up space and tap Save again.'
+        : 'Your ride could not be saved. Please tap Save to try again.';
+
+    return <Text style={styles.saveError} accessibilityRole="alert">{text}</Text>;
 };
 
 const DonationLinkButton = ({ id, label, onDonateClicked }: {
@@ -144,6 +156,7 @@ export const ActivitySummaryDialogView = (props: ActivitySummaryDialogViewProps)
         videoRemoval,
         onVideoKeepInstead,
         donation,
+        saveError,
         onDonateClicked,
         onDonateHidden,
     } = props;
@@ -283,6 +296,7 @@ export const ActivitySummaryDialogView = (props: ActivitySummaryDialogViewProps)
             <Text style={styles.startTime}>{new Date(activity.startTime).toLocaleString()}</Text>
 
             <VideoRemovalLine videoRemoval={videoRemoval} isCompact={isCompact} onVideoKeepInstead={onVideoKeepInstead} />
+            <SaveErrorLine saveError={saveError} />
             <DonationLine donation={donation} isCompact={isCompact} onDonateClicked={onDonateClicked} onDonateHidden={onDonateHidden} />
 
             <View style={styles.keyFactsSection}>
@@ -478,6 +492,12 @@ const styles = StyleSheet.create({
         fontSize: textSizes.smallText,
         color: colors.tileIdle,
         fontWeight: '600',
+    },
+    saveError: {
+        fontSize: textSizes.smallText,
+        color: colors.error,
+        fontWeight: '600',
+        marginBottom: 12,
     },
     donationRow: {
         flexDirection: 'row',

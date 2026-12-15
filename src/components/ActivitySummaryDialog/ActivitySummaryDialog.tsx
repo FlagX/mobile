@@ -2,7 +2,7 @@ import React, { useState, useCallback} from 'react';
 import { Linking } from 'react-native';
 import { useActivityRide, DonationChannelId } from 'incyclist-services';
 import Share from 'react-native-share';
-import { ActivitySummaryDialogProps, ActivitySummaryDialogViewProps } from './types';
+import { ActivitySaveError, ActivitySummaryDialogProps, ActivitySummaryDialogViewProps } from './types';
 import { ActivitySummaryDialogView } from './ActivitySummaryDialogView';
 import { useLogging } from '../../hooks';
 import { ErrorBoundary } from '../ErrorBoundary';
@@ -30,9 +30,10 @@ export const ActivitySummaryDialog = ({ onClose, onExit, videoRemoval, onVideoKe
         const observer = service.save();
         observer.on('done', () => {
             setIsSaving(false);
-            setIsSaved(true);
 
+            // a ride that could not be stored (e.g. the storage is full) is not saved: it can be saved again
             const props = service.getActivitySummaryDisplayProperties()
+            setIsSaved(!(props as { saveError?: ActivitySaveError }).saveError);
             setDisplayProps(props);
         });
         observer.on('save.done',()=> {
@@ -141,6 +142,7 @@ export const ActivitySummaryDialog = ({ onClose, onExit, videoRemoval, onVideoKe
         const extendedDisplayProps = displayProps as typeof displayProps & {
             showWorkoutSummary?: boolean
             workoutGraph?: ActivitySummaryDialogViewProps['workoutGraph']
+            saveError?: ActivitySaveError
         }
 
         return (
@@ -156,6 +158,7 @@ export const ActivitySummaryDialog = ({ onClose, onExit, videoRemoval, onVideoKe
                     units={displayProps.units}
                     isSaving={isSaving}
                     isSaved={isSaved}
+                    saveError={extendedDisplayProps.saveError}
                     showDeleteConfirm={showDeleteConfirm}
                     onSave={handleSave}
                     onClose={handleClose}

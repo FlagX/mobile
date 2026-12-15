@@ -14,6 +14,9 @@ export interface ActivitySummaryDialogProps {
     onVideoKeepInstead?: () => void;
 }
 
+/** why the last attempt to save the ride failed */
+export type ActivitySaveError = 'storage-full' | 'failed';
+
 export interface ActivityWorkoutSummaryGraph {
     plan: WorkoutGraphPlan;
     actuals: WorkoutGraphActuals;
@@ -34,6 +37,8 @@ export interface ActivitySummaryDialogViewProps {
     units?: Record<string, string>;
     isSaving: boolean;
     isSaved: boolean;
+    // set if the last attempt to save failed: the ride is not stored yet and can be saved again
+    saveError?: ActivitySaveError;
     showDeleteConfirm: boolean;
     onSave: () => void;
     onClose: () => void;
