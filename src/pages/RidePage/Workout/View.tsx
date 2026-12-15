@@ -17,6 +17,7 @@ import {
 import { colors } from '../../../theme';
 import { useScreenLayout, RideGestureFeedback } from '../../../hooks';
 import { getGestureHintContent } from '../gestureHintContent';
+import { AutosaveNotice } from '../components/AutosaveNotice';
 
 // WorkoutGraphView's default axisFontSize (10, phone-tuned) reads as illegibly small on a
 // tablet's much larger physical screen — confirmed unreadable via real tablet ride testing
@@ -169,6 +170,8 @@ export const WorkoutRidePageView = (props: WorkoutRidePageViewProps) => {
             </View>
 
             <RideSwipeFeedback visible={feedback.visible} message={feedback.message} />
+
+            <AutosaveNotice displayProps={displayProps} />
 
             {menuProps && (
                 <RideMenu

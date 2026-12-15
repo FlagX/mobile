@@ -21,6 +21,7 @@ import { useScreenLayout  } from '../../../hooks';
 import { RideViewActionProps } from '../types';
 import { useRouteOnlyRideGeometry } from '../hooks/useRouteOnlyRideGeometry';
 import { RideBottomBarAndMenu } from '../components/RideBottomBarAndMenu';
+import { AutosaveNotice } from '../components/AutosaveNotice';
 import { createSharedRideViewStyles } from './sharedRideViewStyles';
 import { getGestureHintContent } from '../gestureHintContent';
 import { buildPrevRiderMarkers, buildNearbyRiderMarkers } from '../prevRiderMarkers';
@@ -310,6 +311,8 @@ export const VideoRidePageView = (props: VideoRidePageViewProps) => {
             ) : mainContent}
 
             {!startOverlayProps && <RideSwipeFeedback visible={feedback.visible} message={feedback.message} />}
+
+            {!startOverlayProps && <AutosaveNotice displayProps={displayProps} />}
 
             {/* Sequenced strictly after StartRideDisplay clears, never alongside it - matches
                 Workout/View.tsx. Visibility is entirely owned by RidePageService's gestureHint

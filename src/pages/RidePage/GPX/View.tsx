@@ -32,6 +32,7 @@ import { RideViewActionProps } from '../types';
 import { useRouteOnlyRideGeometry } from '../hooks/useRouteOnlyRideGeometry';
 import { RideBottomBarAndMenu } from '../components/RideBottomBarAndMenu';
 import { getGestureHintContent } from '../gestureHintContent';
+import { AutosaveNotice } from '../components/AutosaveNotice';
 import { buildPrevRiderMarkers, buildNearbyRiderMarkers } from '../prevRiderMarkers';
 import { avatarToConfig } from '../../../components/PrevRides';
 
@@ -476,6 +477,8 @@ export const GPXTourPageView = (props: GPXTourPageViewProps) => {
             )}
 
             {!startOverlayProps && <RideSwipeFeedback visible={feedback.visible} message={feedback.message} />}
+
+            {!startOverlayProps && <AutosaveNotice displayProps={displayProps} />}
 
             {/* Street View start fallback notice - rendered once the overlay
                 has closed, same "after the fact" placement as web-ui's RideViewNotice. */}

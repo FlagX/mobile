@@ -132,6 +132,12 @@ describe('ActivitySummaryDialogView', () => {
     it('renders with isSaved true compact', () => {
         render(<ActivitySummaryDialogView {...MOCK_PROPS} isSaved={true} compact={true} />);
     });
+    it('renders with a ride that could not be saved because the storage is full', () => {
+        render(<ActivitySummaryDialogView {...MOCK_PROPS} saveError="storage-full" />);
+    });
+    it('renders with a ride that could not be saved for another reason', () => {
+        render(<ActivitySummaryDialogView {...MOCK_PROPS} saveError="failed" />);
+    });
     it('renders delete confirmation', () => {
         render(<ActivitySummaryDialogView {...MOCK_PROPS} showDeleteConfirm={true} />);
     });
