@@ -207,7 +207,7 @@ export class BlePeripheralRN
     // a lost link is already handled by the disconnect/reconnect flow - not a new failure
     private logDiscoveryFailure(fn:string, err:any):void {
         const error = errorText(err)
-        const linkLost = this.state==='disconnected' || /not connected|did disconnect/i.test(error)
+        const linkLost = this.state==='disconnected' || /not connected|disconnect/i.test(error)
         this.logger.logEvent({message:linkLost ? 'warning' : 'error', fn, address:this.id, error})
     }
 
