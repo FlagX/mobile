@@ -219,15 +219,17 @@ export const RouteDetailsDialog = ({ routeId, onStart }: RouteDetailsDialogProps
         const refreshRoute = (updatedRouteId?: string) => {
             if (updatedRouteId && updatedRouteId !== routeId)
                 return;
-            refresh();
             // The repair of stored file paths after an iOS app update can give the route its
             // download back, which changes canStart and the download state - read them again.
             const current = service.getCard(routeId);
-            if (!current) return;
-            setCardProps(current.openSettings());
-            const descr = current.getData()?.description;
-            if (descr?.isDownloaded)
-                setDownloadRow({ routeId, title: descr.title ?? '', status: 'done' });
+            if (current) {
+                setCardProps(current.openSettings());
+                const descr = current.getData()?.description;
+                if (descr?.isDownloaded)
+                    setDownloadRow({ routeId, title: descr.title ?? '', status: 'done' });
+            }
+            // last, so the availability of a route on a computer wins over the settings just read
+            refresh();
         };
         const observer = pageService.getPageObserver();
 
