@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useReducer } from 'react';
 import { Linking, Platform } from 'react-native';
 import { useLocalLinkClient, useRouteSharingClient } from 'incyclist-services';
 import type { LocalLinkClientDisplayProps, SharedRouteRepo, SyncStateName } from 'incyclist-services';
@@ -41,7 +41,7 @@ export const RouteSharingSettings = ({ onClose }: RouteSharingSettingsProps) => 
     const { logEvent, logError } = useLogging('RouteSharingSettings');
     const [displayProps, setDisplayProps] = useState<LocalLinkClientDisplayProps>(() => client.getDisplayProps());
     const [adding, setAdding] = useState(false);
-    const [, setSyncTick] = useState(0);
+    const [, bumpSyncTick] = useReducer((tick: number) => tick + 1, 0);
 
     useEffect(() => {
         const onChange = (props: LocalLinkClientDisplayProps) => {
@@ -78,7 +78,7 @@ export const RouteSharingSettings = ({ onClose }: RouteSharingSettingsProps) => 
     useEffect(() => {
         const onSync = () => {
             try {
-                setSyncTick(tick => tick + 1);
+                bumpSyncTick();
             }
             catch (err: any) {
                 logError(err, 'RouteSharingSettings.onSyncState');

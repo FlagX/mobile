@@ -37,6 +37,29 @@ const getCanNotStartReason = (props: { canStart: boolean, isAvi: boolean, isOnli
  */
 const useDeviceWord = (): string => (useIsTablet() ? 'iPad' : 'iPhone');
 
+const isCopyable = (linkShared: boolean | undefined, availability: RouteSourceProps['availability']): boolean =>
+    !!linkShared && (availability === 'fromLink' || availability === 'unavailable');
+
+const DOWNLOAD_BUTTON_LABELS: Record<string, string> = {
+    downloading: 'Downloading…',
+    done: 'Downloaded ✓',
+    failed: 'Retry Download',
+};
+
+/** Label and disabled state of the Download button; no label means the button is not shown. */
+const getDownloadButton = (p: {
+    copyable: boolean;
+    copyStatus: Parameters<typeof getCopyButtonLabel>[0];
+    showDownloadButton: boolean;
+    downloadStatus: string;
+}): { label?: string; disabled: boolean } => {
+    if (p.copyable)
+        return { label: getCopyButtonLabel(p.copyStatus), disabled: p.copyStatus.status === 'copying' };
+    if (!p.showDownloadButton)
+        return { disabled: false };
+    return { label: DOWNLOAD_BUTTON_LABELS[p.downloadStatus] ?? 'Download', disabled: p.downloadStatus === 'downloading' };
+};
+
 export const RouteDetailsDialog = ({ routeId, onStart }: RouteDetailsDialogProps) => {
     const compact = useScreenLayout() === 'compact';
     const deviceWord = useDeviceWord();
@@ -76,7 +99,7 @@ export const RouteDetailsDialog = ({ routeId, onStart }: RouteDetailsDialogProps
 
     // A route that plays from (or needs) a computer is copied to this device through the copy
     // service; the Download button then drives that copy instead of a server download.
-    const copyable = !!routeDescr?.linkShared && (routeDetailsProps.availability === 'fromLink' || routeDetailsProps.availability === 'unavailable');
+    const copyable = isCopyable(routeDescr?.linkShared, routeDetailsProps.availability);
     const copyState = useRouteCopyState(routeId, copyable);
     const refCopyStatus = useRef(copyState.state.status);
 
@@ -344,24 +367,12 @@ export const RouteDetailsDialog = ({ routeId, onStart }: RouteDetailsDialogProps
     const hasSharedCopy = !!routeDescr.linkShared && downloadStatus === 'done';
     const showDownloadButton = !repairing && (hasDownloadUrl || routeDescr.requiresDownload === true || copyable || hasSharedCopy);
 
-    let downloadButtonLabel: string | undefined;
-    let downloadButtonDisabled = false;
-
-    if (copyable) {
-        downloadButtonLabel = getCopyButtonLabel(copyState.state);
-        downloadButtonDisabled = copyState.state.status === 'copying';
-    } else if (showDownloadButton) {
-        if (downloadStatus === 'downloading') {
-            downloadButtonLabel = 'Downloading…';
-            downloadButtonDisabled = true;
-        } else if (downloadStatus === 'done') {
-            downloadButtonLabel = 'Downloaded ✓';
-        } else if (downloadStatus === 'failed') {
-            downloadButtonLabel = 'Retry Download';
-        } else {
-            downloadButtonLabel = 'Download';
-        }
-    }
+    const { label: downloadButtonLabel, disabled: downloadButtonDisabled } = getDownloadButton({
+        copyable,
+        copyStatus: copyState.state,
+        showDownloadButton,
+        downloadStatus,
+    });
 
     const onDownloadPress = useCallback(() => {
         try {

@@ -7,9 +7,8 @@ const LOCAL_NETWORK = 'Incyclist may not be allowed to find devices on your netw
 export const getChecklistTitle = (variant: RouteSharingChecklistProps['variant'], name?: string): string =>
     variant === 'reach' ? `Can't reach ${name ?? 'this computer'}?` : 'No computers found';
 
-export const getChecklistItems = (variant: RouteSharingChecklistProps['variant'], name?: string): string[] => {
+export const getChecklistItems = (variant: RouteSharingChecklistProps['variant'], computer = 'this computer'): string[] => {
     if (variant === 'reach') {
-        const computer = name ?? 'this computer';
         return [
             `Is Incyclist open on ${computer}? Routes are shared only while the app is open.`,
             `Is Route Sharing switched on? On ${computer}: Settings › Routes › Route Sharing.`,

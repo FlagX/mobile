@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useReducer } from 'react';
 import { Linking } from 'react-native';
 import { useLocalLinkClient, useRouteSharingClient } from 'incyclist-services';
 import type { LinkSyncState, LocalLinkClientDisplayProps, SyncStateName } from 'incyclist-services';
@@ -35,7 +35,7 @@ export const AddComputerDialog = ({ onClose }: AddComputerDialogProps) => {
     const { logEvent, logError } = useLogging('AddComputerDialog');
     const [displayProps, setDisplayProps] = useState<LocalLinkClientDisplayProps>(() => client.getDisplayProps());
     const [now, setNow] = useState(() => Date.now());
-    const [, setSyncTick] = useState(0);
+    const [, bumpSyncTick] = useReducer((tick: number) => tick + 1, 0);
     const refStarted = useRef(false);
 
     useEffect(() => {
@@ -74,7 +74,7 @@ export const AddComputerDialog = ({ onClose }: AddComputerDialogProps) => {
     useEffect(() => {
         const onSync = (_state: LinkSyncState) => {
             try {
-                setSyncTick(tick => tick + 1);
+                bumpSyncTick();
             }
             catch (err: any) {
                 logError(err, 'AddComputerDialog.onSyncState');

@@ -6,6 +6,7 @@ import { getFlagEmoji } from '../../utils/flags';
 import { FreeMap } from '../FreeMap';
 import { ElevationGraph } from '../ElevationGraph';
 import { Icon } from '../Icon';
+import type { IconName } from '../Icon/types';
 import { SecureImage } from '../SecureImage';
 import { RouteSourcePill, RouteSourceSubline, PILL_WIDTH } from '../RouteSource';
 
@@ -18,6 +19,64 @@ try {
 } catch {
     Swipeable = ({ children }: any) => <View>{children}</View>;
 }
+
+type RoutePillsProps = Pick<RouteItemViewProps, 'availability' | 'sourceTreeUri' | 'videoPill' | 'isNew' | 'cntActive' | 'isDemo'>;
+
+const RoutePills = ({ availability, sourceTreeUri, videoPill, isNew, cntActive, isDemo }: RoutePillsProps) => (
+    <View style={styles.pillContainer}>
+        <RouteSourcePill availability={availability} />
+        {!!sourceTreeUri && (
+            <View style={[styles.pill, styles.pillExternal]}>
+                <Icon name="import-route" size={10} color={colors.text} />
+            </View>
+        )}
+        {videoPill === 'downloading' && (
+            <View style={[styles.pill, styles.pillVideoDownloading]}>
+                <Text style={styles.pillText}>Downloading</Text>
+            </View>
+        )}
+        {videoPill === 'in-icloud' && (
+            <View style={[styles.pill, styles.pillVideoICloud]}>
+                <Text style={styles.pillText}>In iCloud</Text>
+            </View>
+        )}
+        {isNew && (
+            <View style={[styles.pill, styles.pillNew]}>
+                <Text style={styles.pillText}>New</Text>
+            </View>
+        )}
+        {(cntActive ?? 0) > 0 && (
+            <View style={[styles.pill, styles.pillActive]}>
+                <Text style={styles.pillTextActive}>{cntActive}</Text>
+            </View>
+        )}
+        {isDemo && (
+            <View style={[styles.pill, styles.pillDemo]}>
+                <Text style={styles.pillText}>Demo</Text>
+            </View>
+        )}
+    </View>
+);
+
+type RouteStatsProps = Pick<RouteItemViewProps, 'totalDistance' | 'totalElevation'> & { unavailable: boolean };
+
+const RouteStat = ({ icon, stat, unavailable }: { icon: IconName; stat?: { value: any; unit: any } | null; unavailable: boolean }) => {
+    if (stat === undefined || stat === null) return null;
+    return (
+        <View style={styles.statsCol}>
+            <Icon name={icon} size={16} color={colors.text} />
+            <Text style={[styles.statsValue, unavailable && styles.disabledText]}>{stat.value}</Text>
+            <Text style={[styles.statsUnit, unavailable && styles.disabledText]}>{stat.unit}</Text>
+        </View>
+    );
+};
+
+const RouteStats = ({ totalDistance, totalElevation, unavailable }: RouteStatsProps) => (
+    <View style={styles.statsGrid}>
+        <RouteStat icon="distance" stat={totalDistance} unavailable={unavailable} />
+        <RouteStat icon="elevation" stat={totalElevation} unavailable={unavailable} />
+    </View>
+);
 
 export const RouteItemView = (props: RouteItemViewProps) => {
     const {
@@ -152,56 +211,19 @@ export const RouteItemView = (props: RouteItemViewProps) => {
                         <RouteSourceSubline availability={availability} sourceLabel={sourceLabel} />
                     </View>
 
-                    <View style={styles.pillContainer}>
-                        <RouteSourcePill availability={availability} />
-                        {!!sourceTreeUri && (
-                            <View style={[styles.pill, styles.pillExternal]}>
-                                <Icon name="import-route" size={10} color={colors.text} />
-                            </View>
-                        )}
-                        {videoPill === 'downloading' && (
-                            <View style={[styles.pill, styles.pillVideoDownloading]}>
-                                <Text style={styles.pillText}>Downloading</Text>
-                            </View>
-                        )}
-                        {videoPill === 'in-icloud' && (
-                            <View style={[styles.pill, styles.pillVideoICloud]}>
-                                <Text style={styles.pillText}>In iCloud</Text>
-                            </View>
-                        )}
-                        {isNew && (
-                            <View style={[styles.pill, styles.pillNew]}>
-                                <Text style={styles.pillText}>New</Text>
-                            </View>
-                        )}
-                        {(cntActive ?? 0) > 0 && (
-                            <View style={[styles.pill, styles.pillActive]}>
-                                <Text style={styles.pillTextActive}>{cntActive}</Text>
-                            </View>
-                        )}
-                        {isDemo && (
-                            <View style={[styles.pill, styles.pillDemo]}>
-                                <Text style={styles.pillText}>Demo</Text>
-                            </View>
-                        )}
-                    </View>
+                    <RoutePills
+                        availability={availability}
+                        sourceTreeUri={sourceTreeUri}
+                        videoPill={videoPill}
+                        isNew={isNew}
+                        cntActive={cntActive}
+                        isDemo={isDemo}
+                    />
                 </View>
 
                 <View style={styles.rightColumn}>
 
-                    <View style={styles.statsGrid}>
-                        {totalDistance!==undefined && totalDistance!==null && <View style={styles.statsCol}>
-                            <Icon name="distance" size={16} color={colors.text} />
-                            <Text style={[styles.statsValue, unavailable && styles.disabledText]}>{totalDistance.value}</Text>
-                            <Text style={[styles.statsUnit, unavailable && styles.disabledText]}>{totalDistance.unit}</Text>
-                        </View> }
-                        
-                        {totalElevation!==undefined && totalElevation!==null && <View style={styles.statsCol}>
-                            <Icon name="elevation" size={16} color={colors.text} />
-                            <Text style={[styles.statsValue, unavailable && styles.disabledText]}>{totalElevation.value}</Text>
-                            <Text style={[styles.statsUnit, unavailable && styles.disabledText]}>{totalElevation.unit}</Text>
-                        </View>}
-                    </View>
+                    <RouteStats totalDistance={totalDistance} totalElevation={totalElevation} unavailable={unavailable} />
                 </View>
             </TouchableOpacity>
         </Swipeable>

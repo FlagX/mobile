@@ -59,7 +59,8 @@ export const getHintText = (sourceLabel: string | undefined, short: boolean, siz
     const size = formatBytes(sizeBytes);
     if (short)
         return size ? `Download (${size}) to ride without ${name}.` : `Download to ride without ${name}.`;
-    return `Plays only while ${name} is on and you're on the same Wi‑Fi. Download it${size ? ` (${size})` : ''} to ride anywhere.`;
+    const sizeNote = size ? ` (${size})` : '';
+    return `Plays only while ${name} is on and you're on the same Wi‑Fi. Download it${sizeNote} to ride anywhere.`;
 };
 
 /** The line under the filter row; `undefined` while there is nothing to explain. */

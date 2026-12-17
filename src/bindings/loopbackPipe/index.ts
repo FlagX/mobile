@@ -119,7 +119,7 @@ export class LoopbackPipeBinding implements ILoopbackPipeBinding {
         }
     }
 
-    async stop(port?: number): Promise<void> {
+    stop(port?: number): Promise<void> {
         try {
             const ports = port === undefined ? [...this.pipes.keys()] : [port];
             for (const p of ports) {
@@ -132,6 +132,7 @@ export class LoopbackPipeBinding implements ILoopbackPipeBinding {
         } catch (err: unknown) {
             logError(err, 'LoopbackPipeBinding.stop');
         }
+        return Promise.resolve();
     }
 
     protected forget(port: number, pipe: Pipe): void {
