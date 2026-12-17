@@ -38,6 +38,8 @@ class MainApplication : Application(), ReactApplication {
                 packages.add(AudioCuePackage())
                 packages.add(ExitReasonPackage())
                 packages.add(KeyboardInsetsPackage())
+                packages.add(LoopbackPipePackage()) // must precede NativeCapabilitiesPackage
+                packages.add(NativeCapabilitiesPackage())
 
                 return packages
             }
@@ -124,6 +126,8 @@ class MainApplication : Application(), ReactApplication {
         packages.add(AudioCuePackage())
         packages.add(ExitReasonPackage())
         packages.add(KeyboardInsetsPackage())
+        packages.add(LoopbackPipePackage()) // must precede NativeCapabilitiesPackage
+        packages.add(NativeCapabilitiesPackage())
 
         getDefaultReactHost(
             context = applicationContext,

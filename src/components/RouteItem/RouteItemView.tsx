@@ -6,7 +6,9 @@ import { getFlagEmoji } from '../../utils/flags';
 import { FreeMap } from '../FreeMap';
 import { ElevationGraph } from '../ElevationGraph';
 import { Icon } from '../Icon';
+import type { IconName } from '../Icon/types';
 import { SecureImage } from '../SecureImage';
+import { RouteSourcePill, RouteSourceSubline, PILL_WIDTH } from '../RouteSource';
 
 // Conditional import to prevent Storybook Vite from crashing
 let Swipeable: any = View;
@@ -17,6 +19,130 @@ try {
 } catch {
     Swipeable = ({ children }: any) => <View>{children}</View>;
 }
+
+type RoutePillsProps = Pick<RouteItemViewProps, 'availability' | 'sourceTreeUri' | 'videoPill' | 'isNew' | 'cntActive' | 'isDemo'>;
+
+const RoutePills = ({ availability, sourceTreeUri, videoPill, isNew, cntActive, isDemo }: RoutePillsProps) => (
+    <View style={styles.pillContainer}>
+        <RouteSourcePill availability={availability} />
+        {!!sourceTreeUri && (
+            <View style={[styles.pill, styles.pillExternal]}>
+                <Icon name="import-route" size={10} color={colors.text} />
+            </View>
+        )}
+        {videoPill === 'downloading' && (
+            <View style={[styles.pill, styles.pillVideoDownloading]}>
+                <Text style={styles.pillText}>Downloading</Text>
+            </View>
+        )}
+        {videoPill === 'in-icloud' && (
+            <View style={[styles.pill, styles.pillVideoICloud]}>
+                <Text style={styles.pillText}>In iCloud</Text>
+            </View>
+        )}
+        {isNew && (
+            <View style={[styles.pill, styles.pillNew]}>
+                <Text style={styles.pillText}>New</Text>
+            </View>
+        )}
+        {(cntActive ?? 0) > 0 && (
+            <View style={[styles.pill, styles.pillActive]}>
+                <Text style={styles.pillTextActive}>{cntActive}</Text>
+            </View>
+        )}
+        {isDemo && (
+            <View style={[styles.pill, styles.pillDemo]}>
+                <Text style={styles.pillText}>Demo</Text>
+            </View>
+        )}
+    </View>
+);
+
+type RouteStatsProps = Pick<RouteItemViewProps, 'totalDistance' | 'totalElevation'> & { unavailable: boolean };
+
+const RouteStat = ({ icon, stat, unavailable }: { icon: IconName; stat?: { value: any; unit: any } | null; unavailable: boolean }) => {
+    if (stat === undefined || stat === null) return null;
+    return (
+        <View style={styles.statsCol}>
+            <Icon name={icon} size={16} color={colors.text} />
+            <Text style={[styles.statsValue, unavailable && styles.disabledText]}>{stat.value}</Text>
+            <Text style={[styles.statsUnit, unavailable && styles.disabledText]}>{stat.unit}</Text>
+        </View>
+    );
+};
+
+const RouteStats = ({ totalDistance, totalElevation, unavailable }: RouteStatsProps) => (
+    <View style={styles.statsGrid}>
+        <RouteStat icon="distance" stat={totalDistance} unavailable={unavailable} />
+        <RouteStat icon="elevation" stat={totalElevation} unavailable={unavailable} />
+    </View>
+);
+
+type RouteShapeProps = Pick<RouteItemViewProps, 'points' | 'loaded'>;
+
+// the route's shape; also what a thumbnail that could not be fetched is replaced with
+const RouteShape = ({ points, loaded }: RouteShapeProps) => {
+    if (points && points.length > 0) {
+        return (
+            <FreeMap
+                points={points}
+                zoom={10}
+                scrollWheelZoom={false}
+                zoomControl={false}
+                attributionControl={false}
+            />
+        );
+    }
+    if (!loaded) {
+        return <ActivityIndicator size="small" color={colors.text} />;
+    }
+    return null;
+};
+
+type RouteMediaProps = Pick<RouteItemViewProps, 'id' | 'hasVideo' | 'previewUrl' | 'thumbnailLink' | 'points' | 'loaded'>;
+
+const RouteMedia = ({ id, hasVideo, previewUrl, thumbnailLink, points, loaded }: RouteMediaProps) => {
+    const shape = <RouteShape points={points} loaded={loaded} />;
+    if (!(hasVideo && (previewUrl || thumbnailLink))) {
+        return shape;
+    }
+    return (
+        <SecureImage
+            source={previewUrl ? { uri: previewUrl } : undefined}
+            thumbnailRouteKey={id}
+            thumbnailLink={thumbnailLink}
+            fallback={shape}
+            style={styles.media}
+            resizeMode="cover"
+        />
+    );
+};
+
+type RouteGraphProps = Pick<RouteItemViewProps, 'id' | 'title' | 'points'> & { unavailable: boolean };
+
+const RouteGraph = ({ id, title, points, unavailable }: RouteGraphProps) => {
+    const style = unavailable ? styles.graphDimmed : styles.graphPlaceholder;
+    if (!points || points.length === 0) {
+        return <View style={style} />;
+    }
+    const routeData = {
+        id: id!,
+        title: title!,
+        points,
+        distance: points[points.length - 1].routeDistance,
+    };
+    return (
+        <ElevationGraph
+            routeData={routeData}
+            showLine={false}
+            showColors={false}
+            showXAxis={false}
+            showYAxis={false}
+            style={style}
+            minElevationRange={300}
+        />
+    );
+};
 
 export const RouteItemView = (props: RouteItemViewProps) => {
     const {
@@ -36,141 +162,83 @@ export const RouteItemView = (props: RouteItemViewProps) => {
         outsideFold,
         onSelect,
         onDelete,
+        onDeleteLocalCopy,
         sourceTreeUri,
         videoPill,
+        availability,
+        sourceLabel,
+        thumbnailLink,
+        linkShared,
     } = props;
+
+    const unavailable = availability === 'unavailable';
+    const fromLink = availability === 'fromLink';
+    // a copy on this device of a route a computer shares: only the copy is deleted
+    const hasLocalCopyOfSharedRoute = availability === 'local' && !!linkShared && !!onDeleteLocalCopy;
+    const hasSwipeAction = !unavailable && !fromLink;
 
     if (outsideFold) {
         return <View style={styles.placeholderContainer} />;
     }
 
-    const renderMedia = () => {
-
-        if (hasVideo && previewUrl) {
-            return <SecureImage source={{ uri: previewUrl }} style={styles.media} resizeMode="cover" />;
-        }
-
-        if (points && points.length > 0) {
-            return (
-                <FreeMap
-                    points={points}
-                    zoom={10}
-                    scrollWheelZoom={false}
-                    zoomControl={false}
-                    attributionControl={false}
-                />
-            );
-        }
-        if (!loaded) {
-            return <ActivityIndicator size="small" color={colors.text} />;
-        }
-
-        return null;
-    };
-
     const renderRightActions = () => (
-        <TouchableOpacity style={styles.deleteAction} onPress={() => onDelete(id!)}>
-            <Text style={styles.deleteText}>Delete</Text>
+        <TouchableOpacity
+            style={styles.deleteAction}
+            onPress={() => (hasLocalCopyOfSharedRoute ? onDeleteLocalCopy!(id!) : onDelete(id!))}
+        >
+            <Text style={styles.deleteText}>{hasLocalCopyOfSharedRoute ? 'Delete download' : 'Delete'}</Text>
         </TouchableOpacity>
     );
 
-    const routeData =
-        points && points.length > 0
-            ? {
-                  id:id!,
-                  title:title!,
-                  points,
-                  distance: points[points.length - 1].routeDistance,
-              }
-            : undefined;
-
     return (
-        <Swipeable renderRightActions={renderRightActions}>
+        <Swipeable renderRightActions={hasSwipeAction ? renderRightActions : undefined}>
             <TouchableOpacity
                 style={styles.container}
                 onPress={() => onSelect(id!)}
                 activeOpacity={0.9}
             >
                 <View style={styles.leftColumn}>
-                    <View style={styles.mediaWrapper}>{renderMedia()}</View>
-                    {routeData ? (
-                        <ElevationGraph
-                            routeData={routeData}
-                            showLine={false}
-                            showColors={false}
-                            showXAxis={false}
-                            showYAxis={false}
-                            style={styles.graphPlaceholder}
-                            minElevationRange={300}
+                    <View style={[styles.mediaWrapper, unavailable && styles.dimmed]}>
+                        <RouteMedia
+                            id={id}
+                            hasVideo={hasVideo}
+                            previewUrl={previewUrl}
+                            thumbnailLink={thumbnailLink}
+                            points={points}
+                            loaded={loaded}
                         />
-                    ) : (
-                        <View style={styles.graphPlaceholder} />
-                    )}
+                    </View>
+                    <RouteGraph id={id} title={title} points={points} unavailable={unavailable} />
                 </View>
 
                 <View style={styles.middleColumn}>
-                    <View style={styles.titleRow}>
-                        <Text style={styles.title} numberOfLines={1}>
+                    <View style={[styles.titleRow, (fromLink || unavailable) && styles.titleRowWithSource]}>
+                        <Text style={[styles.title, unavailable && styles.disabledText]} numberOfLines={1}>
                             {title}
                         </Text>
                         <Text style={styles.flag}>{getFlagEmoji(country)}</Text>
                     </View>
 
                     <View style={styles.detailsRow}>
-                        <Text style={styles.detailText}>{hasVideo ? 'Video' : 'GPX'}</Text>
-                        <Text style={styles.detailSeparator}>•</Text>
-                        <Text style={styles.detailText}>{isLoop ? 'Loop' : 'Point to Point'}</Text>
+                        <Text style={[styles.detailText, unavailable && styles.disabledText]}>{hasVideo ? 'Video' : 'GPX'}</Text>
+                        <Text style={[styles.detailSeparator, unavailable && styles.disabledText]}>•</Text>
+                        <Text style={[styles.detailText, unavailable && styles.disabledText]}>{isLoop ? 'Loop' : 'Point to Point'}</Text>
+                        <RouteSourceSubline availability={availability} sourceLabel={sourceLabel} />
                     </View>
 
-                    <View style={styles.pillContainer}>
-                        {!!sourceTreeUri && (
-                            <View style={[styles.pill, styles.pillExternal]}>
-                                <Icon name="import-route" size={10} color={colors.text} />
-                            </View>
-                        )}
-                        {videoPill === 'downloading' && (
-                            <View style={[styles.pill, styles.pillVideoDownloading]}>
-                                <Text style={styles.pillText}>Downloading</Text>
-                            </View>
-                        )}
-                        {videoPill === 'in-icloud' && (
-                            <View style={[styles.pill, styles.pillVideoICloud]}>
-                                <Text style={styles.pillText}>In iCloud</Text>
-                            </View>
-                        )}
-                        {isNew && (
-                            <View style={[styles.pill, styles.pillNew]}>
-                                <Text style={styles.pillText}>New</Text>
-                            </View>
-                        )}
-                        {(cntActive ?? 0) > 0 && (
-                            <View style={[styles.pill, styles.pillActive]}>
-                                <Text style={styles.pillTextActive}>{cntActive}</Text>
-                            </View>
-                        )}
-                        {isDemo && (
-                            <View style={[styles.pill, styles.pillDemo]}>
-                                <Text style={styles.pillText}>Demo</Text>
-                            </View>
-                        )}
-                    </View>
+                    <RoutePills
+                        availability={availability}
+                        sourceTreeUri={sourceTreeUri}
+                        videoPill={videoPill}
+                        isNew={isNew}
+                        cntActive={cntActive}
+                        isDemo={isDemo}
+                    />
                 </View>
 
                 <View style={styles.rightColumn}>
 
-                    <View style={styles.statsGrid}>
-                        {totalDistance!==undefined && totalDistance!==null && <View style={styles.statsCol}>
-                            <Icon name="distance" size={16} color={colors.text} />
-                            <Text style={styles.statsValue}>{totalDistance.value}</Text>
-                            <Text style={styles.statsUnit}>{totalDistance.unit}</Text>
-                        </View> }
-                        
-                        {totalElevation!==undefined && totalElevation!==null && <View style={styles.statsCol}>
-                            <Icon name="elevation" size={16} color={colors.text} />
-                            <Text style={styles.statsValue}>{totalElevation.value}</Text>
-                            <Text style={styles.statsUnit}>{totalElevation.unit}</Text>
-                        </View>}
-                    </View>
+                    <RouteStats totalDistance={totalDistance} totalElevation={totalElevation} unavailable={unavailable} />
                 </View>
             </TouchableOpacity>
         </Swipeable>
@@ -228,6 +296,21 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
     },
+    // the pill container is laid over the title row: keep the title clear of the source pill
+    titleRowWithSource: {
+        paddingRight: PILL_WIDTH + 4,
+    },
+    // thumbnail and elevation graph of a route that can not be started: dimmed, the text is not
+    dimmed: { opacity: 0.4 },
+    graphDimmed: {
+        flex: 1,
+        height: '100%',
+        backgroundColor: 'rgba(255, 255, 255, 0.03)',
+        borderRadius: 4,
+        opacity: 0.4,
+    },
+    disabledText: { color: colors.disabled },
+
     title: {
         color: colors.text,
         fontSize: 18,
