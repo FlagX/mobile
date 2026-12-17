@@ -78,6 +78,72 @@ const RouteStats = ({ totalDistance, totalElevation, unavailable }: RouteStatsPr
     </View>
 );
 
+type RouteShapeProps = Pick<RouteItemViewProps, 'points' | 'loaded'>;
+
+// the route's shape; also what a thumbnail that could not be fetched is replaced with
+const RouteShape = ({ points, loaded }: RouteShapeProps) => {
+    if (points && points.length > 0) {
+        return (
+            <FreeMap
+                points={points}
+                zoom={10}
+                scrollWheelZoom={false}
+                zoomControl={false}
+                attributionControl={false}
+            />
+        );
+    }
+    if (!loaded) {
+        return <ActivityIndicator size="small" color={colors.text} />;
+    }
+    return null;
+};
+
+type RouteMediaProps = Pick<RouteItemViewProps, 'id' | 'hasVideo' | 'previewUrl' | 'thumbnailLink' | 'points' | 'loaded'>;
+
+const RouteMedia = ({ id, hasVideo, previewUrl, thumbnailLink, points, loaded }: RouteMediaProps) => {
+    const shape = <RouteShape points={points} loaded={loaded} />;
+    if (!(hasVideo && (previewUrl || thumbnailLink))) {
+        return shape;
+    }
+    return (
+        <SecureImage
+            source={previewUrl ? { uri: previewUrl } : undefined}
+            thumbnailRouteKey={id}
+            thumbnailLink={thumbnailLink}
+            fallback={shape}
+            style={styles.media}
+            resizeMode="cover"
+        />
+    );
+};
+
+type RouteGraphProps = Pick<RouteItemViewProps, 'id' | 'title' | 'points'> & { unavailable: boolean };
+
+const RouteGraph = ({ id, title, points, unavailable }: RouteGraphProps) => {
+    const style = unavailable ? styles.graphDimmed : styles.graphPlaceholder;
+    if (!points || points.length === 0) {
+        return <View style={style} />;
+    }
+    const routeData = {
+        id: id!,
+        title: title!,
+        points,
+        distance: points[points.length - 1].routeDistance,
+    };
+    return (
+        <ElevationGraph
+            routeData={routeData}
+            showLine={false}
+            showColors={false}
+            showXAxis={false}
+            showYAxis={false}
+            style={style}
+            minElevationRange={300}
+        />
+    );
+};
+
 export const RouteItemView = (props: RouteItemViewProps) => {
     const {
         id,
@@ -115,44 +181,6 @@ export const RouteItemView = (props: RouteItemViewProps) => {
         return <View style={styles.placeholderContainer} />;
     }
 
-    const renderMedia = () => {
-
-        if (hasVideo && (previewUrl || thumbnailLink)) {
-            const source = previewUrl ? { uri: previewUrl } : undefined;
-            return (
-                <SecureImage
-                    source={source}
-                    thumbnailRouteKey={id}
-                    thumbnailLink={thumbnailLink}
-                    fallback={renderShape()}
-                    style={styles.media}
-                    resizeMode="cover"
-                />
-            );
-        }
-        return renderShape();
-    };
-
-    // the route's shape; also what a thumbnail that could not be fetched is replaced with
-    const renderShape = () => {
-        if (points && points.length > 0) {
-            return (
-                <FreeMap
-                    points={points}
-                    zoom={10}
-                    scrollWheelZoom={false}
-                    zoomControl={false}
-                    attributionControl={false}
-                />
-            );
-        }
-        if (!loaded) {
-            return <ActivityIndicator size="small" color={colors.text} />;
-        }
-
-        return null;
-    };
-
     const renderRightActions = () => (
         <TouchableOpacity
             style={styles.deleteAction}
@@ -162,16 +190,6 @@ export const RouteItemView = (props: RouteItemViewProps) => {
         </TouchableOpacity>
     );
 
-    const routeData =
-        points && points.length > 0
-            ? {
-                  id:id!,
-                  title:title!,
-                  points,
-                  distance: points[points.length - 1].routeDistance,
-              }
-            : undefined;
-
     return (
         <Swipeable renderRightActions={hasSwipeAction ? renderRightActions : undefined}>
             <TouchableOpacity
@@ -180,20 +198,17 @@ export const RouteItemView = (props: RouteItemViewProps) => {
                 activeOpacity={0.9}
             >
                 <View style={styles.leftColumn}>
-                    <View style={[styles.mediaWrapper, unavailable && styles.dimmed]}>{renderMedia()}</View>
-                    {routeData ? (
-                        <ElevationGraph
-                            routeData={routeData}
-                            showLine={false}
-                            showColors={false}
-                            showXAxis={false}
-                            showYAxis={false}
-                            style={unavailable ? styles.graphDimmed : styles.graphPlaceholder}
-                            minElevationRange={300}
+                    <View style={[styles.mediaWrapper, unavailable && styles.dimmed]}>
+                        <RouteMedia
+                            id={id}
+                            hasVideo={hasVideo}
+                            previewUrl={previewUrl}
+                            thumbnailLink={thumbnailLink}
+                            points={points}
+                            loaded={loaded}
                         />
-                    ) : (
-                        <View style={unavailable ? styles.graphDimmed : styles.graphPlaceholder} />
-                    )}
+                    </View>
+                    <RouteGraph id={id} title={title} points={points} unavailable={unavailable} />
                 </View>
 
                 <View style={styles.middleColumn}>
