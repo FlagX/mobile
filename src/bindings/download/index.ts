@@ -457,6 +457,11 @@ export class MobileDownloadManager implements IDownloadManager {
         return new MobileDownloadSession(url, fileName);
     }
 
+    /** a download is written to `<file>.part` and moved to its name when it is complete */
+    public hasPartFile(): boolean {
+        return true;
+    }
+
     public async getFreeSpace(volumePath?: string): Promise<number | undefined> {
         try {
             // react-native-fs reports the volume of the app's storage, which is where the videos go
