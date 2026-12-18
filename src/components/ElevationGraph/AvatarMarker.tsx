@@ -7,6 +7,7 @@ import {
     MALE_AVATAR_PATHS,
     AvatarColors,
 } from '../../assets/avatars/male-paths';
+import { AvatarOutline } from '../../assets/avatars/AvatarOutline';
 
 interface AvatarMarkerProps {
     cx: number; // Pixel x position for the anchor dot
@@ -72,8 +73,8 @@ export const AvatarMarker = ({
                 cx={cx}
                 cy={cy}
                 r={3}
-                fill="#ffdd33" // Yellow fill
-                stroke="#d32f2f" // Red stroke
+                fill="#F2B705" // Gold fill
+                stroke="#1A1A1A" // Dark stroke
                 strokeWidth={1}
             />
 
@@ -82,6 +83,7 @@ export const AvatarMarker = ({
                 transform={`translate(${avatarX}, ${avatarY}) scale(${scaleX}, ${scaleY})`}
                 className="avatar_male"
             >
+                <AvatarOutline scale={scaleY} />
                 {MALE_AVATAR_PATHS.map((pathDef) => (
                     <Path
                         key={pathDef.id}
