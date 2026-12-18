@@ -7,6 +7,7 @@ import {
     MALE_AVATAR_PATHS,
     AvatarColors,
 } from '../../assets/avatars/male-paths';
+import { AvatarOutline } from '../../assets/avatars/AvatarOutline';
 
 interface RiderAvatarMarkerProps {
     avatar?: AvatarConfig;
@@ -30,7 +31,7 @@ const AVATAR_ASPECT_RATIO = VIEWBOX_WIDTH / VIEWBOX_HEIGHT;
 // feet, so centering the figure itself puts its feet visibly above the true position - and any
 // small rendering difference between platforms (Android's offscreen bitmap capture vs iOS's live
 // view hosting) can make that offset read differently on each. Fix: render an explicit anchor
-// dot (same yellow-fill/red-stroke convention as `ElevationGraph`'s `AvatarMarker`) at the
+// dot (same gold-fill/dark-stroke convention as `ElevationGraph`'s `AvatarMarker`) at the
 // canvas's exact center, with the avatar's feet resting on it - the canvas is twice the avatar's
 // own height, avatar in the top half, dot at the midpoint, empty space below. Whatever offset a
 // platform's native anchor applies, it now applies to a shape whose true-position marker is
@@ -53,6 +54,7 @@ export const RiderAvatarMarker = ({ avatar, size = 32 }: RiderAvatarMarkerProps)
     return (
         <Svg width={avatarWidth} height={canvasHeight}>
             <G transform={`scale(${scaleX}, ${scaleY})`}>
+                <AvatarOutline scale={scaleY} />
                 {MALE_AVATAR_PATHS.map((pathDef) => (
                     <Path
                         key={pathDef.id}
@@ -65,7 +67,7 @@ export const RiderAvatarMarker = ({ avatar, size = 32 }: RiderAvatarMarkerProps)
                     />
                 ))}
             </G>
-            <Circle cx={cx} cy={cy} r={3} fill="#ffdd33" stroke="#d32f2f" strokeWidth={1} />
+            <Circle cx={cx} cy={cy} r={3} fill="#F2B705" stroke="#1A1A1A" strokeWidth={1} />
         </Svg>
     );
 };

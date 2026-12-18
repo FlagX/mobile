@@ -7,8 +7,9 @@ import { MALE_AVATAR_PATHS, AVATAR_DEFAULT_COLORS } from '../../assets/avatars/m
 // Query at the react-native-svg *component* level (not the underlying host component) so the
 // `fill`/`viewBox` props reflect what RiderAvatarMarker actually passed in, before react-native-svg's
 // internal color/geometry processing turns them into host-level payloads.
+// The outline layers are stroke-only (fill 'none') and are not part of the avatar's colours.
 const findPaths = (root: ReturnType<typeof render>['UNSAFE_root']) =>
-    root.findAllByType(Path);
+    root.findAllByType(Path).filter(node => node.props.fill !== 'none');
 
 describe('RiderAvatarMarker', () => {
     it('renders without crashing and draws every avatar path', () => {
@@ -61,7 +62,16 @@ describe('RiderAvatarMarker', () => {
         expect(svg.props.height).toBe(80);
         expect(dot.props.cx).toBe(svg.props.width / 2);
         expect(dot.props.cy).toBe(40); // canvas's vertical center == the avatar's own height
-        expect(dot.props.fill).toBe('#ffdd33');
-        expect(dot.props.stroke).toBe('#d32f2f');
+        expect(dot.props.fill).toBe('#F2B705');
+        expect(dot.props.stroke).toBe('#1A1A1A');
+    });
+
+    it('draws a stroke-only outline and halo behind the filled avatar paths', () => {
+        const { UNSAFE_root } = render(<RiderAvatarMarker size={40} />);
+        const all = UNSAFE_root.findAllByType(Path);
+        const outlines = all.filter(node => node.props.fill === 'none');
+
+        expect(outlines.length).toBe(MALE_AVATAR_PATHS.length * 2);
+        expect(all.slice(0, outlines.length).every(node => node.props.fill === 'none')).toBe(true);
     });
 });
