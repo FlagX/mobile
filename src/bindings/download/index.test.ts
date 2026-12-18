@@ -329,6 +329,12 @@ describe('toDownloadError', () => {
     });
 });
 
+describe('MobileDownloadManager.hasPartFile', () => {
+    test('a download is always written to a part file', () => {
+        expect(new MobileDownloadManager().hasPartFile()).toBe(true);
+    });
+});
+
 describe('MobileDownloadManager.getFreeSpace', () => {
     test('returns the free bytes of the app storage', async () => {
         (RNFS.getFSInfo as jest.Mock).mockResolvedValue({ freeSpace: 5_000_000_000, totalSpace: 64_000_000_000 });
