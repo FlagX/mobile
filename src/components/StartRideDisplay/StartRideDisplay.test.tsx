@@ -26,6 +26,19 @@ const baseProps = {
 } as unknown as StartRideDisplayProps;
 
 describe('StartRideDisplay', () => {
+    it('shows the swipes-locked reminder only when the ride page provides the locked legend', () => {
+        const locked = render(
+            <StartRideDisplay {...baseProps} rideState="Starting" readyToStart={false} gestureLegend="locked" />
+        );
+        expect(locked.getByTestId('swipes-locked-reminder')).toBeTruthy();
+        locked.unmount();
+
+        const swipes = render(
+            <StartRideDisplay {...baseProps} rideState="Starting" readyToStart={false} gestureLegend="swipes" />
+        );
+        expect(swipes.queryByTestId('swipes-locked-reminder')).toBeNull();
+    });
+
     it('offers only Cancel while not ready to start', () => {
         const { getByText, queryByText } = render(
             <StartRideDisplay {...baseProps} rideState="Starting" readyToStart={false} />
