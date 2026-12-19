@@ -25,23 +25,28 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         reactNativeDelegate = delegate
         reactNativeFactory = factory
 
-        window = UIWindow(frame: UIScreen.main.bounds)
-
-        factory.startReactNative(
-            withModuleName: "Incyclist",
-            in: window,
-            launchOptions: launchOptions
-        )
-
-        // Replace the root view controller with our full-screen subclass
-        // that declaratively hides status bar and home indicator
-        // if let rootView = window?.rootViewController?.view {
-        //    let fullScreenVC = FullScreenViewController()
-        //    fullScreenVC.view = rootView
-        //    window?.rootViewController = fullScreenVC
-        //}        
-
+        // The window is created once a scene connects, see SceneDelegate
         return true
+    }
+
+    // Shows the app in the scene that has just connected. iOS may disconnect the scene while the
+    // app is in the background and connect a new one later. The window is kept and moved to the
+    // new scene then, so that the app continues where it was instead of mounting again.
+    func showReactNative(in windowScene: UIWindowScene) -> UIWindow {
+        if let window = window {
+            window.windowScene = windowScene
+            window.makeKeyAndVisible()
+            return window
+        }
+
+        let newWindow = UIWindow(windowScene: windowScene)
+        window = newWindow
+        reactNativeFactory?.startReactNative(
+            withModuleName: "Incyclist",
+            in: newWindow,
+            launchOptions: nil
+        )
+        return newWindow
     }
 
     func application(

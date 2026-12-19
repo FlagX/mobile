@@ -11,6 +11,7 @@
 		23C55DBB81501447054C2570 /* AudioCueModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B9BED0564CE4B03EC8EF24F /* AudioCueModule.swift */; };
 		2D9A8C398F708075935385E9 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
+		DFA5701B2FB5000000000001 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFA5701B2FB5000000000002 /* SceneDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		BCC41758932FA2AB91CC0385 /* libPods-Incyclist.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 248FDA5EC935888A4907CBC2 /* libPods-Incyclist.a */; };
 		C77663009711C6FF7AC08B15 /* AudioCueModule.m in Sources */ = {isa = PBXBuildFile; fileRef = B5293BF9E5AA85750B7B7B26 /* AudioCueModule.m */; };
@@ -37,6 +38,7 @@
 		4B9BED0564CE4B03EC8EF24F /* AudioCueModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioCueModule.swift; sourceTree = "<group>"; };
 		5D7DDF37186AFD7B4D381C66 /* Pods-Incyclist.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Incyclist.release.xcconfig"; path = "Target Support Files/Pods-Incyclist/Pods-Incyclist.release.xcconfig"; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = Incyclist/AppDelegate.swift; sourceTree = "<group>"; };
+		DFA5701B2FB5000000000002 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = Incyclist/SceneDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = Incyclist/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		B5293BF9E5AA85750B7B7B26 /* AudioCueModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AudioCueModule.m; sourceTree = "<group>"; };
 		DF1E4352305B3A6800590588 /* ExternalFileAccessModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ExternalFileAccessModule.m; sourceTree = "<group>"; };
@@ -80,6 +82,7 @@
 				DF6FB3E32F76CE4400067D3E /* incyclist--Bridging-Header.h */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				761780EC2CA45674006654EE /* AppDelegate.swift */,
+				DFA5701B2FB5000000000002 /* SceneDelegate.swift */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
@@ -414,6 +417,7 @@
 				DFA5701A2FB4000000000001 /* NativeCapabilitiesModule.swift in Sources */,
 				DFA5701A2FB4000000000002 /* NativeCapabilitiesModule.m in Sources */,
 				761780ED2CA45674006654EE /* AppDelegate.swift in Sources */,
+				DFA5701B2FB5000000000001 /* SceneDelegate.swift in Sources */,
 				DF295F9C2FB26ABD008468D0 /* FullScreenViewController.swift in Sources */,
 				DFA5700A2FB3000000000004 /* RCTStreetViewComponentView.mm in Sources */,
 				DFA5700B2FB3000000000004 /* RCTSatelliteViewComponentView.mm in Sources */,
