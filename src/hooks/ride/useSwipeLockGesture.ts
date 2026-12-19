@@ -62,3 +62,15 @@ export const useSwipeLockGesture = ({ locked, onToggle, onFeedback }: UseSwipeLo
 
     return { gesture };
 };
+
+/**
+ * Composes the one-finger pan of useRideGestures with the two-finger lock gesture so that both
+ * can be handed to one <GestureDetector>. `enabled` is applied to both (a composed gesture has no
+ * enabled() of its own). Undefined on web/Storybook, or if either gesture is missing.
+ */
+export const composeSwipeGestures = (pan: any, lock: any, enabled: boolean = true): any => {
+    if (!Gesture || !pan || !lock) {
+        return undefined;
+    }
+    return Gesture.Simultaneous(pan.enabled(enabled), lock.enabled(enabled));
+};

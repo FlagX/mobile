@@ -58,3 +58,25 @@ describe('useSwipeLockGesture', () => {
         expect(onFeedback).toHaveBeenCalledWith('Swipes unlocked');
     });
 });
+
+describe('composeSwipeGestures', () => {
+    const { composeSwipeGestures } = require('./useSwipeLockGesture');
+
+    it('composes both gestures, applying enabled to each', () => {
+        const rnGesture = require('react-native-gesture-handler').Gesture;
+        rnGesture.Simultaneous = jest.fn((...g: any[]) => ({ composed: g }));
+        const pan: any = { enabled: jest.fn(() => 'pan-enabled') };
+        const lock: any = { enabled: jest.fn(() => 'lock-enabled') };
+        Platform.OS = 'ios';
+
+        const result = composeSwipeGestures(pan, lock, false);
+
+        expect(pan.enabled).toHaveBeenCalledWith(false);
+        expect(lock.enabled).toHaveBeenCalledWith(false);
+        expect(result).toEqual({ composed: ['pan-enabled', 'lock-enabled'] });
+    });
+
+    it('returns undefined when a gesture is missing', () => {
+        expect(composeSwipeGestures(undefined, {}, true)).toBeUndefined();
+    });
+});
