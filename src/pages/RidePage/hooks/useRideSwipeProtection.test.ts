@@ -1,6 +1,8 @@
 import { renderHook } from '@testing-library/react-native';
 import { useRideSwipeProtection } from './useRideSwipeProtection';
 
+jest.mock('./useRideBackHandler', () => ({ useRideBackHandler: jest.fn() }));
+
 const mockShowFeedback = jest.fn();
 const mockUseRideGestures = jest.fn();
 const mockUseSwipeLockGesture = jest.fn();

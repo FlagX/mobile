@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import type { RefObject } from 'react';
 import type { AnyRidePageDisplayProps, IRidePageService, SwipeLockSource } from 'incyclist-services';
+import { useRideBackHandler } from './useRideBackHandler';
 import { composeSwipeGestures, useRideGestures, useSwipeLockGesture } from '../../../hooks';
 
 /**
@@ -15,6 +16,8 @@ export const useRideSwipeProtection = (
     displayProps: AnyRidePageDisplayProps | null,
     refService: RefObject<IRidePageService | null>,
 ) => {
+    useRideBackHandler(displayProps, refService);
+
     const locked = displayProps?.swipeLock?.locked ?? false;
     const enabled = !displayProps?.startOverlayProps;
 
