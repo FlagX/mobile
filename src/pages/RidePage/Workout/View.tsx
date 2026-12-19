@@ -183,8 +183,6 @@ export const WorkoutRidePageView = (props: WorkoutRidePageViewProps) => {
                 </Dynamic>
             </View>
 
-            <RideSwipeFeedback visible={swipeToast.visible} message={swipeToast.message} onUndo={swipeToast.onUndo} />
-
             <AutosaveNotice displayProps={displayProps} />
 
             {menuProps && (
@@ -207,6 +205,9 @@ export const WorkoutRidePageView = (props: WorkoutRidePageViewProps) => {
                     </GestureDetector>
                 ) : content
             )}
+
+            {/* Outside the GestureDetector: the UNDO button must not compete with the swipe recognizers */}
+            {!startOverlayProps && <RideSwipeFeedback visible={swipeToast.visible} message={swipeToast.message} onUndo={swipeToast.onUndo} />}
 
             {/* Sequenced strictly after StartRideDisplay clears, never alongside it (session 5.9
                 — replaces 5.6's StartRideDisplay-embedded legend). Visibility is entirely owned

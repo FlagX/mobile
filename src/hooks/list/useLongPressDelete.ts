@@ -6,7 +6,7 @@ import { vibrateSafely } from '../ride/haptics';
 export const DELETE_LONG_PRESS_MS = 500;
 export const DELETE_ACTION_TIMEOUT_MS = 5000;
 
-export type DeletableList = 'routes' | 'workouts' | 'activities';
+export type DeletableList = 'routes' | 'workouts' | 'activities' | 'devices';
 
 export interface UseLongPressDeleteResult {
     /** true while the row's Delete action is offered */
