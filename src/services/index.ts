@@ -10,6 +10,7 @@ export * from './IncyclistApi';
 export * from './RestLogging';
 export * from './CrashReporting';
 export * from './SessionDiagnostics';
+export * from './DownloadRecovery';
 
 let currentSecretsStatus: SecretsStatus = 'missing';
 

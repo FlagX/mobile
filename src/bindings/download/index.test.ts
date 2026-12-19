@@ -1,4 +1,4 @@
-import { createDownloadTask } from '@kesha-antonov/react-native-background-downloader';
+import { createDownloadTask, getExistingDownloadTasks } from '@kesha-antonov/react-native-background-downloader';
 import RNFS from 'react-native-fs';
 import { Platform } from 'react-native';
 import { buildVideoUrl, MobileDownloadSession, MobileDownloadManager, toDownloadError, toLogSafeUrl, scrubLogText } from './index';
@@ -11,6 +11,7 @@ jest.mock('react-native-fs', () => ({
         unlink: jest.fn().mockResolvedValue(undefined),
         moveFile: jest.fn().mockResolvedValue(undefined),
         stat: jest.fn().mockResolvedValue({ size: 0 }),
+        readDir: jest.fn().mockResolvedValue([]),
         getFSInfo: jest.fn(),
         ExternalDirectoryPath: '/storage/emulated/0/Android/data/com.incyclist.app/files',
         DocumentDirectoryPath: '/data/user/0/com.incyclist.app/files',
@@ -19,6 +20,7 @@ jest.mock('react-native-fs', () => ({
 
 jest.mock('@kesha-antonov/react-native-background-downloader', () => ({
     createDownloadTask: jest.fn(),
+    getExistingDownloadTasks: jest.fn(),
 }));
 
 jest.mock('react-native', () => ({
@@ -326,6 +328,161 @@ describe('toDownloadError', () => {
 
     test('does not repeat an out-of-space text that is already there', () => {
         expect(toDownloadError('ENOSPC', 1006).message).toBe('ENOSPC');
+    });
+});
+
+describe('MobileDownloadManager.restoreDownloads', () => {
+    const url = 'https://cdn.example.com/routes/ES_Demo.mp4';
+    const videoDir = '/data/user/0/com.incyclist.app/files/videos';
+    const fileName = `${videoDir}/ES_Demo.mp4`;
+    const tempFileName = `${fileName}.part`;
+
+    let callbacks: Record<string, (arg?: unknown) => void>;
+    let existingFiles: string[];
+
+    const createTask = (state: string) => {
+        const task: Record<string, unknown> = { id: 'ES_Demo', state, start: jest.fn(), stop: jest.fn().mockResolvedValue(undefined) };
+        ['begin', 'progress', 'done', 'error'].forEach((event) => {
+            task[event] = jest.fn((cb) => { callbacks[event] = cb; return task; });
+        });
+        return task;
+    };
+
+    const restore = async (tasks: unknown[], files: string[] = []) => {
+        existingFiles = [videoDir, ...files.map((name) => `${videoDir}/${name}`)];
+        (getExistingDownloadTasks as jest.Mock).mockResolvedValue(tasks);
+        (RNFS.readDir as jest.Mock).mockResolvedValue(files.map((name) => ({ name })));
+        const manager = new MobileDownloadManager();
+        return { manager, ids: await manager.restoreDownloads() };
+    };
+
+    const startSession = async (manager: MobileDownloadManager) => {
+        const session = manager.createSession(url, fileName);
+        const events = { started: jest.fn(), progress: jest.fn(), done: jest.fn(), error: jest.fn() };
+        Object.entries(events).forEach(([event, listener]) => session.on(event, listener));
+        session.start();
+        await flushPromises();
+        return { session, events };
+    };
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+        setPlatform('ios', 26);
+        callbacks = {};
+        existingFiles = [];
+        global.fetch = jest.fn();
+        (createDownloadTask as jest.Mock).mockReturnValue(createTask('PENDING'));
+        (RNFS.mkdir as jest.Mock).mockResolvedValue(undefined);
+        (RNFS.exists as jest.Mock).mockImplementation(async (p: string) => existingFiles.includes(p));
+        (RNFS.unlink as jest.Mock).mockResolvedValue(undefined);
+        (RNFS.moveFile as jest.Mock).mockImplementation(async (from: string, to: string) => {
+            existingFiles = [...existingFiles.filter((p) => p !== from), to];
+        });
+    });
+
+    afterEach(() => {
+        setPlatform('android', 36);
+    });
+
+    test('a download that finished while the app was closed is moved into place, without any request', async () => {
+        const { manager, ids } = await restore([], ['ES_Demo.mp4.part', 'DE_Other.mp4']);
+        expect(ids).toEqual(['ES_Demo']);
+
+        const { events } = await startSession(manager);
+
+        expect(RNFS.moveFile).toHaveBeenCalledWith(tempFileName, fileName);
+        expect(events.done).toHaveBeenCalledWith(`video://${fileName}`);
+        expect(createDownloadTask).not.toHaveBeenCalled();
+        expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    test('a download that is still running is continued', async () => {
+        const task = createTask('DOWNLOADING');
+        const { manager, ids } = await restore([task]);
+        expect(ids).toEqual(['ES_Demo']);
+
+        const { events } = await startSession(manager);
+        expect(events.started).toHaveBeenCalledTimes(1);
+        expect(task.start).not.toHaveBeenCalled();
+        expect(createDownloadTask).not.toHaveBeenCalled();
+
+        callbacks.progress({ bytesDownloaded: 50, bytesTotal: 100 });
+        expect(events.progress).toHaveBeenCalledWith('50.0', expect.anything(), 50);
+
+        existingFiles.push(tempFileName);
+        callbacks.done();
+        await flushPromises();
+        expect(RNFS.moveFile).toHaveBeenCalledWith(tempFileName, fileName);
+        expect(events.done).toHaveBeenCalledTimes(1);
+    });
+
+    test('a download that finishes between being restored and continued is moved into place once', async () => {
+        const { manager } = await restore([createTask('DOWNLOADING')]);
+        existingFiles.push(tempFileName);
+
+        const { events } = await startSession(manager);
+        callbacks.done();
+        await flushPromises();
+
+        expect(RNFS.moveFile).toHaveBeenCalledTimes(1);
+        expect(RNFS.unlink).not.toHaveBeenCalled();
+        expect(events.done).toHaveBeenCalledTimes(1);
+    });
+
+    test('a download that fails between being restored and continued is reported', async () => {
+        const task = createTask('DOWNLOADING');
+        const { manager } = await restore([task]);
+        task.state = 'FAILED';
+
+        const { events } = await startSession(manager);
+
+        expect(events.error).toHaveBeenCalledTimes(1);
+        expect(createDownloadTask).not.toHaveBeenCalled();
+    });
+
+    test('stopping a continued download stops its task', async () => {
+        const task = createTask('DOWNLOADING');
+        const { manager } = await restore([task]);
+        const { session } = await startSession(manager);
+
+        session.stop();
+
+        expect(task.stop).toHaveBeenCalled();
+        expect(RNFS.unlink).toHaveBeenCalledWith(tempFileName);
+    });
+
+    test('a restored download is only used once', async () => {
+        const { manager } = await restore([], ['ES_Demo.mp4.part']);
+        await startSession(manager);
+
+        await startSession(manager);
+
+        expect(createDownloadTask).toHaveBeenCalledTimes(1);
+    });
+
+    test('a download that iOS cancelled is discarded', async () => {
+        const task = createTask('PAUSED');
+        const { manager, ids } = await restore([task]);
+        expect(ids).toEqual([]);
+        expect(task.stop).toHaveBeenCalled();
+
+        await startSession(manager);
+        expect(createDownloadTask).toHaveBeenCalledTimes(1);
+    });
+
+    test('nothing is restored before the first download or when the library fails', async () => {
+        (getExistingDownloadTasks as jest.Mock).mockResolvedValue([]);
+        await expect(new MobileDownloadManager().restoreDownloads()).resolves.toEqual([]);
+        expect(RNFS.readDir).not.toHaveBeenCalled();
+
+        (getExistingDownloadTasks as jest.Mock).mockRejectedValue(new Error('session is nil'));
+        await expect(new MobileDownloadManager().restoreDownloads()).resolves.toEqual([]);
+    });
+
+    test('does nothing on Android', async () => {
+        setPlatform('android', 36);
+        await expect(new MobileDownloadManager().restoreDownloads()).resolves.toEqual([]);
+        expect(getExistingDownloadTasks).not.toHaveBeenCalled();
     });
 });
 
