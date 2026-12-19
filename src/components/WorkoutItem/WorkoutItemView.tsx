@@ -1,41 +1,10 @@
 import React, { useCallback } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { WorkoutItemViewProps } from './types';
 import { colors } from '../../theme';
 import { textSizes } from '../../theme/textSizes';
 import { WorkoutGraph } from '../WorkoutGraph';
-import { useLogging } from '../../hooks';
-
-// Conditional import to prevent Storybook Vite from crashing — same pattern as RouteItemView.
-//
-// The delete action button below is rendered with react-native-gesture-handler's own
-// TouchableOpacity, not React Native's — the row content and the revealed right-actions
-// panel both live inside Swipeable's single PanGestureHandler/TapGestureHandler tree, and
-// a plain RN TouchableOpacity there is a known-unreliable combination (its tap can be
-// swallowed by the native pan/tap recognizers, especially right after the swipe-open
-// gesture). RNGH's TouchableOpacity is API-compatible but participates in the same native
-// gesture-recognition system Swipeable uses, which is the pattern RNGH's own examples use
-// for Swipeable actions.
-let Swipeable: any = View;
-let ActionTouchableOpacity: any = TouchableOpacity;
-try {
-    if (Platform.OS !== 'web') {
-        const gestureHandler = require('react-native-gesture-handler');
-        Swipeable = gestureHandler.Swipeable;
-        ActionTouchableOpacity = gestureHandler.TouchableOpacity;
-    }
-} catch {
-    // Storybook (Vite) / any environment without the native gesture-handler module:
-    // still render the revealed actions (just inline, unanimated) instead of silently
-    // dropping renderRightActions — otherwise the delete button never appears at all in
-    // Storybook or in Jest/RTL tests, and its wiring can never be exercised.
-    Swipeable = ({ children, renderRightActions }: any) => (
-        <View>
-            {children}
-            {renderRightActions?.()}
-        </View>
-    );
-}
+import { useLogging, useLongPressDelete, DELETE_LONG_PRESS_MS } from '../../hooks';
 
 // Same overall row height as RouteItemView (ITEM_HEIGHT=76) — the graph sits
 // in its own column next to the text instead of stacked below it, so a
@@ -49,63 +18,68 @@ export const WorkoutItemView = (props: WorkoutItemViewProps) => {
     const { id, title, group, duration, canDelete, plan, outsideFold, scheduledLabel, isToday, onOpenDetails, onDelete } = props;
     const { logEvent } = useLogging('WorkoutItem');
 
-    const handlePress = useCallback(() => onOpenDetails(id), [id, onOpenDetails]);
+    const deleteAction = useLongPressDelete('workouts', canDelete);
+
+    const handlePress = useCallback(() => {
+        deleteAction.close();
+        onOpenDetails(id);
+    }, [id, onOpenDetails, deleteAction]);
 
     const handleDelete = useCallback(() => {
         logEvent({ message: 'button clicked', button: 'Delete', component: 'WorkoutItem', eventSource: 'user' });
+        deleteAction.onDeletePressed();
         onDelete(id);
-    }, [id, onDelete, logEvent]);
+    }, [id, onDelete, logEvent, deleteAction]);
 
     if (outsideFold) {
         return <View style={styles.placeholderContainer} />;
     }
 
-    const renderRightActions = () => (
-        <ActionTouchableOpacity style={styles.deleteAction} onPress={handleDelete}>
-            <Text style={styles.deleteText}>Delete</Text>
-        </ActionTouchableOpacity>
-    );
+    return (
+        <View style={styles.row}>
+            <TouchableOpacity
+                style={[styles.container, isToday && styles.containerToday, deleteAction.open && styles.containerSelected]}
+                onPress={handlePress}
+                onLongPress={deleteAction.onLongPress}
+                delayLongPress={DELETE_LONG_PRESS_MS}
+                activeOpacity={0.9}
+            >
+                <View style={styles.graphColumn}>
+                    <WorkoutGraph mode="strip" plan={plan} height={GRAPH_HEIGHT} style={styles.graph} />
+                </View>
 
-    const content = (
-        <TouchableOpacity
-            style={[styles.container, isToday && styles.containerToday]}
-            onPress={handlePress}
-            activeOpacity={0.9}
-        >
-            <View style={styles.graphColumn}>
-                <WorkoutGraph mode="strip" plan={plan} height={GRAPH_HEIGHT} style={styles.graph} />
-            </View>
-
-            <View style={styles.infoColumn}>
-                <View style={styles.titleRow}>
-                    <Text style={styles.title} numberOfLines={1}>
-                        {title}
-                    </Text>
-                    <View style={styles.groupChip}>
-                        <Text style={styles.groupChipText} numberOfLines={1}>
-                            {group}
+                <View style={styles.infoColumn}>
+                    <View style={styles.titleRow}>
+                        <Text style={styles.title} numberOfLines={1}>
+                            {title}
                         </Text>
+                        <View style={styles.groupChip}>
+                            <Text style={styles.groupChipText} numberOfLines={1}>
+                                {group}
+                            </Text>
+                        </View>
+                    </View>
+
+                    <View style={styles.detailsRow}>
+                        <Text style={styles.detailText}>{duration}</Text>
+                        {!!scheduledLabel && (
+                            <>
+                                <Text style={styles.detailSeparator}>•</Text>
+                                <Text style={[styles.detailText, isToday && styles.todayText]} numberOfLines={1}>
+                                    {scheduledLabel}
+                                </Text>
+                            </>
+                        )}
                     </View>
                 </View>
-
-                <View style={styles.detailsRow}>
-                    <Text style={styles.detailText}>{duration}</Text>
-                    {!!scheduledLabel && (
-                        <>
-                            <Text style={styles.detailSeparator}>•</Text>
-                            <Text style={[styles.detailText, isToday && styles.todayText]} numberOfLines={1}>
-                                {scheduledLabel}
-                            </Text>
-                        </>
-                    )}
-                </View>
-            </View>
-        </TouchableOpacity>
+            </TouchableOpacity>
+            {deleteAction.open && (
+                <TouchableOpacity style={styles.deleteAction} onPress={handleDelete}>
+                    <Text style={styles.deleteText}>Delete</Text>
+                </TouchableOpacity>
+            )}
+        </View>
     );
-
-    if (!canDelete) return content;
-
-    return <Swipeable renderRightActions={renderRightActions}>{content}</Swipeable>;
 };
 
 const styles = StyleSheet.create({
@@ -113,7 +87,16 @@ const styles = StyleSheet.create({
         height: ITEM_HEIGHT + MARGIN_V * 2,
         backgroundColor: 'rgba(0, 0, 0, 0.05)',
     },
+    row: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    containerSelected: {
+        borderWidth: 2,
+        borderColor: colors.buttonPrimary,
+    },
     container: {
+        flex: 1,
         height: ITEM_HEIGHT,
         backgroundColor: colors.listItemBackground,
         marginVertical: MARGIN_V,
@@ -193,6 +176,7 @@ const styles = StyleSheet.create({
         width: 80,
         height: ITEM_HEIGHT,
         marginVertical: MARGIN_V,
+        marginRight: 12,
         borderRadius: 6,
     },
     deleteText: {

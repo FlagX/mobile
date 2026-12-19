@@ -48,10 +48,11 @@ describe('ActivityListItem', () => {
         render(<ActivityListItem {...MOCK_FORMATTED} outsideFold={true} />);
     });
 
-    it('calls onDelete with the activity id when the swipe delete action is pressed', () => {
+    it('calls onDelete with the activity id when Delete is pressed after a long press', () => {
         const onDelete = jest.fn();
         const { getByText } = render(<ActivityListItem {...MOCK_FORMATTED} onDelete={onDelete} />);
 
+        fireEvent(getByText('Test Activity'), 'longPress');
         fireEvent.press(getByText('Delete'));
 
         expect(onDelete).toHaveBeenCalledWith('1');

@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
+import React, { useCallback } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { RouteItemViewProps } from './types';
 import { colors } from '../../theme';
 import { getFlagEmoji } from '../../utils/flags';
@@ -9,16 +9,7 @@ import { Icon } from '../Icon';
 import type { IconName } from '../Icon/types';
 import { SecureImage } from '../SecureImage';
 import { RouteSourcePill, RouteSourceSubline, PILL_WIDTH } from '../RouteSource';
-
-// Conditional import to prevent Storybook Vite from crashing
-let Swipeable: any = View;
-try {
-    if (Platform.OS !== 'web') {
-        Swipeable = require('react-native-gesture-handler').Swipeable;
-    }
-} catch {
-    Swipeable = ({ children }: any) => <View>{children}</View>;
-}
+import { useLongPressDelete, DELETE_LONG_PRESS_MS } from '../../hooks/list';
 
 type RoutePillsProps = Pick<RouteItemViewProps, 'availability' | 'sourceTreeUri' | 'videoPill' | 'isNew' | 'cntActive' | 'isDemo'>;
 
@@ -175,26 +166,35 @@ export const RouteItemView = (props: RouteItemViewProps) => {
     const fromLink = availability === 'fromLink';
     // a copy on this device of a route a computer shares: only the copy is deleted
     const hasLocalCopyOfSharedRoute = availability === 'local' && !!linkShared && !!onDeleteLocalCopy;
-    const hasSwipeAction = !unavailable && !fromLink;
+    const canDelete = !unavailable && !fromLink;
+    const deleteAction = useLongPressDelete('routes', canDelete);
+
+    const handleSelect = useCallback(() => {
+        deleteAction.close();
+        onSelect(id!);
+    }, [deleteAction, onSelect, id]);
+
+    const handleDelete = useCallback(() => {
+        deleteAction.onDeletePressed();
+        if (hasLocalCopyOfSharedRoute) {
+            onDeleteLocalCopy!(id!);
+        }
+        else {
+            onDelete(id!);
+        }
+    }, [deleteAction, hasLocalCopyOfSharedRoute, onDeleteLocalCopy, onDelete, id]);
 
     if (outsideFold) {
         return <View style={styles.placeholderContainer} />;
     }
 
-    const renderRightActions = () => (
-        <TouchableOpacity
-            style={styles.deleteAction}
-            onPress={() => (hasLocalCopyOfSharedRoute ? onDeleteLocalCopy!(id!) : onDelete(id!))}
-        >
-            <Text style={styles.deleteText}>{hasLocalCopyOfSharedRoute ? 'Delete download' : 'Delete'}</Text>
-        </TouchableOpacity>
-    );
-
     return (
-        <Swipeable renderRightActions={hasSwipeAction ? renderRightActions : undefined}>
+        <View style={styles.row}>
             <TouchableOpacity
-                style={styles.container}
-                onPress={() => onSelect(id!)}
+                style={[styles.container, deleteAction.open && styles.containerSelected]}
+                onPress={handleSelect}
+                onLongPress={deleteAction.onLongPress}
+                delayLongPress={DELETE_LONG_PRESS_MS}
                 activeOpacity={0.9}
             >
                 <View style={styles.leftColumn}>
@@ -241,7 +241,12 @@ export const RouteItemView = (props: RouteItemViewProps) => {
                     <RouteStats totalDistance={totalDistance} totalElevation={totalElevation} unavailable={unavailable} />
                 </View>
             </TouchableOpacity>
-        </Swipeable>
+            {deleteAction.open && (
+                <TouchableOpacity style={styles.deleteAction} onPress={handleDelete}>
+                    <Text style={styles.deleteText}>{hasLocalCopyOfSharedRoute ? 'Delete download' : 'Delete'}</Text>
+                </TouchableOpacity>
+            )}
+        </View>
     );
 };
 
@@ -253,7 +258,16 @@ const styles = StyleSheet.create({
         height: ITEM_HEIGHT + MARGIN_V * 2,
         backgroundColor: 'rgba(0, 0, 0, 0.05)',
     },
+    row: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    containerSelected: {
+        borderWidth: 2,
+        borderColor: colors.buttonPrimary,
+    },
     container: {
+        flex: 1,
         height: ITEM_HEIGHT,
         backgroundColor: colors.listItemBackground,
         marginVertical: MARGIN_V,
@@ -391,6 +405,7 @@ const styles = StyleSheet.create({
         width: 80,
         height: ITEM_HEIGHT,
         marginVertical: MARGIN_V,
+        marginRight: 12,
         borderRadius: 6,
     },
     deleteText: {
