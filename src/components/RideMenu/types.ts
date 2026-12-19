@@ -3,6 +3,8 @@ export interface RideMenuProps {
     finished?:boolean;
     onClose: () => void;
     onCloseRidePage?:()=> void;
+    /** phone layout: the menu panel starts below this offset (height of the dashboard bar that is drawn over the top of the screen) */
+    topInset?: number;
 }
 
 /** Whether this ride's video was downloaded just for this ride and is due to be removed again
@@ -16,6 +18,7 @@ export type ActiveDialog = 'gearSettings' | 'rideSettings' | 'activitySummary' |
 
 export interface RideMenuViewProps {
     visible: boolean;
+    topInset?: number;
     showResume: boolean;
     activeDialog: ActiveDialog;
     onClose: () => void; // This is the menu's onClose, which the smart component wraps
