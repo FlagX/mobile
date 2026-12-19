@@ -457,6 +457,9 @@ export const RideMenuView = ({
 const styles = StyleSheet.create({
     root: {
         zIndex: 1000,
+        // Android ranks siblings by elevation first: the dashboard has elevation 10, so a zIndex alone
+        // left the menu header (title, close button) underneath it
+        elevation: 1000,
     },
     backdrop: {
         ...StyleSheet.absoluteFill,
