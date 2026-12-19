@@ -138,8 +138,9 @@ export const App = ({ secretsStatus }: AppProps) => {
                 const uiVersion = bindings.appInfo?.getUIVersion() ?? app.bundleVersion;
                 await service.onAppLaunch('mobile', uiVersion, features);
 
-                // Fire and forget: waits for the route list, never throws
-                recoverDownloads(bindings.downloadManager as MobileDownloadManager | undefined);
+                // Fire and forget: waits for the route list
+                recoverDownloads(bindings.downloadManager as MobileDownloadManager | undefined)
+                    .catch((err: any) => logError(err, 'App.recoverDownloads'));
 
                 // Route Sharing: both stay inert unless BRIDGE_MODE is on and the platform is supported.
                 // The link client has to be loaded first: the route sharing client subscribes to it.
