@@ -73,6 +73,10 @@ export interface RideMenuViewProps {
     videoRemoval?: VideoRemovalNotice;
     onVideoKeepInstead?: () => void;
 
+    // Swipe lock toggle row (menuProps.swipeLock) - the row is only rendered when `swipeLock` is set.
+    swipeLock?: { locked: boolean };
+    onToggleSwipeLock?: () => void;
+
     // the following props are required for Storybook
     renderGearSettings?: () => React.ReactNode;
     renderRideSettings?: () => React.ReactNode;

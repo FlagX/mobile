@@ -210,6 +210,34 @@ describe('RideMenuView', () => {
         });
     });
 
+    describe('swipe lock row', () => {
+        it('is not rendered without menuProps.swipeLock', () => {
+            const { queryByText } = render(<RideMenuView {...mockProps} visible={true} activeDialog={null} />);
+            expect(queryByText('🔒 Lock swipes')).toBeNull();
+        });
+
+        it('flips the lock when the opposite chip is pressed', () => {
+            const onToggleSwipeLock = jest.fn();
+            const { getByText } = render(
+                <RideMenuView {...mockProps} visible={true} activeDialog={null} swipeLock={{ locked: false }} onToggleSwipeLock={onToggleSwipeLock} />
+            );
+            expect(getByText('🔒 Lock swipes')).toBeTruthy();
+            fireEvent.press(getByText('On'));
+            expect(onToggleSwipeLock).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not flip the lock when the active chip is pressed again', () => {
+            const onToggleSwipeLock = jest.fn();
+            const { getByText } = render(
+                <RideMenuView {...mockProps} visible={true} activeDialog={null} swipeLock={{ locked: true }} onToggleSwipeLock={onToggleSwipeLock} />
+            );
+            fireEvent.press(getByText('On'));
+            expect(onToggleSwipeLock).not.toHaveBeenCalled();
+            fireEvent.press(getByText('Off'));
+            expect(onToggleSwipeLock).toHaveBeenCalledTimes(1);
+        });
+    });
+
     it('calls onEndRide when End Ride is pressed', () => {
         const onEndRide = jest.fn();
         const { getByText } = render(
