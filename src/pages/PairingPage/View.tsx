@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity, Platform, ScrollView } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { PairingDisplayProps, InterfaceDisplayProps } from 'incyclist-services'
 
 import { colors, textSizes } from '../../theme'
@@ -23,12 +24,16 @@ export const PairingPageView = (props: PairingDisplayProps) => {
     const { deviceSelection, onExit, helper, status, interfaces, capabilities, pendingConflict } = props
     const compact = useScreenLayout() === 'compact'
     const panelLayout = compact ? 'phone' : 'tablet'
+    const { left, right } = useSafeAreaInsets()
 
     const onStatusLink = useMemo(() => getStatusLinkHandler(status, helper, interfaces), [status, helper, interfaces])
 
     const helperOpen = helper !== undefined && helper.phase !== 'hidden'
     // on a phone, the helper's panel leaves too little room for tiles: the required row becomes status bars
     const showBars = helperOpen && compact
+    // the bars and the panel reach the screen's edges, where a phone has its notch. The tiles don't, and
+    // would only get smaller.
+    const bodyInsets = showBars ? { paddingLeft: left, paddingRight: right } : undefined
     const panelStyle = { width: compact ? PANEL_WIDTH_PHONE : PANEL_WIDTH_TABLET }
 
     return (
@@ -56,7 +61,7 @@ export const PairingPageView = (props: PairingDisplayProps) => {
                     <Text style={styles.title}>{props.title?.toUpperCase()}</Text>
                 </View>
 
-                <View style={styles.body}>
+                <View testID="pairing-page-body" style={[styles.body, bodyInsets]}>
                     <View style={styles.main}>
                         {status && (
                             <View style={styles.statusRow}>
