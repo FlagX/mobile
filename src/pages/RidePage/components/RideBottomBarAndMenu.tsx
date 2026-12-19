@@ -27,6 +27,8 @@ interface RideBottomBarAndMenuProps {
     swipeLock?: { locked: boolean; chipDetail?: string };
     /** phone layout: the lock chip is icon only */
     compact?: boolean;
+    /** phone layout: the Ride Menu starts below the dashboard bar, which is drawn over the top of the screen */
+    menuTopInset?: number;
 }
 
 /**
@@ -48,6 +50,7 @@ export const RideBottomBarAndMenu = ({
     currentAvatar,
     swipeLock,
     compact = false,
+    menuTopInset,
 }: RideBottomBarAndMenuProps) => (
     <>
         <View style={bottomBarStyle}>
@@ -78,6 +81,7 @@ export const RideBottomBarAndMenu = ({
                 finished={menuProps.finished}
                 onClose={onMenuClose}
                 onCloseRidePage={onCloseRidePage}
+                topInset={menuTopInset}
             />
         )}
     </>
