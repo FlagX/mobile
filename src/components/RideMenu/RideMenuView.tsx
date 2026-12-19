@@ -53,9 +53,13 @@ interface MagnitudeRowSpec {
 const PHONE_MAX_PANEL_WIDTH = 300;
 const TABLET_MAX_PANEL_WIDTH = 420;
 
+// Phone layout: the panel starts below the dashboard bar that is drawn over the top of the screen
+const getPanelTopStyle = (isCompact: boolean, topInset?: number) =>
+    isCompact && topInset ? { top: topInset } : undefined;
+
 export const RideMenuView = ({
     visible,
-    topInset = 0,
+    topInset,
     showResume,
     activeDialog,
     onClose,
@@ -372,7 +376,7 @@ export const RideMenuView = ({
                     styles.panel,
                     panelDynamicLayout,
                     isCompact ? styles.panelCompact : styles.panelTablet,
-                    isCompact && topInset > 0 ? { top: topInset } : undefined,
+                    getPanelTopStyle(isCompact, topInset),
                     panelAnimatedOpacityAndPointerEvents
                 ]}
             >
