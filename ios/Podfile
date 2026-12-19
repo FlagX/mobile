@@ -78,6 +78,15 @@ target 'Incyclist' do
         end
       end      
 
+      # Xcode 27 rejects deployment targets below 15.0, which some library
+      # targets still declare. Raise those to the app's own minimum.
+      target.build_configurations.each do |config|
+        declared = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+        if declared && Gem::Version.new(declared) < Gem::Version.new(min_ios_version_supported)
+          config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = min_ios_version_supported
+        end
+      end
+
       $MLRN.post_install(installer)
 
     end
