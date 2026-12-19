@@ -3,6 +3,7 @@ import { Platform, Vibration } from 'react-native';
 import {
     useRideGestures,
     classifySwipe,
+    isInEdgeZone,
     formatPowerAdjustment,
     formatSwipeFeedback,
     DEFAULT_WORKOUT_LOAD_INCREMENT,
@@ -41,13 +42,20 @@ jest.mock('incyclist-services', () => ({
     useUserSettings: () => ({ getValue: mockGetValue }),
 }));
 
+const mockLogEvent = jest.fn();
 jest.mock('../logging', () => ({
-    useLogging: () => ({ logEvent: jest.fn(), logError: jest.fn() }),
+    useLogging: () => ({ logEvent: mockLogEvent, logError: jest.fn() }),
 }));
 
 let capturedOnEnd: ((e: { translationX: number; translationY: number; velocityX: number; velocityY: number }) => void) | undefined;
+let capturedOnBegin: ((e: { absoluteX: number; absoluteY: number }) => void) | undefined;
 const mockPanBuilder: any = {
     minDistance: jest.fn(() => mockPanBuilder),
+    maxPointers: jest.fn(() => mockPanBuilder),
+    onBegin: jest.fn((cb: any) => {
+        capturedOnBegin = cb;
+        return mockPanBuilder;
+    }),
     onEnd: jest.fn((cb: any) => {
         capturedOnEnd = cb;
         return mockPanBuilder;
@@ -116,28 +124,58 @@ describe('formatSwipeFeedback', () => {
 });
 
 describe('classifySwipe', () => {
-    it('returns null for movement below both thresholds', () => {
-        expect(classifySwipe(10, 5, 50, 50)).toBeNull();
+    it('rejects movement below the distance threshold as too-short', () => {
+        expect(classifySwipe(10, 5, 50, 50)).toMatchObject({ direction: null, reason: 'too-short' });
     });
 
-    it('detects a rightward swipe by distance', () => {
-        expect(classifySwipe(80, 5, 0, 0)).toBe('right');
+    it('rejects a short fast flick (distance < 100) as too-short', () => {
+        expect(classifySwipe(60, 0, 2000, 0)).toMatchObject({ direction: null, reason: 'too-short' });
     });
 
-    it('detects a leftward swipe by distance', () => {
-        expect(classifySwipe(-80, 5, 0, 0)).toBe('left');
+    it('rejects a medium-distance slow swipe (100 dp, < 300 px/s) as too-short', () => {
+        expect(classifySwipe(120, 0, 100, 0)).toMatchObject({ direction: null, reason: 'too-short' });
     });
 
-    it('detects an upward swipe by velocity even with a short distance', () => {
-        expect(classifySwipe(0, -20, 0, -500)).toBe('up');
+    it('accepts 100 dp together with 300 px/s', () => {
+        expect(classifySwipe(100, 0, 300, 0)).toMatchObject({ direction: 'right' });
     });
 
-    it('detects a downward swipe', () => {
-        expect(classifySwipe(0, 80, 0, 0)).toBe('down');
+    it('accepts a long (>= 160 dp) swipe at any velocity', () => {
+        expect(classifySwipe(-160, 5, 0, 0)).toMatchObject({ direction: 'left' });
     });
 
-    it('classifies by the dominant axis when both exceed the threshold', () => {
-        expect(classifySwipe(90, 10, 0, 0)).toBe('right');
+    it('detects up and down', () => {
+        expect(classifySwipe(0, -170, 0, 0)).toMatchObject({ direction: 'up' });
+        expect(classifySwipe(0, 170, 0, 0)).toMatchObject({ direction: 'down' });
+    });
+
+    it('rejects a diagonal swipe (dominant axis < 2x the other)', () => {
+        expect(classifySwipe(200, 120, 500, 500)).toMatchObject({ direction: null, reason: 'diagonal' });
+    });
+
+    it('reports the measured distance and velocity of the dominant axis', () => {
+        expect(classifySwipe(30, -170, 10, -400)).toMatchObject({ distance: 170, velocity: 400 });
+    });
+});
+
+describe('isInEdgeZone', () => {
+    const size = { width: 800, height: 400 };
+
+    it('is false without a recorded start', () => {
+        expect(isInEdgeZone(null, size)).toBe(false);
+    });
+
+    it.each([
+        [{ x: 10, y: 200 }],
+        [{ x: 790, y: 200 }],
+        [{ x: 400, y: 5 }],
+        [{ x: 400, y: 395 }],
+    ])('is true within the dead zone of an edge: %j', (start) => {
+        expect(isInEdgeZone(start, size)).toBe(true);
+    });
+
+    it('is false in the middle of the screen', () => {
+        expect(isInEdgeZone({ x: 400, y: 200 }, size)).toBe(false);
     });
 });
 
@@ -153,6 +191,7 @@ describe('useRideGestures', () => {
         Platform.OS = 'ios';
         jest.useFakeTimers();
         capturedOnEnd = undefined;
+        capturedOnBegin = undefined;
     });
 
     afterEach(() => {
@@ -176,7 +215,7 @@ describe('useRideGestures', () => {
         it('ignores a left/right swipe (step or big-load) while the menu is open', () => {
             const { result } = renderHook(() => useRideGestures());
             act(() => {
-                capturedOnEnd!({ translationX: -100, translationY: 0, velocityX: 0, velocityY: 0 });
+                capturedOnEnd!({ translationX: -170, translationY: 0, velocityX: 0, velocityY: 0 });
             });
             expect(mockOnStepBack).not.toHaveBeenCalled();
             expect(result.current.feedback).toEqual({ visible: false, message: '' });
@@ -185,7 +224,7 @@ describe('useRideGestures', () => {
         it('ignores an up/down swipe (load adjust) while the menu is open', () => {
             renderHook(() => useRideGestures());
             act(() => {
-                capturedOnEnd!({ translationX: 0, translationY: -100, velocityX: 0, velocityY: 0 });
+                capturedOnEnd!({ translationX: 0, translationY: -170, velocityX: 0, velocityY: 0 });
             });
             expect(mockAdjustLoad).not.toHaveBeenCalled();
         });
@@ -193,13 +232,13 @@ describe('useRideGestures', () => {
         it('resumes handling swipes once the menu closes (re-checked fresh on every swipe)', () => {
             renderHook(() => useRideGestures());
             act(() => {
-                capturedOnEnd!({ translationX: -100, translationY: 0, velocityX: 0, velocityY: 0 });
+                capturedOnEnd!({ translationX: -170, translationY: 0, velocityX: 0, velocityY: 0 });
             });
             expect(mockOnStepBack).not.toHaveBeenCalled();
 
             mockGetPageDisplayProps.mockReturnValue({ menuProps: null });
             act(() => {
-                capturedOnEnd!({ translationX: -100, translationY: 0, velocityX: 0, velocityY: 0 });
+                capturedOnEnd!({ translationX: -170, translationY: 0, velocityX: 0, velocityY: 0 });
             });
             expect(mockOnStepBack).toHaveBeenCalledTimes(1);
         });
@@ -222,7 +261,7 @@ describe('useRideGestures', () => {
         const { result } = renderHook(() => useRideGestures());
 
         act(() => {
-            capturedOnEnd!({ translationX: -100, translationY: 0, velocityX: 0, velocityY: 0 });
+            capturedOnEnd!({ translationX: -170, translationY: 0, velocityX: 0, velocityY: 0 });
         });
 
         expect(mockOnStepBack).toHaveBeenCalledTimes(1);
@@ -241,7 +280,7 @@ describe('useRideGestures', () => {
 
         expect(() => {
             act(() => {
-                capturedOnEnd!({ translationX: -100, translationY: 0, velocityX: 0, velocityY: 0 });
+                capturedOnEnd!({ translationX: -170, translationY: 0, velocityX: 0, velocityY: 0 });
             });
         }).not.toThrow();
 
@@ -259,7 +298,7 @@ describe('useRideGestures', () => {
         const { result } = renderHook(() => useRideGestures());
 
         act(() => {
-            capturedOnEnd!({ translationX: -100, translationY: 0, velocityX: 0, velocityY: 0 });
+            capturedOnEnd!({ translationX: -170, translationY: 0, velocityX: 0, velocityY: 0 });
         });
 
         expect(vibrateSpy).not.toHaveBeenCalled();
@@ -274,7 +313,7 @@ describe('useRideGestures', () => {
         const { result } = renderHook(() => useRideGestures());
 
         act(() => {
-            capturedOnEnd!({ translationX: -100, translationY: 0, velocityX: 0, velocityY: 0 });
+            capturedOnEnd!({ translationX: -170, translationY: 0, velocityX: 0, velocityY: 0 });
         });
 
         expect(vibrateSpy).toHaveBeenCalled();
@@ -287,7 +326,7 @@ describe('useRideGestures', () => {
         renderHook(() => useRideGestures());
 
         act(() => {
-            capturedOnEnd!({ translationX: -100, translationY: 0, velocityX: 0, velocityY: 0 });
+            capturedOnEnd!({ translationX: -170, translationY: 0, velocityX: 0, velocityY: 0 });
         });
 
         expect(vibrateSpy).toHaveBeenCalled();
@@ -296,7 +335,7 @@ describe('useRideGestures', () => {
     it('steps forward on a right swipe', () => {
         const { result } = renderHook(() => useRideGestures());
         act(() => {
-            capturedOnEnd!({ translationX: 100, translationY: 0, velocityX: 0, velocityY: 0 });
+            capturedOnEnd!({ translationX: 170, translationY: 0, velocityX: 0, velocityY: 0 });
         });
         expect(mockOnStepForward).toHaveBeenCalledTimes(1);
         expect(result.current.feedback.message).toBe('Step Forward ▶');
@@ -307,7 +346,7 @@ describe('useRideGestures', () => {
         mockAdjustLoad.mockReturnValue({ type: 'ftp', value: 220 });
         const { result } = renderHook(() => useRideGestures());
         act(() => {
-            capturedOnEnd!({ translationX: 0, translationY: -100, velocityX: 0, velocityY: 0 });
+            capturedOnEnd!({ translationX: 0, translationY: -170, velocityX: 0, velocityY: 0 });
         });
         expect(mockGetValue).toHaveBeenCalledWith(WORKOUT_LOAD_INCREMENT_SETTING_KEY, DEFAULT_WORKOUT_LOAD_INCREMENT);
         expect(mockAdjustLoad).toHaveBeenCalledWith(5);
@@ -319,7 +358,7 @@ describe('useRideGestures', () => {
         mockAdjustLoad.mockReturnValue({ type: 'ftp', value: 91 });
         const { result } = renderHook(() => useRideGestures());
         act(() => {
-            capturedOnEnd!({ translationX: 0, translationY: 100, velocityX: 0, velocityY: 0 });
+            capturedOnEnd!({ translationX: 0, translationY: 170, velocityX: 0, velocityY: 0 });
         });
         expect(mockAdjustLoad).toHaveBeenCalledWith(-1);
         expect(result.current.feedback.message).toBe('-1% (FTP: 91W)');
@@ -333,7 +372,7 @@ describe('useRideGestures', () => {
         mockAdjustLoad.mockReturnValue({ type: 'targetPower', value: 155 });
         const { result } = renderHook(() => useRideGestures());
         act(() => {
-            capturedOnEnd!({ translationX: 0, translationY: -100, velocityX: 0, velocityY: 0 });
+            capturedOnEnd!({ translationX: 0, translationY: -170, velocityX: 0, velocityY: 0 });
         });
         expect(result.current.feedback.message).toBe('+1% (155W)');
     });
@@ -344,7 +383,7 @@ describe('useRideGestures', () => {
         mockAdjustLoad.mockReturnValue({ type: 'ftp', value: 154.6 });
         const { result } = renderHook(() => useRideGestures());
         act(() => {
-            capturedOnEnd!({ translationX: 0, translationY: -100, velocityX: 0, velocityY: 0 });
+            capturedOnEnd!({ translationX: 0, translationY: -170, velocityX: 0, velocityY: 0 });
         });
         expect(result.current.feedback.message).toBe('+1% (FTP: 155W)');
     });
@@ -354,7 +393,7 @@ describe('useRideGestures', () => {
         mockAdjustLoad.mockReturnValue(undefined);
         const { result } = renderHook(() => useRideGestures());
         act(() => {
-            capturedOnEnd!({ translationX: 0, translationY: -100, velocityX: 0, velocityY: 0 });
+            capturedOnEnd!({ translationX: 0, translationY: -170, velocityX: 0, velocityY: 0 });
         });
         expect(result.current.feedback.message).toBe('+5%');
     });
@@ -373,7 +412,7 @@ describe('useRideGestures', () => {
     it('auto-dismisses the feedback flash after its duration', () => {
         const { result } = renderHook(() => useRideGestures());
         act(() => {
-            capturedOnEnd!({ translationX: -100, translationY: 0, velocityX: 0, velocityY: 0 });
+            capturedOnEnd!({ translationX: -170, translationY: 0, velocityX: 0, velocityY: 0 });
         });
         expect(result.current.feedback.visible).toBe(true);
 
@@ -397,7 +436,7 @@ describe('useRideGestures', () => {
             const { result } = renderHook(() => useRideGestures());
 
             act(() => {
-                capturedOnEnd!({ translationX: 0, translationY: -100, velocityX: 0, velocityY: 0 });
+                capturedOnEnd!({ translationX: 0, translationY: -170, velocityX: 0, velocityY: 0 });
             });
 
             expect(mockAdjustLoad).toHaveBeenCalledWith(1);
@@ -410,7 +449,7 @@ describe('useRideGestures', () => {
             const { result } = renderHook(() => useRideGestures());
 
             act(() => {
-                capturedOnEnd!({ translationX: 0, translationY: 100, velocityX: 0, velocityY: 0 });
+                capturedOnEnd!({ translationX: 0, translationY: 170, velocityX: 0, velocityY: 0 });
             });
 
             expect(mockAdjustLoad).toHaveBeenCalledWith(-5);
@@ -422,7 +461,7 @@ describe('useRideGestures', () => {
             const { result } = renderHook(() => useRideGestures());
 
             act(() => {
-                capturedOnEnd!({ translationX: -100, translationY: 0, velocityX: 0, velocityY: 0 });
+                capturedOnEnd!({ translationX: -170, translationY: 0, velocityX: 0, velocityY: 0 });
             });
 
             expect(vibrateSpy).toHaveBeenCalled();
@@ -444,7 +483,7 @@ describe('useRideGestures', () => {
             const { result } = renderHook(() => useRideGestures());
 
             act(() => {
-                capturedOnEnd!({ translationX: 0, translationY: -100, velocityX: 0, velocityY: 0 });
+                capturedOnEnd!({ translationX: 0, translationY: -170, velocityX: 0, velocityY: 0 });
             });
 
             expect(mockAdjustLoad).not.toHaveBeenCalled();
@@ -456,7 +495,7 @@ describe('useRideGestures', () => {
             const { result } = renderHook(() => useRideGestures());
 
             act(() => {
-                capturedOnEnd!({ translationX: 0, translationY: 100, velocityX: 0, velocityY: 0 });
+                capturedOnEnd!({ translationX: 0, translationY: 170, velocityX: 0, velocityY: 0 });
             });
 
             expect(mockAdjustLoad).not.toHaveBeenCalled();
@@ -467,13 +506,13 @@ describe('useRideGestures', () => {
             const { result } = renderHook(() => useRideGestures());
 
             act(() => {
-                capturedOnEnd!({ translationX: -100, translationY: 0, velocityX: 0, velocityY: 0 });
+                capturedOnEnd!({ translationX: -170, translationY: 0, velocityX: 0, velocityY: 0 });
             });
             expect(mockOnStepBack).toHaveBeenCalledTimes(1);
             expect(result.current.feedback).toEqual({ visible: true, message: '◀ Step Back' });
 
             act(() => {
-                capturedOnEnd!({ translationX: 100, translationY: 0, velocityX: 0, velocityY: 0 });
+                capturedOnEnd!({ translationX: 170, translationY: 0, velocityX: 0, velocityY: 0 });
             });
             expect(mockOnStepForward).toHaveBeenCalledTimes(1);
         });
@@ -500,7 +539,7 @@ describe('useRideGestures', () => {
             const { result } = renderHook(() => useRideGestures());
 
             act(() => {
-                capturedOnEnd!({ translationX: 100, translationY: 0, velocityX: 0, velocityY: 0 });
+                capturedOnEnd!({ translationX: 170, translationY: 0, velocityX: 0, velocityY: 0 });
             });
 
             expect(mockOnStepForward).not.toHaveBeenCalled();
@@ -515,7 +554,7 @@ describe('useRideGestures', () => {
             const { result } = renderHook(() => useRideGestures());
 
             act(() => {
-                capturedOnEnd!({ translationX: -100, translationY: 0, velocityX: 0, velocityY: 0 });
+                capturedOnEnd!({ translationX: -170, translationY: 0, velocityX: 0, velocityY: 0 });
             });
 
             expect(mockOnStepBack).not.toHaveBeenCalled();
@@ -529,7 +568,7 @@ describe('useRideGestures', () => {
             const { result } = renderHook(() => useRideGestures());
 
             act(() => {
-                capturedOnEnd!({ translationX: 100, translationY: 0, velocityX: 0, velocityY: 0 });
+                capturedOnEnd!({ translationX: 170, translationY: 0, velocityX: 0, velocityY: 0 });
             });
 
             expect(mockAdjustLoad).toHaveBeenCalledWith(LARGE_LOAD_INCREMENT);
@@ -542,7 +581,7 @@ describe('useRideGestures', () => {
             const { result } = renderHook(() => useRideGestures());
 
             act(() => {
-                capturedOnEnd!({ translationX: -100, translationY: 0, velocityX: 0, velocityY: 0 });
+                capturedOnEnd!({ translationX: -170, translationY: 0, velocityX: 0, velocityY: 0 });
             });
 
             expect(mockAdjustLoad).not.toHaveBeenCalled();
@@ -557,11 +596,85 @@ describe('useRideGestures', () => {
             const { result } = renderHook(() => useRideGestures());
 
             act(() => {
-                capturedOnEnd!({ translationX: 0, translationY: -100, velocityX: 0, velocityY: 0 });
+                capturedOnEnd!({ translationX: 0, translationY: -170, velocityX: 0, velocityY: 0 });
             });
 
             expect(mockAdjustLoad).toHaveBeenCalledWith(1);
             expect(result.current.feedback.message).toBe('+5W');
+        });
+    });
+
+    describe('gesture protection', () => {
+        const SWIPE = { translationX: 170, translationY: 0, velocityX: 0, velocityY: 0 };
+
+        it('registers a single-pointer pan', () => {
+            renderHook(() => useRideGestures());
+            expect(mockPanBuilder.maxPointers).toHaveBeenCalledWith(1);
+        });
+
+        it('ignores a swipe that started in the edge dead zone and logs reason=edge with the measurements', () => {
+            renderHook(() => useRideGestures());
+            act(() => {
+                capturedOnBegin!({ absoluteX: 5, absoluteY: 200 });
+                capturedOnEnd!({ ...SWIPE, velocityX: 400 });
+            });
+            expect(mockOnStepForward).not.toHaveBeenCalled();
+            expect(mockLogEvent).toHaveBeenCalledWith(expect.objectContaining({
+                message: 'gesture ignored', reason: 'edge', distance: 170, velocity: 400,
+            }));
+        });
+
+        it('handles a swipe that started away from the edges', () => {
+            renderHook(() => useRideGestures());
+            act(() => {
+                capturedOnBegin!({ absoluteX: 300, absoluteY: 200 });
+                capturedOnEnd!(SWIPE);
+            });
+            expect(mockOnStepForward).toHaveBeenCalledTimes(1);
+        });
+
+        it('logs a too-short gesture as ignored with a string reason and no code key', () => {
+            renderHook(() => useRideGestures());
+            act(() => {
+                capturedOnEnd!({ translationX: 40, translationY: 0, velocityX: 900, velocityY: 0 });
+            });
+            const call = mockLogEvent.mock.calls.find(c => c[0].message === 'gesture ignored')![0];
+            expect(call.reason).toBe('too-short');
+            expect(call).not.toHaveProperty('code');
+        });
+
+        it('logs a diagonal gesture as ignored', () => {
+            renderHook(() => useRideGestures());
+            act(() => {
+                capturedOnEnd!({ translationX: 200, translationY: 150, velocityX: 0, velocityY: 0 });
+            });
+            expect(mockOnStepForward).not.toHaveBeenCalled();
+            expect(mockLogEvent).toHaveBeenCalledWith(expect.objectContaining({ message: 'gesture ignored', reason: 'diagonal' }));
+        });
+
+        it('ignores swipes while locked, logs reason=locked and shows the hint', () => {
+            const { result } = renderHook(() => useRideGestures({ swipesLocked: true }));
+            act(() => {
+                capturedOnEnd!(SWIPE);
+            });
+            expect(mockOnStepForward).not.toHaveBeenCalled();
+            expect(mockLogEvent).toHaveBeenCalledWith(expect.objectContaining({ message: 'gesture ignored', reason: 'locked' }));
+            expect(result.current.feedback).toEqual({ visible: true, message: 'Swipes locked - hold two fingers to unlock' });
+        });
+
+        it('keeps the hint for 1.5 s', () => {
+            const { result } = renderHook(() => useRideGestures({ swipesLocked: true }));
+            act(() => {
+                capturedOnEnd!(SWIPE);
+            });
+            act(() => {
+                jest.advanceTimersByTime(1400);
+            });
+            expect(result.current.feedback.visible).toBe(true);
+            act(() => {
+                jest.advanceTimersByTime(100);
+            });
+            expect(result.current.feedback.visible).toBe(false);
         });
     });
 });

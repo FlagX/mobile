@@ -1,6 +1,7 @@
 import type { LoadButtonMode } from 'incyclist-services';
 import type { RideGestureHintLegendItem } from '../../components/RideGestureHintOverlay/types';
 import { LARGE_LOAD_INCREMENT } from '../../hooks/ride/useRideGestures';
+import { SWIPES_LOCKED_REMINDER } from '../../components/SwipeLockChip/utils';
 
 export interface GestureHintContent {
     message: string;
@@ -17,6 +18,9 @@ export interface GestureHintContentProps {
     loadButtonMode?: LoadButtonMode;
     /** Live `preferences.workouts.loadIncrement` setting. */
     loadIncrementPct: number;
+    /** Persisted swipe lock (display prop `swipeLock.locked`): the legend is replaced by the
+     *  reminder that swipes are locked and how to unlock them. */
+    swipesLocked?: boolean;
 }
 
 // getPowerRangeDeltaVal()'s convention (incyclist-services, WorkoutRideService) for the nominal
@@ -35,7 +39,15 @@ const nominalErgWatts = (magnitude: number) => (magnitude === 1 ? 5 : 50);
  * without virtual shifting) with no workout attached means up/down AND left/right both have no
  * effect at all - showing a hint would just be noise.
  */
-export const getGestureHintContent = ({ workoutAttached, loadButtonMode, loadIncrementPct }: GestureHintContentProps): GestureHintContent | null => {
+export const getGestureHintContent = (props: GestureHintContentProps): GestureHintContent | null => {
+    const content = getSwipeLegendContent(props);
+    if (content && props.swipesLocked) {
+        return { message: content.message, legendIntro: SWIPES_LOCKED_REMINDER, legend: [] };
+    }
+    return content;
+};
+
+const getSwipeLegendContent = ({ workoutAttached, loadButtonMode, loadIncrementPct }: GestureHintContentProps): GestureHintContent | null => {
     if (workoutAttached) {
         return {
             message: 'Start pedalling to start the workout',

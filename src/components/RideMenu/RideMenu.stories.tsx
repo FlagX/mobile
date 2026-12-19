@@ -48,6 +48,7 @@ const meta: Meta<typeof RideMenuView> = {
         onIncreaseLoadBig: fn(),
         onDecreaseLoadBig: fn(),
         onWorkoutSettings: fn(),
+        onToggleSwipeLock: fn(),
 
         renderGearSettings: () => <GearSettingsView {...AllTypes.args as any} onClose={fn()} />,
 
@@ -114,6 +115,26 @@ export const RouteOnlyLoadControlHidden: Story = {
         showResume: false,
         activeDialog: null,
         loadControl: { visible: false },
+    },
+};
+
+/** Swipe lock toggle row (menuProps.swipeLock), unlocked */
+export const SwipeLockOff: Story = {
+    args: {
+        visible: true,
+        showResume: false,
+        activeDialog: null,
+        swipeLock: { locked: false },
+    },
+};
+
+/** Swipe lock toggle row (menuProps.swipeLock), locked */
+export const SwipeLockOn: Story = {
+    args: {
+        visible: true,
+        showResume: false,
+        activeDialog: null,
+        swipeLock: { locked: true },
     },
 };
 

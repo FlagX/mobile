@@ -1,36 +1,11 @@
 import React, { FC } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { DeviceSelectionItemProps } from 'incyclist-services';
 
 import WifiIcon from '../../assets/icons/wifi.svg';
 import BleIcon from '../../assets/icons/ble.svg';
 import { colors,textSizes } from '../../theme'
-
-// Conditional import to prevent Storybook Vite from crashing - same pattern as
-// RouteItemView/WorkoutItemView. The revealed delete action uses RNGH's own
-// TouchableOpacity (not React Native's) since it lives inside Swipeable's
-// gesture tree, where a plain RN TouchableOpacity's tap can be swallowed by the
-// native pan/tap recognizers right after the swipe-open gesture.
-let Swipeable: any = View;
-let ActionTouchableOpacity: any = TouchableOpacity;
-try {
-    if (Platform.OS !== 'web') {
-        const gestureHandler = require('react-native-gesture-handler');
-        Swipeable = gestureHandler.Swipeable;
-        ActionTouchableOpacity = gestureHandler.TouchableOpacity;
-    }
-} catch {
-    // Storybook (Vite) / any environment without the native gesture-handler module:
-    // still render the revealed actions (just inline, unanimated) instead of silently
-    // dropping renderRightActions - otherwise the delete action never appears at all in
-    // Storybook or in Jest/RTL tests, and its wiring can never be exercised.
-    Swipeable = ({ children, renderRightActions }: any) => (
-        <View>
-            {children}
-            {renderRightActions?.()}
-        </View>
-    );
-}
+import { useLongPressDelete, DELETE_LONG_PRESS_MS } from '../../hooks'
 
 type ComponentProps = DeviceSelectionItemProps &  {
     disabled?: boolean
@@ -62,41 +37,67 @@ const DeviceEntry: FC<ComponentProps> = ({
 
   const InterfaceIcon = deviceInterface === 'wifi' ? WifiIcon : BleIcon;
 
-    const renderRightActions = () => (
-        <ActionTouchableOpacity style={styles.deleteAction} onPress={onDelete}>
-            <Text style={styles.deleteText}>Delete</Text>
-        </ActionTouchableOpacity>
+    // Delete is offered by a long press (no swipe: a stray swipe must not offer or trigger a delete).
+    // Not offered when the row is disabled ("Disable All" checked) or no onDelete handler is wired.
+    const deleteAction = useLongPressDelete('devices', !!onDelete && !disabled);
+
+    const handlePress = () => {
+        deleteAction.close();
+        onClick?.();
+    };
+
+    const handleDelete = () => {
+        deleteAction.onDeletePressed();
+        onDelete?.();
+    };
+
+    return (
+        <View style={styles.row}>
+            <TouchableOpacity
+                disabled={disabled}
+                onPress={disabled ? undefined : handlePress}
+                onLongPress={deleteAction.onLongPress}
+                delayLongPress={DELETE_LONG_PRESS_MS}
+                style={[styles.container, styles.rowContent, (isSelected&&!disabled) && styles.selected, deleteAction.open && styles.longPressed]}
+            >
+
+                <View style={styles.colState}>
+                    {renderConnectState()}
+                </View>
+
+                <View style={styles.colDeviceName}>
+                    <Text style={[styles.deviceName,disabled && styles.disabled]} >{deviceName}</Text>
+                </View>
+
+                <View style={styles.value}>
+                    <Text style={[styles.deviceName,disabled && styles.disabled]}>{value??' '}</Text>
+                </View>
+
+                <View style={styles.colInterface}>
+                    <InterfaceIcon width={20} height={20} fill="#fff" style={styles.interfaceIcon} />
+                </View>
+            </TouchableOpacity>
+            {deleteAction.open && (
+                <TouchableOpacity style={styles.deleteAction} onPress={handleDelete}>
+                    <Text style={styles.deleteText}>Delete</Text>
+                </TouchableOpacity>
+            )}
+        </View>
     );
-
-    const content = (
-        <TouchableOpacity disabled={disabled} onPress={disabled ? undefined : () => onClick?.()} style={[styles.container, (isSelected&&!disabled) && styles.selected]}>
-
-            <View style={styles.colState}>
-                {renderConnectState()}
-            </View>
-
-            <View style={styles.colDeviceName}>
-                <Text style={[styles.deviceName,disabled && styles.disabled]} >{deviceName}</Text>
-            </View>
-
-            <View style={styles.value}>
-                <Text style={[styles.deviceName,disabled && styles.disabled]}>{value??' '}</Text>
-            </View>
-
-            <View style={styles.colInterface}>
-                <InterfaceIcon width={20} height={20} fill="#fff" style={styles.interfaceIcon} />
-            </View>
-        </TouchableOpacity>
-    );
-
-    // No delete gesture when the row is disabled ("Disable All" checked) or when
-    // the page service hasn't wired an onDelete handler for this entry.
-    if (!onDelete || disabled) return content;
-
-    return <Swipeable renderRightActions={renderRightActions}>{content}</Swipeable>;
 };
 
 const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  rowContent: {
+    flex: 1,
+  },
+  longPressed: {
+    borderWidth: 2,
+    borderColor: colors.buttonPrimary,
+  },
   container: {
     flexDirection: 'row',
     justifyContent: 'space-between',

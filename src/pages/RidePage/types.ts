@@ -46,4 +46,7 @@ export interface RideViewActionProps {
     /** Live `preferences.workouts.loadIncrement` setting — shown in the gesture-hint overlay's legend. */
     loadIncrementPct: number;
     onGestureHintDismissed: (props: { dontShowAgain: boolean }) => void;
+    /** UNDO of the open burst of workout step swipes / of load swipes (swipe toast) */
+    onUndoStepBurst?: () => void;
+    onUndoLoadBurst?: () => void;
 }

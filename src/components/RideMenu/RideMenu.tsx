@@ -42,6 +42,8 @@ export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{} }:
     // Pass-through only, per menuProps.videoRemoval - the ride summary decides what to render
     // with these, this component just forwards them (and the action) to it.
     const videoRemoval = menuProps?.videoRemoval;
+    // Persisted lock for the ride swipes, always populated whenever menuProps is
+    const swipeLock = menuProps?.swipeLock;
 
     // Handles closing the menu, considering if a dialog is active
     const handleCloseMenu = useCallback(() => {
@@ -92,6 +94,10 @@ export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{} }:
         }
         onClose(); // Close menu after action
     }, [showResume, service, onClose]);
+
+    const handleToggleSwipeLock = useCallback(() => {
+        service.onToggleSwipeLock('menu');
+    }, [service]);
 
     const handleStepBack = useCallback(() => {
         service.onStepBack();
@@ -151,6 +157,8 @@ export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{} }:
             loadControl={loadControl}
             showRideSettings={showRideSettings}
             videoRemoval={videoRemoval}
+            swipeLock={swipeLock}
+            onToggleSwipeLock={handleToggleSwipeLock}
             onVideoKeepInstead={handleVideoKeepInstead}
             onClose={handleCloseMenu} // Pass the smart component's close handler
             onPause={handlePauseResume}

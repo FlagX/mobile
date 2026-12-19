@@ -606,14 +606,8 @@ describe('VideoRidePageView — video source lost notice', () => {
 // Regression: the Video was unmounted/remounted (reloading with an empty buffer) when the start
 // overlay closed, because the gesture wrapper only existed after that point.
 describe('VideoRidePageView — Video survives the start overlay closing', () => {
-    const makeGesture = () => {
-        const g: any = { enabledState: undefined };
-        g.enabled = jest.fn((v: boolean) => {
-            g.enabledState = v;
-            return g;
-        });
-        return g;
-    };
+    // enabling/disabling is done by useRideSwipeProtection on the composed gesture
+    const makeGesture = () => ({ composed: true });
     const video = { src: 'http://host/video.mp4' };
 
     beforeEach(() => {
@@ -628,19 +622,11 @@ describe('VideoRidePageView — Video survives the start overlay closing', () =>
             <VideoRidePageView {...props} displayProps={{ ...baseProps.displayProps, video }} />
         );
         expect(mockVideoMount).toHaveBeenCalledTimes(1);
-        expect(gesture.enabledState).toBe(false);
 
         rerender(
             <VideoRidePageView {...props} displayProps={{ ...baseProps.displayProps, startOverlayProps: null, video }} />
         );
         expect(mockVideoMount).toHaveBeenCalledTimes(1);
         expect(mockVideoUnmount).not.toHaveBeenCalled();
-        expect(gesture.enabledState).toBe(true);
-    });
-
-    it('keeps the gesture disabled while the start overlay is shown', () => {
-        const gesture = makeGesture();
-        render(<VideoRidePageView {...baseProps} gesture={gesture} displayProps={{ ...baseProps.displayProps, video }} />);
-        expect(gesture.enabled).toHaveBeenLastCalledWith(false);
     });
 });

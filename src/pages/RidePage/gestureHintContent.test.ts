@@ -62,4 +62,18 @@ describe('getGestureHintContent', () => {
 
         expect(content).toBeNull();
     });
+
+    test('swipes locked: the legend is replaced by the reminder',()=>{
+        const content = getGestureHintContent({ workoutAttached: true, loadIncrementPct: 1, swipesLocked: true });
+
+        expect(content?.message).toBe('Start pedalling to start the workout');
+        expect(content?.legendIntro).toContain('Swipes are locked');
+        expect(content?.legend).toEqual([]);
+    });
+
+    test('swipes locked, nothing to teach: still null',()=>{
+        const content = getGestureHintContent({ workoutAttached: false, loadButtonMode: 'hidden', loadIncrementPct: 1, swipesLocked: true });
+
+        expect(content).toBeNull();
+    });
 });

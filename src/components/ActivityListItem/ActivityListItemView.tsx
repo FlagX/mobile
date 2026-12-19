@@ -1,27 +1,10 @@
-import React, { memo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
+import React, { memo, useCallback } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ActivityListItemViewProps, ACTIVITY_LIST_ITEM_HEIGHT } from './types';
 import { ActivityGraphPreview } from '../ActivityGraphPreview';
 import { colors, textSizes } from '../../theme';
 import { Icon } from '../Icon';
-
-// Conditional import to prevent Storybook Vite from crashing — same pattern as RouteItemView.
-// The fallback renders renderRightActions inline (rather than discarding it) so the delete
-// action is still reachable in Storybook/web and in this file's own unit tests, where
-// react-native-gesture-handler's native Swipeable is unavailable.
-let Swipeable: any = View;
-try {
-    if (Platform.OS !== 'web') {
-        Swipeable = require('react-native-gesture-handler').Swipeable;
-    }
-} catch {
-    Swipeable = ({ children, renderRightActions }: any) => (
-        <View>
-            {children}
-            {renderRightActions?.()}
-        </View>
-    );
-}
+import { useLongPressDelete, DELETE_LONG_PRESS_MS } from '../../hooks/list';
 
 export const ActivityListItemView = memo((props: ActivityListItemViewProps) => {
     const {
@@ -41,6 +24,18 @@ export const ActivityListItemView = memo((props: ActivityListItemViewProps) => {
         onDelete,
     } = props;
 
+    const deleteAction = useLongPressDelete('activities');
+
+    const handlePress = useCallback(() => {
+        deleteAction.close();
+        onPress();
+    }, [deleteAction, onPress]);
+
+    const handleDelete = useCallback(() => {
+        deleteAction.onDeletePressed();
+        onDelete();
+    }, [deleteAction, onDelete]);
+
     if (outsideFold) {
         return <View style={styles.outsideFold} />;
     }
@@ -48,18 +43,19 @@ export const ActivityListItemView = memo((props: ActivityListItemViewProps) => {
     const hasLogs = details?.logs && details.logs.length > 0;
     const containerStyle = [
         styles.container,
-        compact && styles.compactContainer
+        compact && styles.compactContainer,
+        deleteAction.open && styles.containerSelected
     ];
 
-    const renderRightActions = () => (
-        <TouchableOpacity style={styles.deleteAction} onPress={onDelete}>
-            <Text style={styles.deleteText}>Delete</Text>
-        </TouchableOpacity>
-    );
-
     return (
-        <Swipeable renderRightActions={renderRightActions}>
-            <TouchableOpacity style={containerStyle} onPress={onPress} activeOpacity={0.7}>
+        <View style={styles.row}>
+            <TouchableOpacity
+                style={containerStyle}
+                onPress={handlePress}
+                onLongPress={deleteAction.onLongPress}
+                delayLongPress={DELETE_LONG_PRESS_MS}
+                activeOpacity={0.7}
+            >
                 <View style={styles.leftSection}>
                     {hasLogs ? (
                         <ActivityGraphPreview width={80} height={64} activity={details} ftp={ftp??200} />
@@ -92,14 +88,28 @@ export const ActivityListItemView = memo((props: ActivityListItemViewProps) => {
                     )}
                 </View>
             </TouchableOpacity>
-        </Swipeable>
+            {deleteAction.open && (
+                <TouchableOpacity style={styles.deleteAction} onPress={handleDelete}>
+                    <Text style={styles.deleteText}>Delete</Text>
+                </TouchableOpacity>
+            )}
+        </View>
     );
 });
 
 ActivityListItemView.displayName = 'ActivityListItemView';
 
 const styles = StyleSheet.create({
+    row: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    containerSelected: {
+        borderWidth: 2,
+        borderColor: colors.buttonPrimary,
+    },
     container: {
+        flex: 1,
         height: ACTIVITY_LIST_ITEM_HEIGHT,
         flexDirection: 'row',
         alignItems: 'center',
@@ -183,6 +193,7 @@ const styles = StyleSheet.create({
         width: 80,
         height: ACTIVITY_LIST_ITEM_HEIGHT,
         marginVertical: 4,
+        marginRight: 12,
         borderRadius: 8,
     },
     deleteText: {

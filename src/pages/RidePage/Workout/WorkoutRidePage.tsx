@@ -1,7 +1,8 @@
 import React, { useCallback } from 'react';
 import { View } from 'react-native';
 import { RideType, WorkoutRidePageDisplayProps } from 'incyclist-services';
-import { useRideGestures, useWorkoutStepAudioSignal } from '../../../hooks';
+import { useWorkoutStepAudioSignal } from '../../../hooks';
+import { useRideSwipeProtection } from '../hooks/useRideSwipeProtection';
 import { colors } from '../../../theme';
 import { WorkoutRidePageView } from './View';
 import { MainBackground, ErrorBoundary } from '../../../components';
@@ -27,8 +28,6 @@ interface WorkoutRidePageProps {
  * the RideMenu already renders the Activity Summary overlay off that, same as Video/GPX.
  */
 export const WorkoutRidePage = ({ simulate = false, onRideTypeChange, onCancelStart, onClose }: WorkoutRidePageProps) => {
-    const { gesture, feedback, loadIncrement } = useRideGestures();
-
     const {
         displayProps,
         refService,
@@ -41,6 +40,8 @@ export const WorkoutRidePage = ({ simulate = false, onRideTypeChange, onCancelSt
         onIgnoreStartDevice,
         getGraphActuals,
     } = useRidePageLifecycle<WorkoutRidePageDisplayProps>({ simulate, onRideTypeChange });
+
+    const { gesture, feedback, loadIncrement, onUndoStepBurst, onUndoLoadBurst } = useRideSwipeProtection(displayProps, refService);
 
     // Must run AFTER useRidePageLifecycle: that hook's effect is what calls service.openPage(),
     // which is what creates the page observer this hook subscribes to. React fires effects in
@@ -73,6 +74,8 @@ export const WorkoutRidePage = ({ simulate = false, onRideTypeChange, onCancelSt
                 rideObserver={refRideObserver.current}
                 gesture={gesture}
                 feedback={feedback}
+                onUndoStepBurst={onUndoStepBurst}
+                onUndoLoadBurst={onUndoLoadBurst}
                 loadIncrementPct={loadIncrement}
                 getGraphActuals={getGraphActuals}
                 onMenuOpen={onMenuOpen}

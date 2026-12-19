@@ -24,18 +24,19 @@ describe('DeviceEntry', () => {
         expect(onClick).toHaveBeenCalled();
     });
 
-    // Regression-style test for the swipe-to-delete wiring, following the same pattern
-    // used for WorkoutItemView: react-native-gesture-handler's native module isn't
-    // available in this test environment (Swipeable's own require() throws), so this
-    // exercises the fallback rendering path rather than the real native Swipeable. That
-    // fallback still renders renderRightActions() so the onPress -> onDelete wiring is
-    // actually under test here; it cannot confirm or rule out native gesture-timing
-    // behaviour on a physical device.
-    it('calls onDelete when the revealed delete action is pressed', () => {
+    it('offers Delete only after a long press and calls onDelete when it is pressed', () => {
         const onDelete = jest.fn();
-        const { getByText } = render(<DeviceEntry {...baseProps} onDelete={onDelete} />);
+        const { getByText, queryByText } = render(<DeviceEntry {...baseProps} onDelete={onDelete} />);
+        expect(queryByText('Delete')).toBeNull();
+        fireEvent(getByText('Tacx Neo'), 'longPress');
         fireEvent.press(getByText('Delete'));
         expect(onDelete).toHaveBeenCalled();
+    });
+
+    it('does not offer Delete on a long press when the row is disabled', () => {
+        const { getByText, queryByText } = render(<DeviceEntry {...baseProps} disabled />);
+        fireEvent(getByText('Tacx Neo'), 'longPress');
+        expect(queryByText('Delete')).toBeNull();
     });
 
     it('does not render a delete action when onDelete is not provided', () => {
