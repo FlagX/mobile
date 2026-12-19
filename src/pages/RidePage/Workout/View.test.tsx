@@ -10,6 +10,8 @@ jest.mock('react-native-device-info', () => ({
 
 const mockWorkoutGraph = jest.fn();
 const mockStartRideDisplay = jest.fn();
+const mockSwipeFeedback = jest.fn();
+const mockSwipeLockChip = jest.fn();
 jest.mock('../../../components', () => ({
     Button: () => null,
     Dynamic: ({ children }: any) => children,
@@ -26,7 +28,14 @@ jest.mock('../../../components', () => ({
         return null;
     },
     WorkoutStepsList: () => null,
-    RideSwipeFeedback: () => null,
+    RideSwipeFeedback: (props: any) => {
+        mockSwipeFeedback(props);
+        return null;
+    },
+    SwipeLockChip: (props: any) => {
+        mockSwipeLockChip(props);
+        return null;
+    },
 }));
 
 jest.mock('../../../hooks', () => ({
@@ -117,5 +126,47 @@ describe('WorkoutRidePageView — start overlay "Start" button wiring', () => {
 
         startRideDisplayProps.onStart();
         expect(onIgnoreStart).toHaveBeenCalled();
+    });
+});
+
+describe('WorkoutRidePageView — swipe protection', () => {
+    beforeEach(() => {
+        mockSwipeFeedback.mockClear();
+        mockSwipeLockChip.mockClear();
+    });
+
+    it('shows the step burst with UNDO wired to onUndoStepBurst', () => {
+        const onUndoStepBurst = jest.fn();
+        const displayProps = { ...baseDisplayProps, stepBurst: { label: 'Skipped 2 steps', netSteps: 2, canUndo: true } };
+        render(<WorkoutRidePageView {...baseProps} displayProps={displayProps} onUndoStepBurst={onUndoStepBurst} />);
+
+        const props = mockSwipeFeedback.mock.calls.at(-1)?.[0];
+        expect(props).toEqual(expect.objectContaining({ visible: true, message: 'Skipped 2 steps' }));
+        props.onUndo();
+        expect(onUndoStepBurst).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows no UNDO when the burst can not be undone', () => {
+        const displayProps = { ...baseDisplayProps, stepBurst: { label: 'Last step - tap Stop to finish', netSteps: 0, canUndo: false } };
+        render(<WorkoutRidePageView {...baseProps} displayProps={displayProps} onUndoStepBurst={jest.fn()} />);
+
+        expect(mockSwipeFeedback.mock.calls.at(-1)?.[0].onUndo).toBeUndefined();
+    });
+
+    it('shows no lock chip while the swipes are unlocked', () => {
+        render(<WorkoutRidePageView {...baseProps} displayProps={{ ...baseDisplayProps, swipeLock: { locked: false } }} />);
+
+        expect(mockSwipeLockChip).not.toHaveBeenCalled();
+    });
+
+    it('shows the lock chip with its detail while locked, opening the menu when tapped', () => {
+        const onMenuOpen = jest.fn();
+        const displayProps = { ...baseDisplayProps, swipeLock: { locked: true, chipDetail: '180 W' } };
+        render(<WorkoutRidePageView {...baseProps} displayProps={displayProps} onMenuOpen={onMenuOpen} />);
+
+        const props = mockSwipeLockChip.mock.calls.at(-1)?.[0];
+        expect(props.detail).toBe('180 W');
+        props.onPress();
+        expect(onMenuOpen).toHaveBeenCalledTimes(1);
     });
 });

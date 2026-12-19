@@ -32,6 +32,7 @@ import { RideViewActionProps } from '../types';
 import { useRouteOnlyRideGeometry } from '../hooks/useRouteOnlyRideGeometry';
 import { RideBottomBarAndMenu } from '../components/RideBottomBarAndMenu';
 import { getGestureHintContent } from '../gestureHintContent';
+import { getSwipeToast } from '../swipeToast';
 import { AutosaveNotice } from '../components/AutosaveNotice';
 import { buildPrevRiderMarkers, buildNearbyRiderMarkers } from '../prevRiderMarkers';
 import { avatarToConfig } from '../../../components/PrevRides';
@@ -95,9 +96,13 @@ export const GPXTourPageView = (props: GPXTourPageViewProps) => {
         onCloseRideViewRestrictionDialog,
         onRideViewReminderChanged,
         onDiscardSimulatedRide,
+        onUndoStepBurst,
+        onUndoLoadBurst,
     } = props;
 
-    const { startOverlayProps,menuProps,rideView,route,displayObserver,displayPosition,onDisplayEvent,svInitAllowed,rideViewNotice,svCoverageNotice,svHasCoverage,rideViewRestrictionNotice,rideViewRestrictionDialog,workoutAttached,graph,steps,dashboard,cornerWidget,loadButtonMode,gestureHint,prevRides,nearbyRiders} = displayProps??{};
+    const { startOverlayProps,menuProps,rideView,route,displayObserver,displayPosition,onDisplayEvent,svInitAllowed,rideViewNotice,svCoverageNotice,svHasCoverage,rideViewRestrictionNotice,rideViewRestrictionDialog,workoutAttached,graph,steps,dashboard,cornerWidget,loadButtonMode,gestureHint,prevRides,nearbyRiders,stepBurst,loadBurst,swipeLock} = displayProps??{};
+
+    const swipeToast = getSwipeToast({ feedback, stepBurst, loadBurst, menuOpen: !!menuProps, onUndoStepBurst, onUndoLoadBurst });
 
     const handleRestrictionNoticeAction = useCallback(
         (id: RideViewNoticeActionId) => onRideViewNoticeAction?.(id),
@@ -177,8 +182,8 @@ export const GPXTourPageView = (props: GPXTourPageViewProps) => {
     // Shared with Workout/View.tsx (getGestureHintContent()) - null when there's nothing useful
     // to teach (loadButtonMode==='hidden' with no workout attached, up/down has no effect at all).
     const gestureHintContent = useMemo(
-        () => getGestureHintContent({ workoutAttached, loadButtonMode, loadIncrementPct }),
-        [workoutAttached, loadButtonMode, loadIncrementPct]
+        () => getGestureHintContent({ workoutAttached, loadButtonMode, loadIncrementPct, swipesLocked: swipeLock?.locked }),
+        [workoutAttached, loadButtonMode, loadIncrementPct, swipeLock?.locked]
     );
 
     // Same visibility condition the existing corner map below already uses (unchanged, §1.3.1).
@@ -417,6 +422,8 @@ export const GPXTourPageView = (props: GPXTourPageViewProps) => {
                         onMenuClose={onMenuClose}
                         onCloseRidePage={onCloseRidePage}
                         currentAvatar={currentAvatar}
+                        swipeLock={swipeLock}
+                        compact={isCompact}
                     />
                 </View>
     );
@@ -476,7 +483,7 @@ export const GPXTourPageView = (props: GPXTourPageViewProps) => {
                 ) : mainContent
             )}
 
-            {!startOverlayProps && <RideSwipeFeedback visible={feedback.visible} message={feedback.message} />}
+            {!startOverlayProps && <RideSwipeFeedback visible={swipeToast.visible} message={swipeToast.message} onUndo={swipeToast.onUndo} />}
 
             {!startOverlayProps && <AutosaveNotice displayProps={displayProps} />}
 

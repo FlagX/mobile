@@ -16,6 +16,11 @@ jest.mock('../../../components', () => {
             mockRideMenu(props);
             return <Text>ride-menu</Text>;
         },
+        SwipeLockChip: ({ onPress, detail, compact }: any) => (
+            <TouchableOpacity testID="swipe-lock-chip" onPress={onPress}>
+                <Text>{`chip:${compact}:${detail ?? ''}`}</Text>
+            </TouchableOpacity>
+        ),
         Button: ({ onClick, label }: any) => (
             <TouchableOpacity testID="menu-button" onPress={onClick}>
                 <Text>{label}</Text>
@@ -53,6 +58,21 @@ describe('RideBottomBarAndMenu', () => {
         const onMenuOpen = jest.fn();
         const { getByTestId } = render(<RideBottomBarAndMenu {...baseProps} onMenuOpen={onMenuOpen} />);
         fireEvent.press(getByTestId('menu-button'));
+        expect(onMenuOpen).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows no lock chip unless the swipes are locked', () => {
+        const { queryByTestId } = render(<RideBottomBarAndMenu {...baseProps} swipeLock={{ locked: false }} />);
+        expect(queryByTestId('swipe-lock-chip')).toBeNull();
+    });
+
+    it('shows the lock chip next to the menu button while locked; tapping it opens the menu', () => {
+        const onMenuOpen = jest.fn();
+        const { getByTestId, getByText } = render(
+            <RideBottomBarAndMenu {...baseProps} onMenuOpen={onMenuOpen} compact swipeLock={{ locked: true, chipDetail: 'Gear 12' }} />
+        );
+        expect(getByText('chip:true:Gear 12')).toBeTruthy();
+        fireEvent.press(getByTestId('swipe-lock-chip'));
         expect(onMenuOpen).toHaveBeenCalledTimes(1);
     });
 
