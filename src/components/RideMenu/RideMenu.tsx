@@ -4,7 +4,7 @@ import { getRidePageService } from 'incyclist-services';
 import { RideMenuView } from './RideMenuView';
 import { LARGE_LOAD_INCREMENT } from '../../hooks/ride/useRideGestures';
 
-export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{} }: RideMenuProps) => {
+export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{}, topInset }: RideMenuProps) => {
     const service = getRidePageService();
     const refInitialized = useRef(false)
 
@@ -149,6 +149,7 @@ export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{} }:
     return (
         <RideMenuView
             visible={visible}
+            topInset={topInset}
             showResume={showResume}
             activeDialog={activeDialog}
             workout={workout}

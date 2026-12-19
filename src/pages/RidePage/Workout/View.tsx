@@ -191,6 +191,7 @@ export const WorkoutRidePageView = (props: WorkoutRidePageViewProps) => {
                     finished={menuProps.finished}
                     onClose={onMenuClose}
                     onCloseRidePage={onCloseRidePage}
+                    topInset={dashboardHeight}
                 />
             )}
         </View>

@@ -293,6 +293,7 @@ export const VideoRidePageView = (props: VideoRidePageViewProps) => {
                     currentAvatar={currentAvatar}
                     swipeLock={swipeLock}
                     compact={isCompact}
+                    menuTopInset={dashboardHeight}
                 />
             </View>
     );

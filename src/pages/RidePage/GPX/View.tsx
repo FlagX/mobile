@@ -424,6 +424,7 @@ export const GPXTourPageView = (props: GPXTourPageViewProps) => {
                         currentAvatar={currentAvatar}
                         swipeLock={swipeLock}
                         compact={isCompact}
+                        menuTopInset={dashboardHeight}
                     />
                 </View>
     );
