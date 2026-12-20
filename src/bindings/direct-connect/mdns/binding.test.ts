@@ -636,6 +636,55 @@ describe('ReactNativeMdnsBinding', () => {
         })
     })
 
+    describe('expected discovery failures (Android FAILURE_INTERNAL_ERROR)', () => {
+        const START = 'Starting service discovery failed with code: 0'
+        const STOP = 'Stopping service discovery failed with code: 0'
+
+        // every Zeroconf instance receives every native event
+        const emitNative = (message: string) => MockZeroconf.instances
+            .filter(b => b.listenerCount('error') > 0) // a stopped browser has removed its listeners
+            .forEach(b => b.emit('error', new Error(message)))
+
+        beforeEach(() => {
+            binding.connect()
+            binding.find({ type: 'svc-a' }, jest.fn())
+            binding.find({ type: 'svc-b' }, jest.fn())
+            mockLogEvent.mockClear()
+        })
+
+        test.each([START, STOP])('"%s" is logged once, as a warning', (message) => {
+            emitNative(message)
+
+            expect(mockLogEvent).toHaveBeenCalledTimes(1)
+            expect(mockLogEvent).toHaveBeenCalledWith({ message: 'warning', fn: 'onBrowserError', error: message, scanning: 'svc-b' }) // the browser added last is scanning
+        })
+
+        test('is still logged after the first browser was stopped', () => {
+            binding.find({ type: 'svc-c' }, jest.fn())
+            binding.stopFind('svc-a')
+            mockLogEvent.mockClear()
+
+            emitNative(START)
+
+            expect(mockLogEvent).toHaveBeenCalledWith(expect.objectContaining({ message: 'warning', error: START }))
+        })
+
+        test('other error codes are still errors', () => {
+            browserFor(0).emit('error', new Error('Starting service discovery failed with code: 3'))
+
+            expect(mockLogEvent).toHaveBeenCalledWith(expect.objectContaining({ message: 'error', fn: 'onBrowserError' }))
+        })
+
+        test('the rotation goes on', () => {
+            const scans = browserFor(1).scan.mock.calls.length
+
+            emitNative(START)
+            jest.advanceTimersByTime(SCAN_WINDOW)
+
+            expect(browserFor(1).scan.mock.calls.length).toBeGreaterThan(scans)
+        })
+    })
+
     describe('event handlers never throw', () => {
         beforeEach(() => {
             mockLogEvent.mockClear()

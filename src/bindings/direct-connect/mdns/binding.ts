@@ -4,6 +4,9 @@ import type { BrowserConfig, MulticastDnsAnnouncement, MulticastDnsBinding } fro
 
 const SCAN_WINDOW = 5000 // total time for one full round over all browsers (ms)
 
+// code 0 is Android's NsdManager.FAILURE_INTERNAL_ERROR: it happens now and then, the next scan of the rotation recovers
+const EXPECTED_DISCOVERY_FAILURE = /^(Starting|Stopping) service discovery failed with code: 0$/
+
 type BrowserEntry = {
     key: string
     type: string
@@ -183,8 +186,28 @@ export class ReactNativeMdnsBinding implements MulticastDnsBinding {
 
         // an 'error' event without a listener would throw inside the native event handler
         browser.on('error', (err: any) => {
-            this.logError(err, 'onBrowserError')
+            if (EXPECTED_DISCOVERY_FAILURE.test(err?.message))
+                this.logDiscoveryFailure(entry, err.message)
+            else
+                this.logError(err, 'onBrowserError')
         })
+    }
+
+    /**
+     * Every Zeroconf instance receives every native event, so only the first browser reports it.
+     * The event does not say which service type failed: the type being scanned is logged
+     */
+    protected logDiscoveryFailure(entry: BrowserEntry, error: string) {
+        try {
+            if (this.browsers.values().next().value !== entry)
+                return
+
+            const scanning = this.activeKey ? this.browsers.get(this.activeKey)?.type : undefined
+            this.logger.logEvent({ message: 'warning', fn: 'onBrowserError', error, scanning })
+        }
+        catch {
+            // nothing left to report to
+        }
     }
 
     /**
