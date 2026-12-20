@@ -3,7 +3,7 @@ import { Platform } from 'react-native'
 import { EventEmitter } from 'events';
 import { createDownloadTask, getExistingDownloadTasks } from '@kesha-antonov/react-native-background-downloader';
 import path from 'path-browserify';
-import { IDownloadManager, IDownloadSession, DownloadProps } from 'incyclist-services';
+import { IDownloadManager, IDownloadSession, DownloadProps, PartState } from 'incyclist-services';
 import { EventLogger } from 'gd-eventlog';
 
 const moduleLogger = (): EventLogger => new EventLogger('MobileDownload');
@@ -152,14 +152,17 @@ export const toDownloadError = (error: unknown, errorCode?: number): Error => {
 /** A video is downloaded to `<video><PART_SUFFIX>` and moved to its name once it is complete. */
 const PART_SUFFIX = '.part';
 
-/** The id a download has in the download library. `file` is the file name or URL of the video. */
-export const getDownloadId = (file: string): string => path.parse(file).name;
+/** How long the app launch waits for the downloads of an earlier app run. */
+const RESTORE_TIMEOUT_MS = 3 * 1000;
+
+/** The id a download has in the download library. */
+const getDownloadId = (fileName: string): string => path.parse(fileName).name;
 
 type DownloadTask = ReturnType<typeof createDownloadTask>;
 
 /**
- * A download of an earlier app run that iOS carried on with while the app was closed.
- * Without a task, the download is complete and its temp file is waiting to be moved into place.
+ * A download of an earlier app run. Without a task, it is complete and its temp file only has to be
+ * moved into place.
  */
 export interface RestoredDownload {
     task?: DownloadTask;
@@ -191,6 +194,8 @@ export class MobileDownloadSession extends EventEmitter implements IDownloadSess
     // the buggy cleanup runs, the temp path is already empty/gone and the real
     // bytes live somewhere DownloadManager has no record of.
     private readonly tempFileName: string;
+    /** the id of the download in the download library, which survives an app restart */
+    public readonly id: string;
     private readonly logUrl: string;
 
     private progressLoggedAt = 0;
@@ -199,6 +204,7 @@ export class MobileDownloadSession extends EventEmitter implements IDownloadSess
     constructor(private url: string, private fileName: string, private restored?: RestoredDownload) {
         super();
         this.tempFileName = `${fileName}${PART_SUFFIX}`;
+        this.id = getDownloadId(fileName);
         this.logUrl = toLogSafeUrl(url);
     }
 
@@ -226,10 +232,7 @@ export class MobileDownloadSession extends EventEmitter implements IDownloadSess
             this.logger.logEvent({message: 'DownloadSession start', url: this.logUrl})
 
             if (this.restored) {
-                this.continueRestored(this.restored).catch((err) => {
-                    this.logError(err, 'start.continueRestored');
-                    this.safeEmit('error', toDownloadError(err));
-                });
+                this.continueRestored(this.restored);
                 return;
             }
 
@@ -254,9 +257,9 @@ export class MobileDownloadSession extends EventEmitter implements IDownloadSess
         }
     }
 
-    // Picks up a download of an earlier app run. This never starts a new transfer: the user did not
-    // ask for one in this run.
-    private async continueRestored({ task }: RestoredDownload): Promise<void> {
+    // Picks up a download of an earlier app run. This never starts a new transfer: whether to
+    // download again is decided by incyclist-services.
+    private continueRestored({ task }: RestoredDownload): void {
         if (task?.state === 'FAILED') {
             this.safeEmit('error', new Error('download failed'));
             return;
@@ -267,17 +270,15 @@ export class MobileDownloadSession extends EventEmitter implements IDownloadSess
             this.attachHandlers(task);
         }
 
-        // The download may have finished before the handlers were attached, and its 'done' is not
-        // repeated. The temp file only exists once the download is complete (iOS).
-        if (!task || await RNFS.exists(this.tempFileName)) {
-            if (this.stopped) return;
+        // the 'done' of a task that finished before the handlers were attached is not repeated
+        if (!task || task.state === 'DONE') {
             this.logger.logEvent({message: 'DownloadSession found completed download', url: this.logUrl, fileName: this.tempFileName})
-            await this.finalizeDownload();
+            this.finalizeDownload().catch((err: any) => this.logError(err, 'continueRestored'));
             return;
         }
 
-        this.logger.logEvent({message: 'DownloadSession continues running download', url: this.logUrl})
-        if (!this.stopped) this.safeEmit('started');
+        this.logger.logEvent({message: 'DownloadSession continues running download', url: this.logUrl, fileName: this.tempFileName})
+        this.safeEmit('started');
     }
 
     private onDirReady(tempFileComplete: boolean): Promise<void> | void {
@@ -291,7 +292,7 @@ export class MobileDownloadSession extends EventEmitter implements IDownloadSess
         }
 
         this.task = createDownloadTask({
-            id: getDownloadId(this.fileName),
+            id: this.id,
             url: this.url,
             destination: this.tempFileName,
             metadata: {},
@@ -503,63 +504,137 @@ export class MobileDownloadSession extends EventEmitter implements IDownloadSess
 
 export class MobileDownloadManager implements IDownloadManager {
     protected logger = new EventLogger('DownloadManager')
-    private readonly restored = new Map<string, RestoredDownload>();
+    /** the tasks of an earlier app run that no session has claimed yet, by download id */
+    private readonly restoredTasks = new Map<string, DownloadTask>();
+    /** the files that getPartState() reported as complete and that still have to be moved into place */
+    private readonly completeFiles = new Set<string>();
+    private restoring?: Promise<void>;
 
     /**
-     * Reconnects to the downloads that iOS carried on with while the app was not running, and
-     * returns their ids (see getDownloadId). createSession() continues them instead of downloading
-     * again.
+     * Reconnects to the downloads that iOS carried on with while the app was not running, so that
+     * restoreSession() and getPartState() know them. Has to be called before the routes are loaded.
      *
      * On iOS the system runs the transfer, but only hands over a finished file once the app has
      * recreated its background URLSession. The download library does that on its first use, so
      * without this call a finished download stays in a system folder until another one is started.
      *
-     * Android does not need this: there, the temp file is written without the app's help, and a
-     * complete one is found when the download is started again (see isTempFileComplete).
+     * Never rejects, and stops waiting after RESTORE_TIMEOUT_MS, as the app launch waits for it.
      */
-    public async restoreDownloads(): Promise<string[]> {
-        if (Platform.OS !== 'ios') return [];
+    public async restoreDownloads(): Promise<void> {
+        if (Platform.OS !== 'ios') return;
 
+        // once per app run: asking the library again would return the tasks that are already claimed
+        this.restoring ??= this.restoreTasks();
+
+        let timeout: ReturnType<typeof setTimeout> | undefined;
+        const timedOut = new Promise<void>((resolve) => {
+            timeout = setTimeout(() => {
+                this.logger.logEvent({message: 'DownloadManager restoreDownloads timed out'});
+                resolve();
+            }, RESTORE_TIMEOUT_MS);
+        });
+        await Promise.race([this.restoring, timedOut]);
+        clearTimeout(timeout);
+    }
+
+    private async restoreTasks(): Promise<void> {
         try {
-            const tasks = await getExistingDownloadTasks();
-            tasks.forEach((task) => this.restoreTask(task));
-            const running = this.restored.size;
-
-            // A download that finished while the app was closed is no longer listed as a task: the
-            // library has moved its file to the temp path by now.
-            const finished = await this.getTempFileIds();
-            finished.filter((id) => !this.restored.has(id)).forEach((id) => this.restored.set(id, {}));
-
-            const ids = [...this.restored.keys()];
-            this.logger.logEvent({message: 'DownloadManager restoreDownloads', running, finished: finished.length, ids})
-            return ids;
+            const tasks = await this.discardCancelledTasks(await getExistingDownloadTasks());
+            tasks.forEach((task) => this.restoredTasks.set(task.id, task));
+            this.logger.logEvent({message: 'DownloadManager restoreDownloads', ids: [...this.restoredTasks.keys()]})
         }
         catch (err: any) {
             logError(err, 'MobileDownloadManager.restoreDownloads', this.logger);
-            return [];
         }
     }
 
-    private restoreTask(task: DownloadTask): void {
-        if (task.state === 'PAUSED') {
-            // The app never pauses a download: iOS cancelled it because the user force-quit the app.
-            // Left alone it would clash with a new download of the same video, which has the same id.
-            this.logger.logEvent({message: 'DownloadManager discards cancelled download', id: task.id})
-            task.stop().catch((err: any) => logError(err, 'MobileDownloadManager.restoreTask', this.logger));
-            return;
-        }
-        this.restored.set(task.id, { task });
+    // The app never pauses a download: iOS cancelled it because the user force-quit the app. Left
+    // alone it would clash with a new download of the same video, which has the same id.
+    //
+    // For such a download the library (4.5.4) creates a suspended replacement task, which it has lost
+    // track of by the time stop() is called. iOS would start that task as soon as the app is closed,
+    // and download the video a second time. The library cancels the tasks it does not know whenever
+    // it is asked for the existing ones, so it is asked again.
+    private async discardCancelledTasks(tasks: DownloadTask[]): Promise<DownloadTask[]> {
+        const isCancelled = (task: DownloadTask) => task.state === 'PAUSED';
+        const cancelled = tasks.filter(isCancelled);
+        if (cancelled.length === 0) return tasks;
+
+        this.logger.logEvent({message: 'DownloadManager discards cancelled downloads', ids: cancelled.map(({ id }) => id)})
+        await Promise.all(cancelled.map((task) => this.stopTask(task)));
+
+        const remaining = await getExistingDownloadTasks();
+        return remaining.filter((task) => !isCancelled(task));
     }
 
-    private async getTempFileIds(): Promise<string[]> {
-        const videoDir = getDownloadVideoDir();
-        // the folder is created by the first download
-        if (!(await RNFS.exists(videoDir))) return [];
+    private async stopTask(task: DownloadTask): Promise<void> {
+        try {
+            await task.stop();
+        }
+        catch (err: any) {
+            logError(err, 'MobileDownloadManager.stopTask', this.logger);
+        }
+    }
 
-        const files = await RNFS.readDir(videoDir);
-        return files
-            .filter(({ name }) => name.endsWith(PART_SUFFIX))
-            .map(({ name }) => getDownloadId(name.slice(0, -PART_SUFFIX.length)));
+    /** Hands out a restored task once. A failed one is not handed out: there is nothing to continue. */
+    private claimTask(id: string): DownloadTask | undefined {
+        const task = this.restoredTasks.get(id);
+        this.restoredTasks.delete(id);
+        return task?.state === 'FAILED' ? undefined : task;
+    }
+
+    /** Whether a download goes on while the app is not running. Android: not supported yet. */
+    public supportsResume(): boolean {
+        return Platform.OS === 'ios';
+    }
+
+    /**
+     * Returns a session that continues the download of an earlier app run, or undefined if the
+     * system has no task for it (any more). The session has to be started to emit its events.
+     */
+    public restoreSession(sessionId: string, file: string): IDownloadSession | undefined {
+        const task = this.claimTask(sessionId);
+        return task ? new MobileDownloadSession('', file, { task }) : undefined;
+    }
+
+    /**
+     * On iOS the library only writes the temp file of a download once it is complete, so there is no
+     * need to compare sizes. Android: not supported yet.
+     */
+    public async getPartState(file: string, _url: string): Promise<PartState> {
+        if (Platform.OS !== 'ios') return 'unknown';
+
+        // relevant if restoreDownloads() timed out: a late answer still prevents a second transfer
+        await this.restoring;
+
+        const id = getDownloadId(file);
+        const state = this.restoredTasks.get(id)?.state;
+        if (state && state !== 'DONE' && state !== 'FAILED') return 'partial';
+
+        // the task has ended, only its file matters from here on
+        this.restoredTasks.delete(id);
+        if (!(await RNFS.exists(`${file}${PART_SUFFIX}`))) return 'missing';
+
+        this.completeFiles.add(file);
+        return 'complete';
+    }
+
+    /** Discards an unfinished download, including the transfer if the system still runs it. */
+    public async deletePart(file: string): Promise<void> {
+        this.completeFiles.delete(file);
+
+        const task = this.claimTask(getDownloadId(file));
+        if (task) await this.stopTask(task);
+
+        const partFile = `${file}${PART_SUFFIX}`;
+        if (await RNFS.exists(partFile)) await RNFS.unlink(partFile);
+    }
+
+    // What an earlier app run left of a download, if there is something to continue
+    private getRestoredDownload(fileName: string): RestoredDownload | undefined {
+        const task = this.claimTask(getDownloadId(fileName));
+        if (this.completeFiles.delete(fileName)) return {};
+        return task ? { task } : undefined;
     }
 
     public createSession(url: string, fileName: string, _props?: DownloadProps): IDownloadSession {
@@ -569,12 +644,8 @@ export class MobileDownloadManager implements IDownloadManager {
         catch (err: any) {
             logError(err, 'MobileDownloadManager.createSession', this.logger);
         }
-        const id = getDownloadId(fileName);
-        const restored = this.restored.get(id);
-        this.restored.delete(id);
-
         // the session constructor only derives strings; it is the one place that has no safe fallback
-        return new MobileDownloadSession(url, fileName, restored);
+        return new MobileDownloadSession(url, fileName, this.getRestoredDownload(fileName));
     }
 
     /** a download is written to `<file>.part` and moved to its name when it is complete */

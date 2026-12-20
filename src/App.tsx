@@ -12,7 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PropsWithChildren, ReactElement, useEffect, useRef, useState } from 'react';
 import { AppFeatures, IncyclistBindings, initLocalLinkClient, initRouteSharingClient } from 'incyclist-services';
-import { ApiConfiguration, flushLogs, notifySessionAppState, recoverDownloads, useIncyclist } from './services';
+import { ApiConfiguration, flushLogs, notifySessionAppState, useIncyclist } from './services';
 import { initBindings } from './bindings/factory';
 import app from '../app.json';
 import { useLogging, useUnmountEffect } from './hooks';
@@ -135,12 +135,13 @@ export const App = ({ secretsStatus }: AppProps) => {
 
                 getMessageQueueBinding().connect()
 
+                // The launch recovers interrupted downloads right after loading the routes, so the
+                // ones the system carried on with have to be known by then. Never throws, and gives
+                // up waiting after a few seconds.
+                await (bindings.downloadManager as MobileDownloadManager | undefined)?.restoreDownloads();
+
                 const uiVersion = bindings.appInfo?.getUIVersion() ?? app.bundleVersion;
                 await service.onAppLaunch('mobile', uiVersion, features);
-
-                // Fire and forget: waits for the route list
-                recoverDownloads(bindings.downloadManager as MobileDownloadManager | undefined)
-                    .catch((err: any) => logError(err, 'App.recoverDownloads'));
 
                 // Route Sharing: both stay inert unless BRIDGE_MODE is on and the platform is supported.
                 // The link client has to be loaded first: the route sharing client subscribes to it.
