@@ -18,6 +18,7 @@ import app from '../app.json';
 import { useLogging, useUnmountEffect } from './hooks';
 import { LoadingScreen } from './pages/LoadingScreen/LoadingScreen';
 import { getBleBinding } from './bindings/ble';
+import { MobileDownloadManager } from './bindings/download';
 import { RootNavigator } from './pages/RootNavigator';
 import { getUIBinding } from './bindings/ui';
 import { logDeviceInfo } from './utils/deviceInfo';
@@ -133,6 +134,11 @@ export const App = ({ secretsStatus }: AppProps) => {
                 service.setBindings(bindings as IncyclistBindings);
 
                 getMessageQueueBinding().connect()
+
+                // The launch recovers interrupted downloads right after loading the routes, so the
+                // ones the system carried on with have to be known by then. Never throws, and gives
+                // up waiting after a few seconds.
+                await (bindings.downloadManager as MobileDownloadManager | undefined)?.restoreDownloads();
 
                 const uiVersion = bindings.appInfo?.getUIVersion() ?? app.bundleVersion;
                 await service.onAppLaunch('mobile', uiVersion, features);
