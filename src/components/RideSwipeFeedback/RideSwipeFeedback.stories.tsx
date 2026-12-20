@@ -1,12 +1,16 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
+import { fn } from 'storybook/test';
 import { RideSwipeFeedback } from './RideSwipeFeedback';
 import { colors } from '../../theme/colors';
 
 const meta: Meta<typeof RideSwipeFeedback> = {
     title: 'Components/RideSwipeFeedback',
     component: RideSwipeFeedback,
+    args: {
+        onUndo: undefined,
+    },
     decorators: [
         (Story) => (
             <View style={styles.decorator}>
@@ -34,6 +38,16 @@ export const LoadIncrease: Story = {
 
 export const LoadDecrease: Story = {
     args: { visible: true, message: '-1%' },
+};
+
+/** A burst of workout step swipes that can still be undone */
+export const StepBurstWithUndo: Story = {
+    args: { visible: true, message: 'Skipped 2 steps', onUndo: fn() },
+};
+
+/** A burst of load swipes (ride without workout) that can still be undone */
+export const LoadBurstWithUndo: Story = {
+    args: { visible: true, message: '+10 W', onUndo: fn() },
 };
 
 export const Hidden: Story = {

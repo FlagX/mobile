@@ -1,7 +1,7 @@
 import React from 'react';
-import { View, ViewStyle, StyleProp } from 'react-native';
+import { View, ViewStyle, StyleProp, StyleSheet } from 'react-native';
 import { IObserver, RouteApiDetail } from 'incyclist-services';
-import { ElevationGraph, RideMenu, Button } from '../../../components';
+import { ElevationGraph, RideMenu, Button, SwipeLockChip } from '../../../components';
 import type { AvatarConfig } from '../../../components/ElevationGraph/types';
 
 const RideMenuButton = React.memo(({ onPress }: { onPress: () => void }) => (
@@ -23,6 +23,12 @@ interface RideBottomBarAndMenuProps {
      *  marker to the "You" row shown elsewhere (e.g. the `prevRides` list) rather than rendering
      *  with default colors. `undefined` renders the existing default (unchanged behavior). */
     currentAvatar?: AvatarConfig;
+    /** While `locked`, the lock chip is shown next to the menu button; tapping it opens the menu */
+    swipeLock?: { locked: boolean; chipDetail?: string };
+    /** phone layout: the lock chip is icon only */
+    compact?: boolean;
+    /** phone layout: the Ride Menu starts below the dashboard bar, which is drawn over the top of the screen */
+    menuTopInset?: number;
 }
 
 /**
@@ -42,11 +48,19 @@ export const RideBottomBarAndMenu = ({
     onMenuClose,
     onCloseRidePage,
     currentAvatar,
+    swipeLock,
+    compact = false,
+    menuTopInset,
 }: RideBottomBarAndMenuProps) => (
     <>
         <View style={bottomBarStyle}>
             <View style={menuButtonContainerStyle}>
-                <RideMenuButton onPress={onMenuOpen} />
+                <View style={styles.menuButtonRow}>
+                    <RideMenuButton onPress={onMenuOpen} />
+                    {swipeLock?.locked && (
+                        <SwipeLockChip compact={compact} detail={swipeLock.chipDetail} onPress={onMenuOpen} />
+                    )}
+                </View>
             </View>
             <ElevationGraph
                 routeData={routeData}
@@ -67,7 +81,15 @@ export const RideBottomBarAndMenu = ({
                 finished={menuProps.finished}
                 onClose={onMenuClose}
                 onCloseRidePage={onCloseRidePage}
+                topInset={menuTopInset}
             />
         )}
     </>
 );
+
+const styles = StyleSheet.create({
+    menuButtonRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+});

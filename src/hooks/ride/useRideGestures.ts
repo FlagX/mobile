@@ -1,9 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Platform, Vibration } from 'react-native';
-import DeviceInfo from 'react-native-device-info';
+import { Platform, useWindowDimensions } from 'react-native';
 import { getRidePageService, useUserSettings, type PowerAdjustmentResult } from 'incyclist-services';
 import { useLogging } from '../logging';
-import { isVersionAtLeast } from '../../utils/version';
+import { vibrateSafely } from './haptics';
 
 // Conditional import to prevent Storybook/web from crashing (same pattern as RouteItemView/WorkoutItemView)
 let Gesture: any;
@@ -26,52 +25,77 @@ export const DEFAULT_WORKOUT_LOAD_INCREMENT = 1;
 // (gear: the raw magnitude itself, so 5 -> +-5 gears) - no services-layer change needed for this.
 export const LARGE_LOAD_INCREMENT = 5;
 
-// A swipe must clear a minimum distance OR speed to count - either is enough, so a slow-but-long
-// drag and a fast-but-short flick both register (full-screen target, sweaty/shaky hands under load).
-const SWIPE_DISTANCE_THRESHOLD = 60;
-const SWIPE_VELOCITY_THRESHOLD = 300;
+// Tunable starting values (INC-134) - adjust from the `gesture ignored` logs, which carry the
+// measured distance/velocity of every rejected gesture.
+//
+// A swipe is deliberate when it is long enough on its own, or long enough and fast. A short fast
+// flick (a towel wipe) no longer counts.
+export const SWIPE_MIN_DISTANCE_DP = 100;
+export const SWIPE_VELOCITY_THRESHOLD = 300;
+export const SWIPE_LONG_DISTANCE_DP = 160;
+// the dominant axis must be at least this many times the other one, diagonal smears are ignored
+export const SWIPE_AXIS_RATIO = 2;
+// pans that start this close to a screen edge belong to the system (bar reveal, back gesture)
+export const EDGE_DEAD_ZONE_DP = 32;
 
 const FEEDBACK_DURATION_MS = 1200;
-const VIBRATION_DURATION_MS = 40;
-
-// The VIBRATE permission was only added to AndroidManifest.xml starting with app version 1.0.19.
-// This bundle is a hot update served to every installed app regardless of native version, so an
-// older Android install can still load it and crash calling Vibration.vibrate() without the
-// permission. Gate on the actual installed native version (DeviceInfo.getVersion()), not
-// getAppInfo()/app.json - that value is baked into this JS bundle and is identical for every
-// device that loads it, so it can't tell old installs apart from new ones.
-const MIN_ANDROID_VIBRATION_VERSION = '1.0.19';
-
-const canVibrate = (): boolean => {
-    if (Platform.OS !== 'android') {
-        return true;
-    }
-    return isVersionAtLeast(DeviceInfo.getVersion(), MIN_ANDROID_VIBRATION_VERSION);
-};
+const LOCKED_FEEDBACK_DURATION_MS = 1500;
+const LOCKED_FEEDBACK_MESSAGE = 'Swipes locked - hold two fingers to unlock';
 
 export type SwipeDirection = 'left' | 'right' | 'up' | 'down';
+export type SwipeRejectReason = 'too-short' | 'diagonal';
+
+export interface SwipeClassification {
+    direction: SwipeDirection | null;
+    /** set when direction is null */
+    reason?: SwipeRejectReason;
+    /** distance (dp) along the dominant axis */
+    distance: number;
+    /** velocity (px/s) along the dominant axis */
+    velocity: number;
+}
+
+const isDeliberate = (distance: number, velocity: number): boolean =>
+    distance >= SWIPE_LONG_DISTANCE_DP || (distance >= SWIPE_MIN_DISTANCE_DP && velocity >= SWIPE_VELOCITY_THRESHOLD);
 
 export const classifySwipe = (
     translationX: number,
     translationY: number,
     velocityX: number,
     velocityY: number
-): SwipeDirection | null => {
+): SwipeClassification => {
     const absX = Math.abs(translationX);
     const absY = Math.abs(translationY);
     const isHorizontal = absX > absY;
 
     const distance = isHorizontal ? absX : absY;
     const velocity = isHorizontal ? Math.abs(velocityX) : Math.abs(velocityY);
+    const other = isHorizontal ? absY : absX;
 
-    if (distance < SWIPE_DISTANCE_THRESHOLD && velocity < SWIPE_VELOCITY_THRESHOLD) {
-        return null;
+    if (!isDeliberate(distance, velocity)) {
+        return { direction: null, reason: 'too-short', distance, velocity };
+    }
+    if (distance < other * SWIPE_AXIS_RATIO) {
+        return { direction: null, reason: 'diagonal', distance, velocity };
     }
 
     if (isHorizontal) {
-        return translationX > 0 ? 'right' : 'left';
+        return { direction: translationX > 0 ? 'right' : 'left', distance, velocity };
     }
-    return translationY > 0 ? 'down' : 'up';
+    return { direction: translationY > 0 ? 'down' : 'up', distance, velocity };
+};
+
+export interface PanStart { x: number; y: number }
+export interface WindowSize { width: number; height: number }
+
+export const isInEdgeZone = (start: PanStart | null | undefined, size: WindowSize): boolean => {
+    if (!start) {
+        return false;
+    }
+    return start.x < EDGE_DEAD_ZONE_DP
+        || start.y < EDGE_DEAD_ZONE_DP
+        || start.x > size.width - EDGE_DEAD_ZONE_DP
+        || start.y > size.height - EDGE_DEAD_ZONE_DP;
 };
 
 // Appends the adjusted quantity to the swipe feedback. adjustLoad() reports two distinct cases
@@ -119,30 +143,46 @@ export interface RideGestureFeedback {
     message: string;
 }
 
+export interface UseRideGesturesOptions {
+    /** Swipe lock state, owned by the page service (display prop `swipeLock.locked`). While true,
+     * one-finger swipes only show a hint. Read live on every swipe. */
+    swipesLocked?: boolean;
+}
+
 export interface UseRideGesturesResult {
     /** Pass to <GestureDetector gesture={gesture}>; undefined on web/Storybook, where GestureDetector must not be rendered. */
     gesture: any;
     feedback: RideGestureFeedback;
+    /** Shows a toast on the same feedback surface (e.g. for the lock gesture). */
+    showFeedback: (message: string, durationMs?: number) => void;
     /** Current `preferences.workouts.loadIncrement` setting (%) — read live, never hardcoded.
      * Exposed so callers (e.g. the StartRideDisplay gesture legend) can show the real value
      * without duplicating the useUserSettings() lookup this hook already does for swipe-up/down. */
     loadIncrement: number;
 }
 
+interface SwipeMetrics { distance: number; velocity: number }
+
+interface PanEndEvent { translationX: number; translationY: number; velocityX: number; velocityY: number }
+interface PanBeginEvent { absoluteX: number; absoluteY: number }
+
 // Single factory (FIXES_BACKLOG #24) - getRidePageService() is a single ride-type-agnostic
 // RidePageService for Workout/GPX/Video rides alike (no per-ride-type subclass), so this hook
 // works unchanged wherever it's wired: the dedicated Workout ride, or a plain/combo GPX or Video
 // ride - adjustLoad()/onStepBack()/onStepForward() already branch internally on workout/cycling-mode
 // state (see RidePageService.adjustLoad(), §4.4.5) rather than relying on which screen called them.
-export const useRideGestures = (): UseRideGesturesResult => {
+export const useRideGestures = (options: UseRideGesturesOptions = {}): UseRideGesturesResult => {
+    const { swipesLocked = false } = options;
     const { logEvent, logError } = useLogging('RideGestures');
     const userSettings = useUserSettings();
     const service = getRidePageService();
+    const windowSize = useWindowDimensions();
 
     const [feedback, setFeedback] = useState<RideGestureFeedback>({ visible: false, message: '' });
     const feedbackTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const refPanStart = useRef<PanStart | null>(null);
 
-    const showFeedback = useCallback((message: string) => {
+    const showFeedback = useCallback((message: string, durationMs: number = FEEDBACK_DURATION_MS) => {
         if (feedbackTimeoutRef.current) {
             clearTimeout(feedbackTimeoutRef.current);
         }
@@ -150,26 +190,25 @@ export const useRideGestures = (): UseRideGesturesResult => {
         feedbackTimeoutRef.current = setTimeout(() => {
             setFeedback({ visible: false, message: '' });
             feedbackTimeoutRef.current = null;
-        }, FEEDBACK_DURATION_MS);
+        }, durationMs);
     }, []);
 
     const getLoadIncrement = useCallback((): number => {
         return Number(userSettings.getValue(WORKOUT_LOAD_INCREMENT_SETTING_KEY, DEFAULT_WORKOUT_LOAD_INCREMENT));
     }, [userSettings]);
 
-    // Vibration.vibrate() can throw natively (missing permission, no vibrator motor on this
-    // device) - that must never take down an in-progress ride over haptic feedback.
     const vibrateIfPossible = useCallback(() => {
-        if (!canVibrate()) {
-            return;
-        }
-        try {
-            Vibration.vibrate(VIBRATION_DURATION_MS);
-        }
-        catch (err) {
-            logError(err as Error, 'handleSwipe - vibrate');
-        }
+        vibrateSafely(err => logError(err, 'handleSwipe - vibrate'));
     }, [logError]);
+
+    // Every ignored gesture is logged with what was measured, so the thresholds can be tuned
+    // from the logs. `reason` is always a string.
+    const logIgnored = useCallback((gesture: string, reason: string, metrics: SwipeMetrics) => {
+        logEvent({
+            message: 'gesture ignored', gesture, reason,
+            distance: Math.round(metrics.distance), velocity: Math.round(metrics.velocity), eventSource: 'user'
+        });
+    }, [logEvent]);
 
     // Workout attached: left/right steps back/forward through it, unchanged since this hook was
     // Workout-only.
@@ -211,7 +250,8 @@ export const useRideGestures = (): UseRideGesturesResult => {
         showFeedback(formatSwipeFeedback(sign, increment, result));
     }, [logEvent, service, getLoadIncrement, showFeedback]);
 
-    const handleSwipe = useCallback((direction: SwipeDirection) => {
+    // Returns the reason the swipe has no effect in the current ride state, undefined if it has one.
+    const getBlockReason = useCallback((direction: SwipeDirection): string | undefined => {
         // The Ride Menu overlay sits on top of this gesture surface but doesn't block it -
         // scrolling the menu's own ScrollView can still register as a swipe underneath,
         // unintentionally shifting gear/load while the rider is just trying to scroll the menu.
@@ -219,26 +259,31 @@ export const useRideGestures = (): UseRideGesturesResult => {
         // onMenuClose()), read directly off the service rather than threaded in as a prop so this
         // stays self-contained and always current.
         if (service.getPageDisplayProps()?.menuProps) {
-            logEvent({ message: 'gesture ignored', gesture: `swipe-${direction}`, reason: 'menu open', eventSource: 'user' });
-            return;
+            return 'menu open';
         }
 
         // FIXES_BACKLOG #37: in SIM/Resistance mode with virtual shifting disabled there is no
         // gear concept and no power target to nudge, so a load-adjust swipe would be a silent
         // no-op. Disable the gesture outright in that case (rather than a "no effect" toast, which
-        // has no existing precedent here) - avoids training the rider that swiping up/down does
-        // something in this mode. Step back/forward (left/right) are unaffected - re-check fresh on
-        // every swipe, since the rider can toggle ERG/SIM mid-ride.
-        if ((direction === 'up' || direction === 'down') && service.getLoadButtonMode() === 'hidden') {
-            logEvent({ message: 'gesture ignored', gesture: `swipe-${direction}`, reason: 'loadButtonMode=hidden', eventSource: 'user' });
-            return;
+        // has no existing precedent here). Re-check fresh on every swipe, since the rider can
+        // toggle ERG/SIM mid-ride.
+        const isVertical = direction === 'up' || direction === 'down';
+        if (isVertical && service.getLoadButtonMode() === 'hidden') {
+            return 'loadButtonMode=hidden';
         }
 
         // Without a workout attached, left/right instead performs a "big" load adjustment - same as
-        // up/down, that has nothing to do in loadButtonMode==='hidden' (no gear concept, no power
-        // target), so it's disabled outright rather than showing a misleading toast.
-        if ((direction === 'left' || direction === 'right') && !service.isWorkoutAttached() && service.getLoadButtonMode() === 'hidden') {
-            logEvent({ message: 'gesture ignored', gesture: `swipe-${direction}`, reason: 'no workout attached, loadButtonMode=hidden', eventSource: 'user' });
+        // up/down, that has nothing to do in loadButtonMode==='hidden'.
+        if (!isVertical && !service.isWorkoutAttached() && service.getLoadButtonMode() === 'hidden') {
+            return 'no workout attached, loadButtonMode=hidden';
+        }
+        return undefined;
+    }, [service]);
+
+    const handleSwipe = useCallback((direction: SwipeDirection, metrics: SwipeMetrics) => {
+        const blockReason = getBlockReason(direction);
+        if (blockReason) {
+            logIgnored(`swipe-${direction}`, blockReason, metrics);
             return;
         }
 
@@ -259,22 +304,44 @@ export const useRideGestures = (): UseRideGesturesResult => {
                 performLoadSwipe(direction);
                 break;
         }
-    }, [logEvent, service, vibrateIfPossible, performStepSwipe, performBigLoadSwipe, performLoadSwipe]);
+    }, [service, getBlockReason, logIgnored, vibrateIfPossible, performStepSwipe, performBigLoadSwipe, performLoadSwipe]);
+
+    const handlePanBegin = useCallback((e: PanBeginEvent) => {
+        refPanStart.current = { x: e.absoluteX, y: e.absoluteY };
+    }, []);
+
+    const handlePanEnd = useCallback((e: PanEndEvent) => {
+        const result = classifySwipe(e.translationX, e.translationY, e.velocityX, e.velocityY);
+        const metrics = { distance: result.distance, velocity: result.velocity };
+
+        if (isInEdgeZone(refPanStart.current, windowSize)) {
+            logIgnored('swipe', 'edge', metrics);
+            return;
+        }
+        if (!result.direction) {
+            logIgnored('swipe', result.reason ?? 'too-short', metrics);
+            return;
+        }
+        if (swipesLocked) {
+            logIgnored(`swipe-${result.direction}`, 'locked', metrics);
+            showFeedback(LOCKED_FEEDBACK_MESSAGE, LOCKED_FEEDBACK_DURATION_MS);
+            return;
+        }
+        handleSwipe(result.direction, metrics);
+    }, [windowSize, swipesLocked, logIgnored, showFeedback, handleSwipe]);
 
     const gesture = useMemo(() => {
         if (!Gesture) {
             return undefined;
         }
 
+        // single pointer only: a second finger fails the pan (two fingers are reserved for the lock gesture)
         return Gesture.Pan()
             .minDistance(10)
-            .onEnd((e: { translationX: number; translationY: number; velocityX: number; velocityY: number }) => {
-                const direction = classifySwipe(e.translationX, e.translationY, e.velocityX, e.velocityY);
-                if (direction) {
-                    handleSwipe(direction);
-                }
-            });
-    }, [handleSwipe]);
+            .maxPointers(1)
+            .onBegin(handlePanBegin)
+            .onEnd(handlePanEnd);
+    }, [handlePanBegin, handlePanEnd]);
 
-    return { gesture, feedback, loadIncrement: getLoadIncrement() };
+    return { gesture, feedback, showFeedback, loadIncrement: getLoadIncrement() };
 };

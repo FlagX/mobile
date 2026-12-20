@@ -6,7 +6,7 @@ import { VideoRidePageView } from './View';
 import { MainBackground, ErrorBoundary } from '../../../components';
 import { useRidePageLifecycle } from '../hooks/useRidePageLifecycle';
 import { useRidePageBackgroundPause } from '../hooks/useRidePageBackgroundPause';
-import { useRideGestures } from '../../../hooks';
+import { useRideSwipeProtection } from '../hooks/useRideSwipeProtection';
 
 interface VideoRidePageProps {
     simulate?: boolean;
@@ -16,8 +16,6 @@ interface VideoRidePageProps {
 }
 
 export const VideoRidePage = ({ simulate = false, onRideTypeChange, onCancelStart, onClose }: VideoRidePageProps) => {
-    const { gesture, feedback, loadIncrement } = useRideGestures();
-
     const {
         displayProps,
         refService,
@@ -30,6 +28,8 @@ export const VideoRidePage = ({ simulate = false, onRideTypeChange, onCancelStar
         onIgnoreStartDevice,
         getGraphActuals,
     } = useRidePageLifecycle<VideoRidePageDisplayProps>({ simulate, onRideTypeChange });
+
+    const { gesture, feedback, loadIncrement, onUndoStepBurst, onUndoLoadBurst } = useRideSwipeProtection(displayProps, refService);
 
     useRidePageBackgroundPause(refService);
 
@@ -70,6 +70,8 @@ export const VideoRidePage = ({ simulate = false, onRideTypeChange, onCancelStar
                 rideObserver={refRideObserver.current}
                 gesture={gesture}
                 feedback={feedback}
+                onUndoStepBurst={onUndoStepBurst}
+                onUndoLoadBurst={onUndoLoadBurst}
                 loadIncrementPct={loadIncrement}
                 onMenuOpen={onMenuOpen}
                 onMenuClose={onMenuClose}

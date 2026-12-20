@@ -6,6 +6,7 @@ import { useScreenLayout, useWhyDidYouRender } from '../../hooks';
 import { PhasedStartContent, ContentRowInfo } from './PhasedStartContent';
 import { contentRowStatus, deviceRowStatus, lineSlot, phaseHeading } from './phasedStart';
 import { usePhasedStartModel } from './usePhasedStartModel';
+import { SWIPES_LOCKED_REMINDER } from '../SwipeLockChip/utils';
 import {
     StartDeviceInfo,
     GPXStartOverlayProps,
@@ -210,6 +211,10 @@ export const StartRideDisplay = (props: StartRideDisplayProps) => {
                 onRetryDevice={onRetryDevice}
                 onIgnoreDevice={onIgnoreDevice}
             />
+            {/* provided by the ride page instead of the swipe legend, while the swipes are locked */}
+            {props.gestureLegend === 'locked' && (
+                <Text style={styles.lockedReminder} testID="swipes-locked-reminder">{SWIPES_LOCKED_REMINDER}</Text>
+            )}
         </Dialog>
     );
 };
@@ -235,5 +240,10 @@ const styles = StyleSheet.create({
     },
     spacer: {
         height: 8,
+    },
+    lockedReminder: {
+        marginTop: 8,
+        color: colors.text,
+        fontSize: textSizes.subtitle,
     },
 });

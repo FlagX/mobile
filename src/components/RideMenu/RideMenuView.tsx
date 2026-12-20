@@ -17,6 +17,7 @@ import { colors, textSizes } from '../../theme';
 import { useScreenLayout, useIsTablet, useLogging } from '../../hooks';
 import { Icon } from '../Icon';
 import { Button } from '../ButtonBar';
+import { BinarySelect } from '../BinarySelect';
 import { GearSettings } from '../GearSettings';
 import { RideSettings } from '../RideSettings';
 import { ActivitySummaryDialog } from '../ActivitySummaryDialog';
@@ -52,8 +53,13 @@ interface MagnitudeRowSpec {
 const PHONE_MAX_PANEL_WIDTH = 300;
 const TABLET_MAX_PANEL_WIDTH = 420;
 
+// Phone layout: the panel starts below the dashboard bar that is drawn over the top of the screen
+const getPanelTopStyle = (isCompact: boolean, topInset?: number) =>
+    isCompact && topInset ? { top: topInset } : undefined;
+
 export const RideMenuView = ({
     visible,
+    topInset,
     showResume,
     activeDialog,
     onClose,
@@ -80,6 +86,8 @@ export const RideMenuView = ({
     showRideSettings = true,
     videoRemoval,
     onVideoKeepInstead = () => {},
+    swipeLock,
+    onToggleSwipeLock = () => {},
 
     renderGearSettings = () => <GearSettings onClose={onDialogClose} />,
     renderRideSettings = () => <RideSettings isRide={true} onClose={onDialogClose} onShowRideViewHelp={onRideViewHelp} />,
@@ -296,6 +304,27 @@ export const RideMenuView = ({
         );
     };
 
+    // On/Off chips: re-selecting the active one must not flip the lock (the service only toggles)
+    const swipesLocked = swipeLock?.locked ?? false;
+    const handleSwipeLockChange = useCallback((value: boolean) => {
+        if (value !== swipesLocked) {
+            onToggleSwipeLock();
+        }
+    }, [swipesLocked, onToggleSwipeLock]);
+
+    // The toggle itself logs (ChipSelect)
+    const renderSwipeLockRow = (locked: boolean) => (
+        <View style={styles.menuRow} key="swipeLock">
+            <BinarySelect
+                label="🔒 Lock swipes"
+                value={locked}
+                trueLabel="On"
+                falseLabel="Off"
+                onValueChange={handleSwipeLockChange}
+            />
+        </View>
+    );
+
     const panelIsVisuallyActive = visible && !panelHiddenByDialog;
 
     const rootContainerPointerEvents = (visible || activeDialog !== null) ? 'box-none' : 'none';
@@ -347,6 +376,7 @@ export const RideMenuView = ({
                     styles.panel,
                     panelDynamicLayout,
                     isCompact ? styles.panelCompact : styles.panelTablet,
+                    getPanelTopStyle(isCompact, topInset),
                     panelAnimatedOpacityAndPointerEvents
                 ]}
             >
@@ -411,6 +441,7 @@ export const RideMenuView = ({
                         {workout && renderTileRow('SettingsRow2',
                             { label: 'Workout Settings', onPress: onWorkoutSettings }
                         )}
+                        {swipeLock && renderSwipeLockRow(swipeLock.locked)}
                     </ScrollView>
                 </View>
 

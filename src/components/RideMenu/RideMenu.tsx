@@ -4,7 +4,7 @@ import { getRidePageService } from 'incyclist-services';
 import { RideMenuView } from './RideMenuView';
 import { LARGE_LOAD_INCREMENT } from '../../hooks/ride/useRideGestures';
 
-export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{} }: RideMenuProps) => {
+export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{}, topInset }: RideMenuProps) => {
     const service = getRidePageService();
     const refInitialized = useRef(false)
 
@@ -42,6 +42,8 @@ export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{} }:
     // Pass-through only, per menuProps.videoRemoval - the ride summary decides what to render
     // with these, this component just forwards them (and the action) to it.
     const videoRemoval = menuProps?.videoRemoval;
+    // Persisted lock for the ride swipes, always populated whenever menuProps is
+    const swipeLock = menuProps?.swipeLock;
 
     // Handles closing the menu, considering if a dialog is active
     const handleCloseMenu = useCallback(() => {
@@ -93,6 +95,10 @@ export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{} }:
         onClose(); // Close menu after action
     }, [showResume, service, onClose]);
 
+    const handleToggleSwipeLock = useCallback(() => {
+        service.onToggleSwipeLock('menu');
+    }, [service]);
+
     const handleStepBack = useCallback(() => {
         service.onStepBack();
     }, [service]);
@@ -143,6 +149,7 @@ export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{} }:
     return (
         <RideMenuView
             visible={visible}
+            topInset={topInset}
             showResume={showResume}
             activeDialog={activeDialog}
             workout={workout}
@@ -151,6 +158,8 @@ export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{} }:
             loadControl={loadControl}
             showRideSettings={showRideSettings}
             videoRemoval={videoRemoval}
+            swipeLock={swipeLock}
+            onToggleSwipeLock={handleToggleSwipeLock}
             onVideoKeepInstead={handleVideoKeepInstead}
             onClose={handleCloseMenu} // Pass the smart component's close handler
             onPause={handlePauseResume}

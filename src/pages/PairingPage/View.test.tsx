@@ -1,5 +1,6 @@
 import React from 'react'
-import { Modal } from 'react-native'
+import { Modal, StyleSheet } from 'react-native'
+import * as SafeAreaContext from 'react-native-safe-area-context'
 import { act, render, fireEvent, within } from '@testing-library/react-native'
 import type { DeviceSelectionProps, PairingDisplayProps } from 'incyclist-services'
 import { PairingPageView } from './View'
@@ -102,6 +103,33 @@ describe('PairingPageView', () => {
         const { getByText, queryByText } = render(<PairingPageView {...props({ helper: buildAsleepHelper() })} />)
         expect(getByText('Still searching. Your tiles light up as soon as something is found.')).toBeTruthy()
         expect(queryByText('Smart trainer · Searching…')).toBeNull()
+    })
+})
+
+describe('PairingPageView beside a notch', () => {
+    const helperHidden = { ...buildNoTrainerHelper(), phase: 'hidden' as const }
+    const bodyPadding = (extra: Partial<PairingDisplayProps>) => {
+        const { getByTestId } = render(<PairingPageView {...props(extra)} />)
+        const { paddingLeft, paddingRight } = StyleSheet.flatten(getByTestId('pairing-page-body').props.style)
+        return { paddingLeft, paddingRight }
+    }
+
+    beforeEach(() => {
+        jest.spyOn(SafeAreaContext, 'useSafeAreaInsets').mockReturnValue({ top: 0, left: 62, right: 40, bottom: 20 })
+    })
+
+    afterEach(() => {
+        jest.restoreAllMocks()
+    })
+
+    it('on a phone with the helper open: the status bars and the panel stay clear of it', () => {
+        setDimensions(...PHONE)
+        expect(bodyPadding({ helper: buildAsleepHelper() })).toEqual({ paddingLeft: 62, paddingRight: 40 })
+    })
+
+    it('on a phone without the helper: the tiles keep the full width', () => {
+        setDimensions(...PHONE)
+        expect(bodyPadding({ helper: helperHidden })).toEqual({ paddingLeft: undefined, paddingRight: undefined })
     })
 })
 

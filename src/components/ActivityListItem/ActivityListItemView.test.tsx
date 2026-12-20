@@ -36,10 +36,16 @@ describe('ActivityListItemView', () => {
         render(<ActivityListItemView {...MOCK_PROPS} outsideFold={true} />);
     });
 
-    it('calls onDelete when the swipe delete action is pressed', () => {
+    it('does not offer Delete before a long press', () => {
+        const { queryByText } = render(<ActivityListItemView {...MOCK_PROPS} />);
+        expect(queryByText('Delete')).toBeNull();
+    });
+
+    it('calls onDelete when Delete is pressed after a long press', () => {
         const onDelete = jest.fn();
         const { getByText } = render(<ActivityListItemView {...MOCK_PROPS} onDelete={onDelete} />);
 
+        fireEvent(getByText('LaonParis'), 'longPress');
         fireEvent.press(getByText('Delete'));
 
         expect(onDelete).toHaveBeenCalledTimes(1);

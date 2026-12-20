@@ -5,7 +5,7 @@ import { colors } from '../../../theme';
 import { GPXTourPageView } from './View';
 import { MainBackground, ErrorBoundary } from '../../../components';
 import { useRidePageLifecycle } from '../hooks/useRidePageLifecycle';
-import { useRideGestures } from '../../../hooks';
+import { useRideSwipeProtection } from '../hooks/useRideSwipeProtection';
 
 interface GPXTourPageProps {
     simulate?: boolean;
@@ -15,8 +15,6 @@ interface GPXTourPageProps {
 }
 
 export const GPXTourPage = ({ simulate = false, onRideTypeChange, onCancelStart, onClose }: GPXTourPageProps) => {
-    const { gesture, feedback, loadIncrement } = useRideGestures();
-
     const {
         displayProps,
         refService,
@@ -30,6 +28,8 @@ export const GPXTourPage = ({ simulate = false, onRideTypeChange, onCancelStart,
         onStartWithMap,
         getGraphActuals,
     } = useRidePageLifecycle<GPXRidePageDisplayProps>({ simulate, onRideTypeChange });
+
+    const { gesture, feedback, loadIncrement, onUndoStepBurst, onUndoLoadBurst } = useRideSwipeProtection(displayProps, refService);
 
     const onToggleCornerWidget = useCallback(() => refService.current?.onToggleCornerWidget(), [refService]);
     // "Stop Workout, keep riding" — see VideoRidePage.tsx's identical comment for the full rationale.
@@ -82,6 +82,8 @@ export const GPXTourPage = ({ simulate = false, onRideTypeChange, onCancelStart,
                 rideObserver={refRideObserver.current}
                 gesture={gesture}
                 feedback={feedback}
+                onUndoStepBurst={onUndoStepBurst}
+                onUndoLoadBurst={onUndoLoadBurst}
                 loadIncrementPct={loadIncrement}
                 onMenuOpen={onMenuOpen}
                 onMenuClose={onMenuClose}

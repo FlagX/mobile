@@ -73,6 +73,19 @@ export const PhasedDevices: Story = {
     } as any,
 };
 
+/** Swipes are locked: the ride page asks for the reminder instead of the swipe legend */
+export const PhasedDevicesSwipesLocked: Story = {
+    args: {
+        mode: 'GPX',
+        rideState: 'Starting',
+        readyToStart: false,
+        startPhase: 'devices',
+        devices: [kickr({ status: 'Starting', startState: 'starting' }), hrmPro()],
+        startContent: { kind: 'map', label: 'Map', state: 'loading' },
+        gestureLegend: 'locked',
+    } as any,
+};
+
 export const PhasedDevicesSlowTrainer: Story = {
     args: {
         mode: 'GPX',

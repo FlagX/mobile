@@ -24,6 +24,7 @@ const mockService = {
     onDecreaseLoad: jest.fn(),
     adjustLoad: jest.fn(),
     onVideoKeepInstead: jest.fn(),
+    onToggleSwipeLock: jest.fn(),
 };
 
 jest.mock('incyclist-services', () => ({
@@ -101,6 +102,15 @@ describe('RideMenu (smart component)', () => {
 
         expect(queryByText('Load')).toBeNull();
         expect(queryByText('Gear')).toBeNull();
+    });
+
+    it('toggles the swipe lock through the page service with source "menu"', () => {
+        mockMenuProps = { ...mockMenuProps, swipeLock: { locked: false } };
+        const { getByText } = render(<RideMenu visible={true} onClose={jest.fn()} />);
+
+        fireEvent.press(getByText('On'));
+
+        expect(mockService.onToggleSwipeLock).toHaveBeenCalledWith('menu');
     });
 
     // menuProps.videoRemoval reaches the ride summary through this component - it does no

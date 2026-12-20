@@ -13,10 +13,12 @@ import {
     WorkoutGraph,
     WorkoutStepsList,
     RideSwipeFeedback,
+    SwipeLockChip,
 } from '../../../components';
 import { colors } from '../../../theme';
 import { useScreenLayout, RideGestureFeedback } from '../../../hooks';
 import { getGestureHintContent } from '../gestureHintContent';
+import { getSwipeToast } from '../swipeToast';
 import { AutosaveNotice } from '../components/AutosaveNotice';
 
 // WorkoutGraphView's default axisFontSize (10, phone-tuned) reads as illegibly small on a
@@ -60,6 +62,9 @@ export interface WorkoutRidePageViewProps {
     onIgnoreStartDevice?: (udid: string) => void;
     onCancelStart: () => void;
     onGestureHintDismissed: (props: { dontShowAgain: boolean }) => void;
+    /** UNDO of the open burst of workout step / load swipes (swipe toast) */
+    onUndoStepBurst?: () => void;
+    onUndoLoadBurst?: () => void;
 }
 
 const MenuButton = React.memo(({ onPress }: { onPress: () => void }) => (
@@ -95,9 +100,13 @@ export const WorkoutRidePageView = (props: WorkoutRidePageViewProps) => {
         onIgnoreStartDevice,
         onCancelStart,
         onGestureHintDismissed,
+        onUndoStepBurst,
+        onUndoLoadBurst,
     } = props;
 
-    const { startOverlayProps, menuProps, graph, steps, dashboard, gestureHint } = displayProps;
+    const { startOverlayProps, menuProps, graph, steps, dashboard, gestureHint, stepBurst, loadBurst, swipeLock } = displayProps;
+
+    const swipeToast = getSwipeToast({ feedback, stepBurst, loadBurst, menuOpen: !!menuProps, onUndoStepBurst, onUndoLoadBurst });
 
     const layout = useScreenLayout();
     const isCompact = layout === 'compact';
@@ -110,8 +119,8 @@ export const WorkoutRidePageView = (props: WorkoutRidePageViewProps) => {
     // copy can't drift apart for what is, per mode, the exact same swipe behaviour. A Workout ride
     // always has a workout attached, so this always resolves to the "workoutAttached" content.
     const gestureHintContent = useMemo(
-        () => getGestureHintContent({ workoutAttached: true, loadIncrementPct }),
-        [loadIncrementPct]
+        () => getGestureHintContent({ workoutAttached: true, loadIncrementPct, swipesLocked: swipeLock?.locked }),
+        [loadIncrementPct, swipeLock?.locked]
     );
 
     // Measured, not analytically budgeted — unlike the 4.2 Storybook prototype (whose fixed-dp
@@ -141,7 +150,12 @@ export const WorkoutRidePageView = (props: WorkoutRidePageViewProps) => {
                 on top of the graph rather than stealing a fixed share of it. */}
             <View style={[styles.middleBand, midBandTopStyle]} onLayout={onMidBandLayout}>
                 <View style={isCompact ? styles.menuButtonCompact : styles.menuButtonTablet}>
-                    <MenuButton onPress={onMenuOpen} />
+                    <View style={styles.menuButtonRow}>
+                        <MenuButton onPress={onMenuOpen} />
+                        {swipeLock?.locked && (
+                            <SwipeLockChip compact={isCompact} detail={swipeLock.chipDetail} onPress={onMenuOpen} />
+                        )}
+                    </View>
                 </View>
                 <View style={styles.middleSpacer} />
                 <WorkoutStepsList
@@ -169,8 +183,6 @@ export const WorkoutRidePageView = (props: WorkoutRidePageViewProps) => {
                 </Dynamic>
             </View>
 
-            <RideSwipeFeedback visible={feedback.visible} message={feedback.message} />
-
             <AutosaveNotice displayProps={displayProps} />
 
             {menuProps && (
@@ -179,6 +191,7 @@ export const WorkoutRidePageView = (props: WorkoutRidePageViewProps) => {
                     finished={menuProps.finished}
                     onClose={onMenuClose}
                     onCloseRidePage={onCloseRidePage}
+                    topInset={dashboardHeight}
                 />
             )}
         </View>
@@ -193,6 +206,9 @@ export const WorkoutRidePageView = (props: WorkoutRidePageViewProps) => {
                     </GestureDetector>
                 ) : content
             )}
+
+            {/* Outside the GestureDetector: the UNDO button must not compete with the swipe recognizers */}
+            {!startOverlayProps && <RideSwipeFeedback visible={swipeToast.visible} message={swipeToast.message} onUndo={swipeToast.onUndo} />}
 
             {/* Sequenced strictly after StartRideDisplay clears, never alongside it (session 5.9
                 — replaces 5.6's StartRideDisplay-embedded legend). Visibility is entirely owned
@@ -247,6 +263,10 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'flex-start',
         zIndex: 10,
+    },
+    menuButtonRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
     },
     middleSpacer: {
         flex: 1,

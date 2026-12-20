@@ -25,6 +25,7 @@ import { RideBottomBarAndMenu } from '../components/RideBottomBarAndMenu';
 import { AutosaveNotice } from '../components/AutosaveNotice';
 import { createSharedRideViewStyles } from './sharedRideViewStyles';
 import { getGestureHintContent } from '../gestureHintContent';
+import { getSwipeToast } from '../swipeToast';
 import { buildPrevRiderMarkers, buildNearbyRiderMarkers } from '../prevRiderMarkers';
 import { avatarToConfig } from '../../../components/PrevRides';
 
@@ -69,9 +70,13 @@ export const VideoRidePageView = (props: VideoRidePageViewProps) => {
         onSetPrevRidesVisibleRows,
         onSetPrevRidesMode,
         getPrevRidesRows,
+        onUndoStepBurst,
+        onUndoLoadBurst,
     } = props;
 
-    const { video, videos, route, startOverlayProps, menuProps, workoutAttached, graph, steps, dashboard, cornerWidget, loadButtonMode, gestureHint, prevRides, nearbyRiders } = displayProps;
+    const { video, videos, route, startOverlayProps, menuProps, workoutAttached, graph, steps, dashboard, cornerWidget, loadButtonMode, gestureHint, prevRides, nearbyRiders, stepBurst, loadBurst, swipeLock } = displayProps;
+
+    const swipeToast = getSwipeToast({ feedback, stepBurst, loadBurst, menuOpen: !!menuProps, onUndoStepBurst, onUndoLoadBurst });
 
     // Derived properties
     const routeData = route?.details;
@@ -133,8 +138,8 @@ export const VideoRidePageView = (props: VideoRidePageViewProps) => {
     // Shared with Workout/View.tsx (getGestureHintContent()) - null when there's nothing useful
     // to teach (loadButtonMode==='hidden' with no workout attached, up/down has no effect at all).
     const gestureHintContent = useMemo(
-        () => getGestureHintContent({ workoutAttached, loadButtonMode, loadIncrementPct }),
-        [workoutAttached, loadButtonMode, loadIncrementPct]
+        () => getGestureHintContent({ workoutAttached, loadButtonMode, loadIncrementPct, swipesLocked: swipeLock?.locked }),
+        [workoutAttached, loadButtonMode, loadIncrementPct, swipeLock?.locked]
     );
 
     // Same visibility condition the existing Map Overlay below already uses (unchanged) — reused
@@ -286,6 +291,9 @@ export const VideoRidePageView = (props: VideoRidePageViewProps) => {
                     onMenuClose={onMenuClose}
                     onCloseRidePage={onCloseRidePage}
                     currentAvatar={currentAvatar}
+                    swipeLock={swipeLock}
+                    compact={isCompact}
+                    menuTopInset={dashboardHeight}
                 />
             </View>
     );
@@ -309,14 +317,15 @@ export const VideoRidePageView = (props: VideoRidePageViewProps) => {
 
             {/* The tree shape must not change when the start overlay closes, otherwise the Video
                 inside mainContent is unmounted and reloaded. The gesture is therefore always
-                wrapped and merely disabled while the start overlay is shown. */}
+                wrapped and merely disabled while the start overlay is shown (useRideSwipeProtection applies
+                that to the composed gesture). */}
             {gesture ? (
-                <GestureDetector gesture={gesture.enabled(!startOverlayProps)}>
+                <GestureDetector gesture={gesture}>
                     {mainContent}
                 </GestureDetector>
             ) : mainContent}
 
-            {!startOverlayProps && <RideSwipeFeedback visible={feedback.visible} message={feedback.message} />}
+            {!startOverlayProps && <RideSwipeFeedback visible={swipeToast.visible} message={swipeToast.message} onUndo={swipeToast.onUndo} />}
 
             {!startOverlayProps && <AutosaveNotice displayProps={displayProps} />}
 
