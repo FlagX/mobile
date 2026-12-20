@@ -17,7 +17,6 @@
 		C77663009711C6FF7AC08B15 /* AudioCueModule.m in Sources */ = {isa = PBXBuildFile; fileRef = B5293BF9E5AA85750B7B7B26 /* AudioCueModule.m */; };
 		DF1E4355305B3A6800590588 /* ExternalFileAccessModule.m in Sources */ = {isa = PBXBuildFile; fileRef = DF1E4352305B3A6800590588 /* ExternalFileAccessModule.m */; };
 		DF1E4356305B3A6800590588 /* ExternalFileAccessModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF1E4353305B3A6800590588 /* ExternalFileAccessModule.swift */; };
-		DF295F9C2FB26ABD008468D0 /* FullScreenViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF295F9B2FB26ABD008468D0 /* FullScreenViewController.swift */; };
 		DF2F0E642FA9F4D700340FFD /* FolderAccessModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF2F0E622FA9F4D700340FFD /* FolderAccessModule.swift */; };
 		DF2F0E652FA9F4D700340FFD /* FolderAccessModule.m in Sources */ = {isa = PBXBuildFile; fileRef = DF2F0E612FA9F4D700340FFD /* FolderAccessModule.m */; };
 		DF6FB3E12F76C8C300067D3E /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = 545B78D46B72D3C354028E49 /* MapLibre */; };
@@ -43,7 +42,6 @@
 		B5293BF9E5AA85750B7B7B26 /* AudioCueModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AudioCueModule.m; sourceTree = "<group>"; };
 		DF1E4352305B3A6800590588 /* ExternalFileAccessModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ExternalFileAccessModule.m; sourceTree = "<group>"; };
 		DF1E4353305B3A6800590588 /* ExternalFileAccessModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalFileAccessModule.swift; sourceTree = "<group>"; };
-		DF295F9B2FB26ABD008468D0 /* FullScreenViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FullScreenViewController.swift; path = Incyclist/FullScreenViewController.swift; sourceTree = "<group>"; };
 		DF2F0E612FA9F4D700340FFD /* FolderAccessModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = FolderAccessModule.m; sourceTree = "<group>"; };
 		DF2F0E622FA9F4D700340FFD /* FolderAccessModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderAccessModule.swift; sourceTree = "<group>"; };
 		DF6FB3E32F76CE4400067D3E /* incyclist--Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "incyclist--Bridging-Header.h"; sourceTree = "<group>"; };
@@ -77,7 +75,6 @@
 			isa = PBXGroup;
 			children = (
 				DF1E4354305B3A6800590588 /* ExternalFileAccess */,
-				DF295F9B2FB26ABD008468D0 /* FullScreenViewController.swift */,
 				DFFF0FC02F819D9000109CC5 /* Incyclist.entitlements */,
 				DF6FB3E32F76CE4400067D3E /* incyclist--Bridging-Header.h */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
@@ -418,7 +415,6 @@
 				DFA5701A2FB4000000000002 /* NativeCapabilitiesModule.m in Sources */,
 				761780ED2CA45674006654EE /* AppDelegate.swift in Sources */,
 				DFA5701B2FB5000000000001 /* SceneDelegate.swift in Sources */,
-				DF295F9C2FB26ABD008468D0 /* FullScreenViewController.swift in Sources */,
 				DFA5700A2FB3000000000004 /* RCTStreetViewComponentView.mm in Sources */,
 				DFA5700B2FB3000000000004 /* RCTSatelliteViewComponentView.mm in Sources */,
 			);
