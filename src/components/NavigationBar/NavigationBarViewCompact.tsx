@@ -44,17 +44,18 @@ interface CompactNavItemProps {
     item: TNavigationItem;
     label?: string;
     selected: boolean;
+    preferredFocus: boolean;
     disabled?: boolean,
     onPress: (item: TNavigationItem) => void;
 }
 
-const CompactNavItem = ({ item, label, selected,disabled=false, onPress }: CompactNavItemProps) => {
+const CompactNavItem = ({ item, label, selected, preferredFocus, disabled=false, onPress }: CompactNavItemProps) => {
     return (
         <TouchableOpacity
             style={styles.navItemContainer}
             onPress={() => onPress(item)}
             // on a TV, a new page starts with the focus on its own item (see Button.preferredFocus)
-            hasTVPreferredFocus={Platform.isTV && selected}
+            hasTVPreferredFocus={Platform.isTV && preferredFocus}
             accessibilityRole="button"
             accessibilityState={{ selected }}
             accessibilityLabel={label || item}
@@ -80,7 +81,8 @@ const leftItems: { item: TNavigationItem; label: string }[] = [
 
 
 export const NavigationBarViewCompact = (props: NavigationBarViewCompactProps) => {
-    const { selected, disabled=false, showExit, onClick, style } = props;
+    const { selected, disabled=false, showExit, onClick, style, focusItem } = props;
+    const preferredFocus = focusItem ?? selected;
 
     const rightItems: TNavigationItem[] = showExit ? ['exit','settings', 'user' ] : ['settings', 'user' ];
 
@@ -93,6 +95,7 @@ export const NavigationBarViewCompact = (props: NavigationBarViewCompactProps) =
                         item={item}
                         label={label}
                         selected={selected === item}
+                        preferredFocus={preferredFocus === item}
                         disabled={disabled}
                         onPress={onClick}
                     />
@@ -104,6 +107,7 @@ export const NavigationBarViewCompact = (props: NavigationBarViewCompactProps) =
                         key={item}
                         item={item}
                         selected={selected === item}
+                        preferredFocus={preferredFocus === item}
                         disabled={disabled}
                         onPress={onClick}
                     />
