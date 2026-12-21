@@ -6,7 +6,7 @@ import { ActivityGraphProps, ActivityMetric, XAxisMode, ActivityGraphSeries } fr
 import { computeActivitySeries, computeElevationPoints, getAvailableMetrics } from './utils';
 import { ChipSelect } from '../ChipSelect';
 import { colors, textSizes } from '../../theme';
-import { useLogging, useUnmountEffect, useScreenLayout  } from '../../hooks';
+import { useLogging, useScreenLayout  } from '../../hooks';
 
 // Metric label mapping for UI display
 const METRIC_LABELS: Record<ActivityMetric, string> = {
@@ -44,11 +44,6 @@ export const ActivityGraph = ({ activity, ftp, units, style }: ActivityGraphProp
     const [yAxisControlsLayout, setYAxisControlsLayout] = useState({ height: 0 });
     const [xAxisControlsLayout, setXAxisControlsLayout] = useState({ height: 0 });
 
-    // Toast states for user feedback
-    const [showToast, setShowToast] = useState(false);
-    const [toastMessage, setToastMessage] = useState('');
-    const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
     const handleContainerLayout = useCallback((e: LayoutChangeEvent) => {
         const { width, height } = e.nativeEvent.layout;
         setContainerLayout(prev => 
@@ -69,14 +64,6 @@ export const ActivityGraph = ({ activity, ftp, units, style }: ActivityGraphProp
             prev.height === height ? prev : { height }
         );
     }, []);
-
-    // Effect to clear toast timeout on component unmount
-    useUnmountEffect(() => {
-        if (toastTimeoutRef.current) {
-            clearTimeout(toastTimeoutRef.current);
-            toastTimeoutRef.current = null;
-        }
-    });
 
     // Effect to set default metrics when a new or different activity is provided
     useEffect(() => {
@@ -105,27 +92,13 @@ export const ActivityGraph = ({ activity, ftp, units, style }: ActivityGraphProp
 
     // Callback for Y-Axis ChipSelect value change
     const handleMetricSelect = useCallback((labels: string[]) => {
-        const newMetrics = labels.map(label => LABEL_METRICS[label]).filter(Boolean) as ActivityMetric[];
-
-        if (newMetrics.length > 2) {
-            // If user attempts to select a 3rd metric, show toast and ignore the selection
-            if (toastTimeoutRef.current) {
-                clearTimeout(toastTimeoutRef.current);
-            }
-            setToastMessage('Select max. 2 metrics');
-            setShowToast(true);
-            toastTimeoutRef.current = setTimeout(() => {
-                setShowToast(false);
-                setToastMessage('');
-                toastTimeoutRef.current = null;
-            }, 2000);
-            // DO NOT call setSelectedMetrics(newMetrics);
-            // The ChipSelect component's selectedValues prop will remain `selectedMetrics` (the old, valid state),
-            // effectively reverting the UI selection.
-        } else {
-            setSelectedMetrics(newMetrics);
-            logEvent({ message: 'metric selection changed', metrics: newMetrics });
-        }
+        const metrics = labels.map(label => LABEL_METRICS[label]).filter(Boolean) as ActivityMetric[];
+        // At most two metrics fit the graph's two y-axes: a third one replaces the one selected first.
+        // (It used to be rejected with a toast at the graph's bottom edge, which is usually scrolled
+        // out of view in the activity dialog - the chip seemed to need several presses.)
+        const newMetrics = metrics.length > 2 ? metrics.slice(-2) : metrics;
+        setSelectedMetrics(newMetrics);
+        logEvent({ message: 'metric selection changed', metrics: newMetrics });
     }, [logEvent]); // Dependencies for useCallback
 
     // Callback for X-Axis ChipSelect value change
@@ -286,15 +259,6 @@ export const ActivityGraph = ({ activity, ftp, units, style }: ActivityGraphProp
                     multi={false}
                 />
             </View>
-
-            {/* Toast for error messages */}
-            {showToast && (
-                <View style={styles.toastContainer} pointerEvents='none'>
-                    <View style={styles.toast}>
-                        <Text style={styles.toastText}>{toastMessage}</Text>
-                    </View>
-                </View>
-            )}
         </View>
     );
 };
@@ -309,23 +273,5 @@ const styles = StyleSheet.create({
         fontSize: textSizes.noDataText,
         textAlign: 'center',
         marginTop: 50,
-    },
-    toastContainer: {
-        position: 'absolute',
-        bottom: 20,
-        width: '100%',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    toast: {
-        backgroundColor: 'rgba(0,0,0,0.7)',
-        borderRadius: 8,
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-    },
-    toastText: {
-        color: colors.text,
-        fontSize: textSizes.normalText,
-        textAlign: 'center',
     },
 });
