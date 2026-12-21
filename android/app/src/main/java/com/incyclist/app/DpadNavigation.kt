@@ -153,11 +153,15 @@ class DpadNavigation(private val activity: Activity) {
     }
 
     /**
-     * A ScrollView only takes the focus itself when Android restores the focus and the view that
-     * had it is gone - e.g. the Devices page switching from its tiles to a list. Down from it then
-     * went past all its rows to the view below it, as they aren't entirely below it. If it has
-     * views to focus, the first one gets the focus; without any (long text), it keeps it, so the
-     * keys scroll it.
+     * A ScrollView takes the focus itself only when it has nothing to focus inside, or when Android
+     * restores the focus and the view that had it is gone - e.g. the Devices page switching from
+     * its tiles to a list. Down from it then went past all its rows to the view below it, as they
+     * aren't entirely below it. If it has views to focus, the first one gets the focus.
+     *
+     * Without any, it keeps the focus if its content scrolls (long text), so the keys scroll it.
+     * If not, there is nothing to do there - a dialog's body with only text ("Loading video",
+     * "Delete Ride") took the focus when the dialog opened, where OK did nothing - and the focus
+     * moves on to the nearest view below it, the dialog's buttons.
      *
      * @return whether the focus is moved on
      */
@@ -165,12 +169,18 @@ class DpadNavigation(private val activity: Activity) {
         if (view !is ScrollView && view !is HorizontalScrollView) return false
         val focusables = ArrayList<View>()
         view.addFocusables(focusables, View.FOCUS_DOWN)
-        val first = focusables.firstOrNull { it !== view && it.isShown && findNotNavigable(it) == null } ?: return false
+        val first = focusables.firstOrNull { it !== view && it.isShown && findNotNavigable(it) == null }
+        if (first == null && canScroll(view)) return false
         view.post {
-            if (view.isFocused && !view.isInTouchMode) first.requestFocus()
+            if (!view.isFocused || view.isInTouchMode) return@post
+            (first ?: search(view, View.FOCUS_DOWN))?.requestFocus(View.FOCUS_DOWN)
         }
         return true
     }
+
+    private fun canScroll(view: View): Boolean =
+        view.canScrollVertically(1) || view.canScrollVertically(-1) ||
+            view.canScrollHorizontally(1) || view.canScrollHorizontally(-1)
 
     /**
      * Views that take the focus but can't be used with a remote, and keep the D-pad keys once
