@@ -7,6 +7,7 @@ import { useLogging,useUnmountEffect } from '../../hooks'
 import { PairingPageView } from './View'
 import { Platform } from 'react-native'
 import { PairingPageProps } from './types'
+import { useBlePermissionRequest } from './useBlePermissionRequest'
 
 
 const initialProps:PairingDisplayProps = { 
@@ -62,6 +63,11 @@ export const PairingPage = ( {forRide}:PairingPageProps) => {
 
 
     }, [service, logError, logEvent, onUpdate, forRide])
+
+    const onBlePermissionGranted = useCallback(() => {
+        service.refreshInterface()
+    }, [service])
+    useBlePermissionRequest(onBlePermissionGranted)
 
     useUnmountEffect( ()=> {
         service.closePage()        
