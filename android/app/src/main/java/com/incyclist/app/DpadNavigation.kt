@@ -6,6 +6,7 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.text.InputType
+import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -32,6 +33,10 @@ import kotlin.math.abs
  * - the video player of a ride and maps take the focus and keep the D-pad keys for themselves, so
  *   the focus could not get past them. They are taken out of the focus order when they get it, and
  *   the focus moves on to the next view in the same direction.
+ * - closing the on-screen keyboard took the focus off the text field: Fire TV's keyboard reports
+ *   it as done, and React Native then clears the focus (submitBehavior blurAndSubmit). On Android
+ *   9 and older, the focus jumps to the window's first focusable view. A text field that loses the
+ *   focus without a key pressed on it (as moving on with the D-pad does) gets it back.
  *
  * Every Modal is a Dialog with a window of its own, and every window has its own focus. This
  * follows the focus in the activity's window and in the window of every shown Modal: when a window
@@ -51,9 +56,10 @@ class DpadNavigation(private val activity: Activity) {
     // A view that requests the focus while it is being attached - a new page's focused element
     // (hasTVPreferredFocus) - gets it without a focus change being reported, and possibly after
     // the last layout. So it is checked before every frame: finding the focused view only follows
-    // the chain of focused children, which is cheap.
+    // the chain of focused children, which is cheap. Only in the window that has the window focus:
+    // the window below a Modal keeps a focused view of its own.
     private fun preDrawListener(root: View) = ViewTreeObserver.OnPreDrawListener {
-        val focused = root.findFocus()
+        val focused = if (root.hasWindowFocus()) root.findFocus() else null
         if (focused != null && focused !== highlighted?.get() && !focused.isInTouchMode) {
             onFocus(null, focused)
         }
@@ -64,7 +70,13 @@ class DpadNavigation(private val activity: Activity) {
         if (inTouchMode) clearHighlight()
     }
 
+    // the text field a key was last pressed on, and when
+    private var keyedTextField: WeakReference<View>? = null
+    private var keyedTextFieldAt = 0L
+
     private val textFieldKeyListener = View.OnKeyListener { view, keyCode, event ->
+        keyedTextField = WeakReference(view)
+        keyedTextFieldAt = SystemClock.uptimeMillis()
         moveFocusOutOfTextField(view, keyCode, event)
     }
 
@@ -101,7 +113,13 @@ class DpadNavigation(private val activity: Activity) {
     }
 
     private fun onFocus(oldFocus: View?, view: View?) {
+        // the view that had the focus: a text field whose focus is cleared reports no change, the
+        // new focus is then only found before the next frame (preDrawListener)
+        val previous = oldFocus ?: highlighted?.get()
         clearHighlight()
+        if (previous is EditText && previous !== view && previous.rootView === (view?.rootView ?: previous.rootView)) {
+            restoreFocusIfLostWithoutKey(previous)
+        }
         if (view == null || view.isInTouchMode) return
 
         val notNavigable = findNotNavigable(view)
@@ -180,6 +198,16 @@ class DpadNavigation(private val activity: Activity) {
         previousForeground = null
     }
 
+    private fun restoreFocusIfLostWithoutKey(textField: View) {
+        if (!textField.isAttachedToWindow || !textField.isShown || textField.isInTouchMode) return
+        val keyed = keyedTextField?.get() === textField && SystemClock.uptimeMillis() - keyedTextFieldAt < KEY_TIMEOUT_MS
+        if (keyed) return
+
+        textField.post {
+            if (textField.isAttachedToWindow && textField.isShown && !textField.isInTouchMode) textField.requestFocus()
+        }
+    }
+
     private fun moveFocusOutOfTextField(view: View, keyCode: Int, event: KeyEvent): Boolean {
         val direction = when (keyCode) {
             KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP
@@ -216,6 +244,8 @@ class DpadNavigation(private val activity: Activity) {
         const val INNER_DP = 1.5f
         const val RADIUS_DP = 6f
         const val COVER_RATIO = 0.9f
+        // a key on a text field moves the focus right away; anything later took it otherwise
+        const val KEY_TIMEOUT_MS = 500L
         val INNER_COLOR = Color.parseColor("#1E1E1E")
     }
 }
