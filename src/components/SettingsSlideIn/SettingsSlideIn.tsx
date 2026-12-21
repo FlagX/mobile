@@ -167,7 +167,7 @@ export const SettingsSlideIn = ({
             testID="settings-slide-in"
         >
             {/* Backdrop */}
-            <TouchableWithoutFeedback onPress={onClose} focusable={false}>
+            <TouchableWithoutFeedback onPress={onClose} focusable={false} accessible={false}>
                 <View 
                     style={[styles.backdrop, { opacity: backdropOpacity }]} 
                     pointerEvents={backdropPointerEvents} 

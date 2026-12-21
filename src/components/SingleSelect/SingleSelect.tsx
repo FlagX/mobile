@@ -112,9 +112,9 @@ export const SingleSelect = ({
                         supportedOrientations={['landscape']}
                         onRequestClose={() => setIsOpen(false)}
                     >
-                        <TouchableWithoutFeedback onPress={() => setIsOpen(false)} focusable={false}>
+                        <TouchableWithoutFeedback onPress={() => setIsOpen(false)} focusable={false} accessible={false}>
                             <View style={styles.modalBackdrop}>
-                                <TouchableWithoutFeedback focusable={false}>
+                                <TouchableWithoutFeedback focusable={false} accessible={false}>
                                     <ScrollView
                                         style={[
                                             styles.list,

@@ -363,6 +363,7 @@ export const RideMenuView = ({
             <TouchableWithoutFeedback
                 onPress={onClose}
                 focusable={false}
+                accessible={false}
                 disabled={!backdropPointerEvents}
             >
                 <View
