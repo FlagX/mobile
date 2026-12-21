@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
@@ -31,8 +32,10 @@ import kotlin.math.abs
  *   on. Only outside touch mode: Android gives views the focus by key navigation then, and the
  *   first touch switches back to touch mode, which removes the ring - phones and tablets used by
  *   touch never show it.
- * - a single-line text field keeps the focus: up and down don't leave it, nor do left and right at
- *   the start / end of the text. They move the focus to the next view in that direction here.
+ * - React Native's ScrollView doesn't scroll a focused view into sight; it is asked to here.
+ * - the direction keys move the focus to the next view in that direction before a ScrollView or a
+ *   single-line text field handles them: a ScrollView only searched inside itself, and a text field
+ *   kept the focus (left/right still move its cursor, and leave it at the start / end of the text).
  * - the video player of a ride and maps take the focus and keep the D-pad keys for themselves, so
  *   the focus could not get past them. They are taken out of the focus order when they get it, and
  *   the focus moves on to the next view in the same direction.
@@ -77,10 +80,12 @@ class DpadNavigation(private val activity: Activity) {
     private var keyedTextField: WeakReference<View>? = null
     private var keyedTextFieldAt = 0L
 
-    private val textFieldKeyListener = View.OnKeyListener { view, keyCode, event ->
-        keyedTextField = WeakReference(view)
-        keyedTextFieldAt = SystemClock.uptimeMillis()
-        moveFocusOutOfTextField(view, keyCode, event)
+    private val keyListener = View.OnKeyListener { view, keyCode, event ->
+        if (view is EditText) {
+            keyedTextField = WeakReference(view)
+            keyedTextFieldAt = SystemClock.uptimeMillis()
+        }
+        moveFocus(view, keyCode, event)
     }
 
     fun attach() {
@@ -130,7 +135,10 @@ class DpadNavigation(private val activity: Activity) {
             skip(oldFocus, view, notNavigable)
             return
         }
-        if (view is EditText) view.setOnKeyListener(textFieldKeyListener)
+        view.setOnKeyListener(keyListener)
+        // React Native's ScrollView doesn't scroll to a focused child: ask for the view's rectangle,
+        // which a ScrollView it is in scrolls into sight
+        view.requestRectangleOnScreen(Rect(0, 0, view.width, view.height), false)
 
         previousForeground = view.foreground
         view.foreground = if (view is EditText) ScrollCompensated(view, createRing()) else createRing()
@@ -211,18 +219,27 @@ class DpadNavigation(private val activity: Activity) {
         }
     }
 
-    private fun moveFocusOutOfTextField(view: View, keyCode: Int, event: KeyEvent): Boolean {
-        if (view !is EditText || event.action != KeyEvent.ACTION_DOWN) return false
-        val multiline = (view.inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
-        // left/right move the cursor, and leave the field only at the start / the end of the text
+    /**
+     * Moves the focus with a direction key before anything else handles the key. Key events reach
+     * the focused view before the ScrollView it is in, which otherwise scrolls on its own and only
+     * looks for the next focusable view inside itself - at the end of a dialog's content the focus
+     * never reached the buttons below it. Without a view in that direction the key is left alone,
+     * so a ScrollView still scrolls to content that has nothing focusable.
+     *
+     * In a single-line text field, left/right move the cursor and leave the field only at the
+     * start / the end of the text; a multi-line field keeps all its keys.
+     */
+    private fun moveFocus(view: View, keyCode: Int, event: KeyEvent): Boolean {
+        if (event.action != KeyEvent.ACTION_DOWN) return false
+        if (view is EditText && (view.inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0) return false
+
         val direction = when (keyCode) {
             KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP
             KeyEvent.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN
-            KeyEvent.KEYCODE_DPAD_LEFT -> View.FOCUS_LEFT.takeIf { view.selectionEnd == 0 }
-            KeyEvent.KEYCODE_DPAD_RIGHT -> View.FOCUS_RIGHT.takeIf { view.selectionStart == view.length() }
+            KeyEvent.KEYCODE_DPAD_LEFT -> View.FOCUS_LEFT.takeIf { view !is EditText || view.selectionEnd == 0 }
+            KeyEvent.KEYCODE_DPAD_RIGHT -> View.FOCUS_RIGHT.takeIf { view !is EditText || view.selectionStart == view.length() }
             else -> null
-        }
-        if (direction == null || multiline) return false
+        } ?: return false
 
         val next = view.focusSearch(direction)
         return next?.requestFocus(direction) ?: false
