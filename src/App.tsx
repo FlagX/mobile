@@ -98,10 +98,14 @@ export const App = ({ secretsStatus }: AppProps) => {
         return () => sub.remove();
     }, [service, ble, logEvent]);
 
+    const refExiting = useRef(false);
     useEffect(() => {
         if (Platform.OS !== 'android') return;
         const sub = BackHandler.addEventListener('hardwareBackPress', () => {
             logEvent({ message: 'hardwareBackPress received' });
+            // a second Back while the app is closing changes nothing
+            if (refExiting.current) return true;
+            refExiting.current = true;
             // best-effort: this path can end in a hard process kill (see UIBinding.quit()),
             // which would otherwise silently drop onAppExit()'s own log lines along with
             // whatever else is still queued in the batch — flush after it resolves, right
@@ -111,7 +115,11 @@ export const App = ({ secretsStatus }: AppProps) => {
                 .finally(() => {
                     getUIBinding().quit();
                 });
-            return false; // allow default exit
+            // The app closes itself with quit(), while it is still in front - like the exit icon.
+            // Android's default Back put it in the background at once, where flushLogs() stalled
+            // (its timeout and the network wait for the app to come back), so quit() only ran
+            // when the app was opened again, and closed it right away.
+            return true;
         });
 
         return () => sub.remove();
