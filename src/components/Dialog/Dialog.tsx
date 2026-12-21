@@ -332,9 +332,9 @@ export const Dialog = ({
             navigationBarTranslucent
         >
             <GestureHandlerRootView style={[styles.fullScreenWrapper, keyboardSpaceStyle]}>
-                <TouchableWithoutFeedback onPress={onOutsideTap}>
+                <TouchableWithoutFeedback onPress={onOutsideTap} focusable={false}>
                     <View style={styles.overlay}>
-                        <TouchableWithoutFeedback>
+                        <TouchableWithoutFeedback focusable={false}>
                             <BackgroundContainer
                                 colors={gradientColors}
                                 style={[backgroundStyle, style]}

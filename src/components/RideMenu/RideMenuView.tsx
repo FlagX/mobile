@@ -362,6 +362,7 @@ export const RideMenuView = ({
         >
             <TouchableWithoutFeedback
                 onPress={onClose}
+                focusable={false}
                 disabled={!backdropPointerEvents}
             >
                 <View
@@ -446,7 +447,7 @@ export const RideMenuView = ({
                 </View>
 
                 <View style={styles.footer}>
-                    <Button label={showResume ? 'Resume' : 'Pause'} primary onClick={showResume ? onResume : onPause} />
+                    <Button label={showResume ? 'Resume' : 'Pause'} primary preferredFocus onClick={showResume ? onResume : onPause} />
                     <View style={styles.buttonGap} />
                     <Button label='End Ride' attention onClick={onEndRide} />
                 </View>
