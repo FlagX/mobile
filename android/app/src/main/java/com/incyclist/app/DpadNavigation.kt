@@ -1,7 +1,10 @@
 package com.incyclist.app
 
 import android.app.Activity
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorFilter
+import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
@@ -28,8 +31,8 @@ import kotlin.math.abs
  *   on. Only outside touch mode: Android gives views the focus by key navigation then, and the
  *   first touch switches back to touch mode, which removes the ring - phones and tablets used by
  *   touch never show it.
- * - a single-line text field keeps the focus: up and down don't leave it. They move the focus to
- *   the next view in that direction here.
+ * - a single-line text field keeps the focus: up and down don't leave it, nor do left and right at
+ *   the start / end of the text. They move the focus to the next view in that direction here.
  * - the video player of a ride and maps take the focus and keep the D-pad keys for themselves, so
  *   the focus could not get past them. They are taken out of the focus order when they get it, and
  *   the focus moves on to the next view in the same direction.
@@ -130,7 +133,7 @@ class DpadNavigation(private val activity: Activity) {
         if (view is EditText) view.setOnKeyListener(textFieldKeyListener)
 
         previousForeground = view.foreground
-        view.foreground = createRing()
+        view.foreground = if (view is EditText) ScrollCompensated(view, createRing()) else createRing()
         highlighted = WeakReference(view)
     }
 
@@ -209,13 +212,17 @@ class DpadNavigation(private val activity: Activity) {
     }
 
     private fun moveFocusOutOfTextField(view: View, keyCode: Int, event: KeyEvent): Boolean {
+        if (view !is EditText || event.action != KeyEvent.ACTION_DOWN) return false
+        val multiline = (view.inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
+        // left/right move the cursor, and leave the field only at the start / the end of the text
         val direction = when (keyCode) {
             KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP
             KeyEvent.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN
-            else -> return false
+            KeyEvent.KEYCODE_DPAD_LEFT -> View.FOCUS_LEFT.takeIf { view.selectionEnd == 0 }
+            KeyEvent.KEYCODE_DPAD_RIGHT -> View.FOCUS_RIGHT.takeIf { view.selectionStart == view.length() }
+            else -> null
         }
-        val multiline = view is EditText && (view.inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
-        if (multiline || event.action != KeyEvent.ACTION_DOWN) return false
+        if (direction == null || multiline) return false
 
         val next = view.focusSearch(direction)
         return next?.requestFocus(direction) ?: false
@@ -248,4 +255,31 @@ class DpadNavigation(private val activity: Activity) {
         const val KEY_TIMEOUT_MS = 500L
         val INNER_COLOR = Color.parseColor("#1E1E1E")
     }
+}
+
+/**
+ * Draws [ring] where the view is on screen, for a view that scrolls its content: a single-line text
+ * field lays its text out very wide and scrolls it into place (by far, if it is right-aligned), and
+ * a view's foreground is drawn in scrolled content coordinates - so the ring would be far outside
+ * the field.
+ */
+private class ScrollCompensated(private val view: View, private val ring: Drawable) : Drawable() {
+    override fun draw(canvas: Canvas) {
+        val saved = canvas.save()
+        canvas.translate(view.scrollX.toFloat(), view.scrollY.toFloat())
+        ring.bounds = bounds
+        ring.draw(canvas)
+        canvas.restoreToCount(saved)
+    }
+
+    override fun setAlpha(alpha: Int) {
+        ring.alpha = alpha
+    }
+
+    override fun setColorFilter(colorFilter: ColorFilter?) {
+        ring.colorFilter = colorFilter
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }

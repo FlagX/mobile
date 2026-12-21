@@ -187,6 +187,7 @@ export const SettingsSlideIn = ({
                 <TouchableOpacity 
                     onPress={onClose} 
                     focusable={false}
+                    accessible={false}
                     style={[styles.stripZone, dynamicStripStyle]} 
                     testID="settings-slide-in-tap-zone"
                 />

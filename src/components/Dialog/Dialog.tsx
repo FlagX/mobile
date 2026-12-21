@@ -294,6 +294,10 @@ export const Dialog = ({
                                 style={styles.strip}
                                 onPress={onOutsideTap}
                                 activeOpacity={1}
+                                // an invisible tap zone, not a control: keep it out of the D-pad
+                                // focus (accessible makes a view focusable on Android)
+                                focusable={false}
+                                accessible={false}
                             />
                             <BackgroundContainer
                                 colors={gradientColors}
