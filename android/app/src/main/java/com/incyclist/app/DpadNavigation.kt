@@ -16,6 +16,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.EditText
+import android.widget.HorizontalScrollView
+import android.widget.ScrollView
 import com.facebook.react.uimanager.PixelUtil
 import com.facebook.react.views.modal.ReactModalHostView
 import java.lang.ref.WeakReference
@@ -32,7 +34,8 @@ import kotlin.math.abs
  *   on. Only outside touch mode: Android gives views the focus by key navigation then, and the
  *   first touch switches back to touch mode, which removes the ring - phones and tablets used by
  *   touch never show it.
- * - React Native's ScrollView doesn't scroll a focused view into sight; it is asked to here.
+ * - React Native's ScrollView doesn't scroll a focused view into sight; it is asked to here. A
+ *   ScrollView that gets the focus itself passes it on to its first view (moveIntoScrollView).
  * - the direction keys move the focus to the next view in that direction before a ScrollView or a
  *   single-line text field handles them: a ScrollView only searched inside itself, and a text field
  *   kept the focus (left/right still move its cursor, and leave it at the start / end of the text).
@@ -136,6 +139,8 @@ class DpadNavigation(private val activity: Activity) {
             skip(oldFocus, view, notNavigable)
             return
         }
+        if (moveIntoScrollView(view)) return
+
         view.setOnKeyListener(keyListener)
         // React Native's ScrollView doesn't scroll to a focused child: ask for the view's rectangle,
         // which a ScrollView it is in scrolls into sight
@@ -144,6 +149,26 @@ class DpadNavigation(private val activity: Activity) {
         previousForeground = view.foreground
         view.foreground = if (view is EditText) ScrollCompensated(view, createRing()) else createRing()
         highlighted = WeakReference(view)
+    }
+
+    /**
+     * A ScrollView only takes the focus itself when Android restores the focus and the view that
+     * had it is gone - e.g. the Devices page switching from its tiles to a list. Down from it then
+     * went past all its rows to the view below it, as they aren't entirely below it. If it has
+     * views to focus, the first one gets the focus; without any (long text), it keeps it, so the
+     * keys scroll it.
+     *
+     * @return whether the focus is moved on
+     */
+    private fun moveIntoScrollView(view: View): Boolean {
+        if (view !is ScrollView && view !is HorizontalScrollView) return false
+        val focusables = ArrayList<View>()
+        view.addFocusables(focusables, View.FOCUS_DOWN)
+        val first = focusables.firstOrNull { it !== view && it.isShown && findNotNavigable(it) == null } ?: return false
+        view.post {
+            if (view.isFocused && !view.isInTouchMode) first.requestFocus()
+        }
+        return true
     }
 
     /**
