@@ -7,14 +7,19 @@ const mockShowFeedback = jest.fn();
 const mockUseRideGestures = jest.fn();
 const mockUseSwipeLockGesture = jest.fn();
 const mockCompose = jest.fn();
+const mockUseRemoteKeys = jest.fn();
+const mockOnRemoteDirection = jest.fn();
 
 jest.mock('../../../hooks', () => ({
     useRideGestures: (options: any) => mockUseRideGestures(options),
     useSwipeLockGesture: (params: any) => mockUseSwipeLockGesture(params),
     composeSwipeGestures: (...args: any[]) => mockCompose(...args),
+    useRemoteKeys: (onKey: any, options: any) => mockUseRemoteKeys(onKey, options),
 }));
 
 const service = {
+    onMenuOpen: jest.fn(),
+    onMenuClose: jest.fn(),
     onToggleSwipeLock: jest.fn(),
     onUndoStepBurst: jest.fn(),
     onUndoLoadBurst: jest.fn(),
@@ -26,6 +31,7 @@ describe('useRideSwipeProtection', () => {
         jest.clearAllMocks();
         mockUseRideGestures.mockReturnValue({
             gesture: 'pan', feedback: { visible: false, message: '' }, showFeedback: mockShowFeedback, loadIncrement: 2,
+            onRemoteDirection: mockOnRemoteDirection,
         });
         mockUseSwipeLockGesture.mockReturnValue({ gesture: 'lock' });
         mockCompose.mockReturnValue('composed');
@@ -66,5 +72,59 @@ describe('useRideSwipeProtection', () => {
         expect(service.onUndoStepBurst).toHaveBeenCalledTimes(1);
         expect(service.onUndoLoadBurst).toHaveBeenCalledTimes(1);
         expect(result.current.loadIncrement).toBe(2);
+    });
+
+    describe('TV remote', () => {
+        const lastRemoteKeys = () => mockUseRemoteKeys.mock.calls[mockUseRemoteKeys.mock.calls.length - 1];
+        const pressKey = (key: string, repeatCount = 0) => lastRemoteKeys()[0]({ key, repeatCount });
+
+        it('captures the direction keys while riding and maps them to the swipe actions', () => {
+            renderHook(() => useRideSwipeProtection({} as any, refService));
+
+            expect(lastRemoteKeys()[1]).toEqual({ captureDirectionKeys: true });
+            pressKey('up');
+            pressKey('left');
+            expect(mockOnRemoteDirection).toHaveBeenNthCalledWith(1, 'up');
+            expect(mockOnRemoteDirection).toHaveBeenNthCalledWith(2, 'left');
+        });
+
+        it('ignores the repeats of a held direction key', () => {
+            renderHook(() => useRideSwipeProtection({} as any, refService));
+
+            pressKey('down', 1);
+            expect(mockOnRemoteDirection).not.toHaveBeenCalled();
+        });
+
+        it('leaves the direction keys to the focus while the start overlay is shown', () => {
+            renderHook(() => useRideSwipeProtection({ startOverlayProps: {} } as any, refService));
+
+            expect(lastRemoteKeys()[1]).toEqual({ captureDirectionKeys: false });
+            pressKey('right');
+            pressKey('menu');
+            expect(mockOnRemoteDirection).not.toHaveBeenCalled();
+            expect(service.onMenuOpen).not.toHaveBeenCalled();
+        });
+
+        it('leaves the direction keys to the focus before the display props are known', () => {
+            renderHook(() => useRideSwipeProtection(null, refService));
+            expect(lastRemoteKeys()[1]).toEqual({ captureDirectionKeys: false });
+        });
+
+        it('toggles the Ride Menu with the menu key, and leaves the keys to the menu while it is open', () => {
+            const { rerender } = renderHook(
+                ({ props }: any) => useRideSwipeProtection(props, refService),
+                { initialProps: { props: {} } }
+            );
+            pressKey('menu');
+            expect(service.onMenuOpen).toHaveBeenCalledTimes(1);
+
+            rerender({ props: { menuProps: {} } });
+            expect(lastRemoteKeys()[1]).toEqual({ captureDirectionKeys: false });
+            pressKey('up');
+            expect(mockOnRemoteDirection).not.toHaveBeenCalled();
+
+            pressKey('menu');
+            expect(service.onMenuClose).toHaveBeenCalledTimes(1);
+        });
     });
 });

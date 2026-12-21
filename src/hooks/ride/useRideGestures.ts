@@ -159,6 +159,9 @@ export interface UseRideGesturesResult {
      * Exposed so callers (e.g. the StartRideDisplay gesture legend) can show the real value
      * without duplicating the useUserSettings() lookup this hook already does for swipe-up/down. */
     loadIncrement: number;
+    /** Does what a swipe in that direction does - for the direction keys of a TV remote
+     * (useRemoteKeys). A key press is deliberate, so the swipe lock doesn't apply. */
+    onRemoteDirection: (direction: SwipeDirection) => void;
 }
 
 interface SwipeMetrics { distance: number; velocity: number }
@@ -343,5 +346,10 @@ export const useRideGestures = (options: UseRideGesturesOptions = {}): UseRideGe
             .onEnd(handlePanEnd);
     }, [handlePanBegin, handlePanEnd]);
 
-    return { gesture, feedback, showFeedback, loadIncrement: getLoadIncrement() };
+    const onRemoteDirection = useCallback((direction: SwipeDirection) => {
+        logEvent({ message: 'remote key pressed', key: direction, eventSource: 'user' });
+        handleSwipe(direction, { distance: 0, velocity: 0 });
+    }, [logEvent, handleSwipe]);
+
+    return { gesture, feedback, showFeedback, loadIncrement: getLoadIncrement(), onRemoteDirection };
 };

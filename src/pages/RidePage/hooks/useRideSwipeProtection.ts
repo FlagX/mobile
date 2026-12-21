@@ -2,7 +2,8 @@ import { useCallback, useMemo } from 'react';
 import type { RefObject } from 'react';
 import type { AnyRidePageDisplayProps, IRidePageService, SwipeLockSource } from 'incyclist-services';
 import { useRideBackHandler } from './useRideBackHandler';
-import { composeSwipeGestures, useRideGestures, useSwipeLockGesture } from '../../../hooks';
+import { composeSwipeGestures, useRemoteKeys, useRideGestures, useSwipeLockGesture } from '../../../hooks';
+import type { RemoteKeyEvent } from '../../../hooks';
 
 /**
  * Wires the swipe protection of the page service (INC-134) into a ride page, identical for the
@@ -21,7 +22,32 @@ export const useRideSwipeProtection = (
     const locked = displayProps?.swipeLock?.locked ?? false;
     const enabled = !displayProps?.startOverlayProps;
 
-    const { gesture: pan, feedback, showFeedback, loadIncrement } = useRideGestures({ swipesLocked: locked });
+    const { gesture: pan, feedback, showFeedback, loadIncrement, onRemoteDirection } = useRideGestures({ swipesLocked: locked });
+
+    // TV remote (Android TV / Fire TV): while riding, the direction keys do what the swipes do,
+    // and the menu key toggles the Ride Menu like Back (useRideBackHandler). While the menu is
+    // open or the start overlay is shown, the keys move the focus as usual.
+    const riding = !!displayProps && enabled;
+    const menuOpen = !!displayProps?.menuProps;
+    const onRemoteKey = useCallback((event: RemoteKeyEvent) => {
+        switch (event.key) {
+            case 'up':
+            case 'down':
+            case 'left':
+            case 'right':
+                // a held key repeats - one adjustment per press, like one per swipe
+                if (riding && !menuOpen && event.repeatCount === 0) onRemoteDirection(event.key);
+                break;
+            case 'menu':
+                if (!riding) break;
+                if (menuOpen) refService.current?.onMenuClose();
+                else refService.current?.onMenuOpen();
+                break;
+            default:
+                break;
+        }
+    }, [riding, menuOpen, onRemoteDirection, refService]);
+    useRemoteKeys(onRemoteKey, { captureDirectionKeys: riding && !menuOpen });
 
     const onToggleSwipeLock = useCallback(
         (source: SwipeLockSource) => refService.current?.onToggleSwipeLock(source),

@@ -1,0 +1,208 @@
+package com.incyclist.app
+
+import android.app.Activity
+import android.graphics.Color
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.text.InputType
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewTreeObserver
+import android.widget.EditText
+import com.facebook.react.uimanager.PixelUtil
+import com.facebook.react.views.modal.ReactModalHostView
+import java.lang.ref.WeakReference
+import java.util.WeakHashMap
+import kotlin.math.abs
+
+/**
+ * DpadNavigation - makes the app usable with a D-pad, a TV remote or a hardware keyboard (Android
+ * TV, Fire TV, a tablet with a keyboard). React Native moves the focus between touchables with the
+ * D-pad and OK presses the focused one, but:
+ *
+ * - it draws no focus state, so a remote moves an invisible focus. A ring is drawn around the
+ *   focused view, set as its foreground; the previous foreground is restored when the focus moves
+ *   on. Only outside touch mode: Android gives views the focus by key navigation then, and the
+ *   first touch switches back to touch mode, which removes the ring - phones and tablets used by
+ *   touch never show it.
+ * - a single-line text field keeps the focus: up and down don't leave it. They move the focus to
+ *   the next view in that direction here.
+ * - the video player of a ride and maps take the focus and keep the D-pad keys for themselves, so
+ *   the focus could not get past them. They are taken out of the focus order when they get it, and
+ *   the focus moves on to the next view in the same direction.
+ *
+ * Every Modal is a Dialog with a window of its own, and every window has its own focus. This
+ * follows the focus in the activity's window and in the window of every shown Modal: when a window
+ * loses the window focus, a Modal shown from it has probably got it, so its view tree is searched
+ * for ReactModalHostViews, and their dialogs' windows are observed as well.
+ */
+class DpadNavigation(private val activity: Activity) {
+
+    // decor views of the windows that are observed (weak: a dismissed dialog's window goes away)
+    private val observedRoots = WeakHashMap<View, Boolean>()
+
+    private var highlighted: WeakReference<View>? = null
+    private var previousForeground: Drawable? = null
+
+    private val focusListener = ViewTreeObserver.OnGlobalFocusChangeListener { oldFocus, newFocus -> onFocus(oldFocus, newFocus) }
+
+    private val touchModeListener = ViewTreeObserver.OnTouchModeChangeListener { inTouchMode ->
+        if (inTouchMode) clearHighlight()
+    }
+
+    private val textFieldKeyListener = View.OnKeyListener { view, keyCode, event ->
+        moveFocusOutOfTextField(view, keyCode, event)
+    }
+
+    fun attach() {
+        observe(activity.window.decorView)
+    }
+
+    private fun observe(root: View) {
+        if (observedRoots.containsKey(root)) return
+        val observer = root.viewTreeObserver
+        if (!observer.isAlive) return
+
+        observedRoots[root] = true
+        observer.addOnGlobalFocusChangeListener(focusListener)
+        observer.addOnTouchModeChangeListener(touchModeListener)
+        observer.addOnWindowFocusChangeListener { hasFocus ->
+            if (!hasFocus) observeModals(root)
+        }
+        // the window may already have a focused view (a dialog focuses its first view when shown)
+        root.findFocus()?.let { onFocus(null, it) }
+    }
+
+    private fun observeModals(view: View) {
+        if (view is ReactModalHostView) {
+            view.dialog?.takeIf { it.isShowing }?.window?.decorView?.let { decor ->
+                observe(decor)
+                observeModals(decor)
+            }
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) observeModals(view.getChildAt(i))
+        }
+    }
+
+    private fun onFocus(oldFocus: View?, view: View?) {
+        clearHighlight()
+        if (view == null || view.isInTouchMode) return
+
+        val notNavigable = findNotNavigable(view)
+        if (notNavigable != null) {
+            skip(oldFocus, view, notNavigable)
+            return
+        }
+        if (view is EditText) view.setOnKeyListener(textFieldKeyListener)
+
+        previousForeground = view.foreground
+        view.foreground = createRing()
+        highlighted = WeakReference(view)
+    }
+
+    /**
+     * Views that take the focus but can't be used with a remote, and keep the D-pad keys once
+     * focused: the video player of a ride (media3 PlayerView, from react-native-video) for its own
+     * controls, which the app doesn't use, and maps (MapLibre, Google Maps) for panning. Anything
+     * else that fills (almost) the whole window is no control to point at either.
+     *
+     * Matched by class name, as react-native-video and the map libraries are separate packages;
+     * this relies on release builds not being minified (enableProguardInReleaseBuilds = false).
+     *
+     * @return the view, or the map that contains it (e.g. its attribution button), if it is one
+     */
+    private fun findNotNavigable(view: View): View? {
+        val name = view.javaClass.simpleName
+        if (name == "PlayerView" || coversWindow(view)) return view
+
+        var current: View? = view
+        while (current != null) {
+            if (current.javaClass.simpleName.endsWith("MapView")) return current
+            current = current.parent as? View
+        }
+        return null
+    }
+
+    private fun coversWindow(view: View): Boolean {
+        val root = view.rootView
+        if (root.width == 0 || root.height == 0) return false
+        return view.width >= root.width * COVER_RATIO && view.height >= root.height * COVER_RATIO
+    }
+
+    // Takes `notNavigable` (the focused view, or the map it is in) out of the focus order for good
+    // and moves on from the view that had the focus, in the direction the focus was moving - taken
+    // from where the two focused views are
+    private fun skip(from: View?, focused: View, notNavigable: View) {
+        notNavigable.isFocusable = false
+        notNavigable.isFocusableInTouchMode = false
+        if (notNavigable is ViewGroup) notNavigable.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+
+        val origin = from?.takeIf { it.isAttachedToWindow && it.isFocusable } ?: return
+        val direction = directionBetween(origin, focused)
+        val next = origin.focusSearch(direction)
+        (next ?: origin).requestFocus()
+    }
+
+    private fun directionBetween(from: View, to: View): Int {
+        val a = IntArray(2)
+        val b = IntArray(2)
+        from.getLocationOnScreen(a)
+        to.getLocationOnScreen(b)
+        val dx = (b[0] + to.width / 2) - (a[0] + from.width / 2)
+        val dy = (b[1] + to.height / 2) - (a[1] + from.height / 2)
+        // left/right only moves within a row: anything clearly above or below was reached by up/down
+        return when {
+            abs(dy) > from.height / 2 -> if (dy > 0) View.FOCUS_DOWN else View.FOCUS_UP
+            dx > 0 -> View.FOCUS_RIGHT
+            else -> View.FOCUS_LEFT
+        }
+    }
+
+    private fun clearHighlight() {
+        highlighted?.get()?.let { it.foreground = previousForeground }
+        highlighted = null
+        previousForeground = null
+    }
+
+    private fun moveFocusOutOfTextField(view: View, keyCode: Int, event: KeyEvent): Boolean {
+        val direction = when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP
+            KeyEvent.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN
+            else -> return false
+        }
+        val multiline = view is EditText && (view.inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
+        if (multiline || event.action != KeyEvent.ACTION_DOWN) return false
+
+        val next = view.focusSearch(direction)
+        return next?.requestFocus(direction) ?: false
+    }
+
+    // White ring with a dark edge inside, visible on light and dark backgrounds and on the app's
+    // orange buttons alike
+    private fun createRing(): Drawable {
+        val radius = PixelUtil.toPixelFromDIP(RADIUS_DP)
+        val outer = GradientDrawable().apply {
+            cornerRadius = radius
+            setStroke(PixelUtil.toPixelFromDIP(OUTER_DP).toInt(), Color.WHITE)
+        }
+        val inner = GradientDrawable().apply {
+            cornerRadius = radius
+            setStroke(PixelUtil.toPixelFromDIP(INNER_DP).toInt(), INNER_COLOR)
+        }
+        val inset = PixelUtil.toPixelFromDIP(OUTER_DP).toInt()
+        return LayerDrawable(arrayOf(outer, inner)).apply {
+            setLayerInset(1, inset, inset, inset, inset)
+        }
+    }
+
+    private companion object {
+        const val OUTER_DP = 3f
+        const val INNER_DP = 1.5f
+        const val RADIUS_DP = 6f
+        const val COVER_RATIO = 0.9f
+        val INNER_COLOR = Color.parseColor("#1E1E1E")
+    }
+}

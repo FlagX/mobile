@@ -3,6 +3,7 @@ package com.incyclist.app
 import android.os.Bundle // Required for onCreate
 import android.content.Intent
 import android.content.res.Configuration
+import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -20,6 +21,16 @@ class MainActivity : ReactActivity() {
      */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(null)
+        DpadNavigation(this).attach()
+    }
+
+    /**
+     * Passes the keys of a TV remote / D-pad to JS (RemoteKeysModule), which may consume the
+     * direction keys while a screen uses them itself.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (RemoteKeysModule.handleKeyEvent(event)) return true
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
