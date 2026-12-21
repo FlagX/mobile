@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { getGestureHintContent } from './gestureHintContent';
 import { LARGE_LOAD_INCREMENT } from '../../hooks/ride/useRideGestures';
 
@@ -75,5 +76,29 @@ describe('getGestureHintContent', () => {
         const content = getGestureHintContent({ workoutAttached: false, loadButtonMode: 'hidden', loadIncrementPct: 1, swipesLocked: true });
 
         expect(content).toBeNull();
+    });
+
+    describe('on a TV', () => {
+        beforeEach(() => {
+            jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        });
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        test('names the remote\'s arrow keys instead of swipes', () => {
+            const content = getGestureHintContent({ workoutAttached: true, loadButtonMode: 'power', loadIncrementPct: 1 });
+
+            expect(content?.legendIntro).toBe('Use the arrow keys of your remote to control your workout:');
+            expect(content?.legend[0].description).toMatch(/^Press left or right/);
+            expect(content?.legend[1].description).toMatch(/^Press up or down/);
+        });
+
+        test('keeps the legend when swipes are locked, as the lock does not apply to the keys', () => {
+            const content = getGestureHintContent({ workoutAttached: true, loadButtonMode: 'power', loadIncrementPct: 1, swipesLocked: true });
+
+            expect(content?.legend).toHaveLength(2);
+        });
     });
 });

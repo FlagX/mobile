@@ -25,10 +25,13 @@ export const useRideSwipeProtection = (
     const { gesture: pan, feedback, showFeedback, loadIncrement, onRemoteDirection } = useRideGestures({ swipesLocked: locked });
 
     // TV remote (Android TV / Fire TV): while riding, the direction keys do what the swipes do,
-    // and the menu key toggles the Ride Menu like Back (useRideBackHandler). While the menu is
-    // open or the start overlay is shown, the keys move the focus as usual.
+    // and the menu key toggles the Ride Menu like Back (useRideBackHandler). While the menu, the
+    // start overlay or the gesture hint is shown, the keys move the focus as usual.
     const riding = !!displayProps && enabled;
     const menuOpen = !!displayProps?.menuProps;
+    const hintShown = !!displayProps?.gestureHint?.visible;
+    // the keys move the focus (in the menu, to the hint's "Got it") instead of adjusting the ride
+    const keysMoveFocus = menuOpen || hintShown;
     const onRemoteKey = useCallback((event: RemoteKeyEvent) => {
         switch (event.key) {
             case 'up':
@@ -36,7 +39,7 @@ export const useRideSwipeProtection = (
             case 'left':
             case 'right':
                 // a held key repeats - one adjustment per press, like one per swipe
-                if (riding && !menuOpen && event.repeatCount === 0) onRemoteDirection(event.key);
+                if (riding && !keysMoveFocus && event.repeatCount === 0) onRemoteDirection(event.key);
                 break;
             case 'menu':
                 if (!riding) break;
@@ -46,8 +49,8 @@ export const useRideSwipeProtection = (
             default:
                 break;
         }
-    }, [riding, menuOpen, onRemoteDirection, refService]);
-    useRemoteKeys(onRemoteKey, { captureDirectionKeys: riding && !menuOpen });
+    }, [riding, menuOpen, keysMoveFocus, onRemoteDirection, refService]);
+    useRemoteKeys(onRemoteKey, { captureDirectionKeys: riding && !keysMoveFocus });
 
     const onToggleSwipeLock = useCallback(
         (source: SwipeLockSource) => refService.current?.onToggleSwipeLock(source),

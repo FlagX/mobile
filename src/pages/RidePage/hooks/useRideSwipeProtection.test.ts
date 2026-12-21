@@ -110,6 +110,16 @@ describe('useRideSwipeProtection', () => {
             expect(lastRemoteKeys()[1]).toEqual({ captureDirectionKeys: false });
         });
 
+        it('leaves the direction keys to the focus while the gesture hint is shown', () => {
+            renderHook(() => useRideSwipeProtection({ gestureHint: { visible: true } } as any, refService));
+
+            expect(lastRemoteKeys()[1]).toEqual({ captureDirectionKeys: false });
+            pressKey('up');
+            pressKey('menu');
+            expect(mockOnRemoteDirection).not.toHaveBeenCalled();
+            expect(service.onMenuOpen).toHaveBeenCalledTimes(1);
+        });
+
         it('toggles the Ride Menu with the menu key, and leaves the keys to the menu while it is open', () => {
             const { rerender } = renderHook(
                 ({ props }: any) => useRideSwipeProtection(props, refService),
