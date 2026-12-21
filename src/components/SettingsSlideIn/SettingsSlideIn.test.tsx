@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { BackHandler, Platform, StyleSheet } from 'react-native';
 import * as SafeAreaContext from 'react-native-safe-area-context';
 import { SettingsSlideIn, computeCompactRowHeight } from './SettingsSlideIn';
 import { SettingsSectionItem } from './types';
@@ -70,6 +70,39 @@ describe('SettingsSlideIn', () => {
 
         fireEvent.press(getByTestId('settings-backdrop'));
         expect(onClose).toHaveBeenCalled();
+    });
+
+    describe('Android Back', () => {
+        let backListeners: Array<() => boolean>;
+
+        beforeEach(() => {
+            backListeners = [];
+            jest.replaceProperty(Platform, 'OS', 'android');
+            jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, listener) => {
+                backListeners.push(listener as () => boolean);
+                return { remove: () => { backListeners = backListeners.filter(l => l !== listener); } };
+            });
+        });
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        it('closes the panel while it is open, instead of leaving the app', () => {
+            const onClose = jest.fn();
+            render(<SettingsSlideIn visible={true} sections={MOCK_SECTIONS} onClose={onClose} onSectionPress={jest.fn()} />);
+
+            expect(backListeners).toHaveLength(1);
+            expect(backListeners[0]()).toBe(true);
+            expect(onClose).toHaveBeenCalledTimes(1);
+        });
+
+        it('leaves Back alone while the panel is closed', () => {
+            const { rerender } = render(<SettingsSlideIn visible={true} sections={MOCK_SECTIONS} onClose={jest.fn()} onSectionPress={jest.fn()} />);
+            rerender(<SettingsSlideIn visible={false} sections={MOCK_SECTIONS} onClose={jest.fn()} onSectionPress={jest.fn()} />);
+
+            expect(backListeners).toHaveLength(0);
+        });
     });
 
     describe('computeCompactRowHeight', () => {
