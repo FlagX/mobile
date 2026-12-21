@@ -217,19 +217,24 @@ export const Video = (props: VideoProps) => {
         if (refInfo.current.ended) {
             return;
         }
+
+        const time = data.currentTime;
+        const bufferedAhead = Math.max(0, (data.playableDuration ?? 0) - time);
+        // also kept while loading, as onLoaded reports it. A report from before the seek to the
+        // start position describes a different part of the video
+        if (refInfo.current.loaded || time >= (startTime ?? 0) - 1) {
+            refInfo.current.bufferedTime = bufferedAhead;
+        }
+
         if (!refInfo.current.loaded) {
             return;
         }
 
-        const time = data.currentTime;
         refInfo.current.currentTime = time;
-        
-        const bufferedAhead = Math.max(0, (data.playableDuration ?? 0) - time);
-        refInfo.current.bufferedTime = bufferedAhead;
-        
+
         const event: VideoPlaybackEvent = { bufferedTime: bufferedAhead };
         onPlaybackUpdate?.(time, refInfo.current.currentRate, event);
-    }, [logEvent, onPlaybackUpdate]);
+    }, [logEvent, onPlaybackUpdate, startTime]);
 
     const handleBuffer = useCallback((data: OnBufferData) => {
         if (!refInfo?.current?.loaded)  {

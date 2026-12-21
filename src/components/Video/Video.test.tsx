@@ -58,6 +58,31 @@ describe('Video start check', () => {
         jest.useRealTimers();
     });
 
+    describe('buffered time reported when loaded', () => {
+
+        const progress = (currentTime: number, playableDuration: number) => {
+            act(() => { lastViewProps().onProgress({ currentTime, playableDuration }); });
+        };
+
+        test('includes what was buffered while loading', () => {
+            mount();
+            fire('onLoad');
+            progress(0, 12);
+            fire('onSeek', { currentTime: 0.1 });
+
+            expect(onLoaded).toHaveBeenCalledWith(12);
+        });
+
+        test('ignores reports from before the seek to the start position', () => {
+            mount({ startTime: 100 });
+            fire('onLoad');
+            progress(0, 30);
+            act(() => { jest.advanceTimersByTime(VIDEO_SEEK_TIMEOUT_MS); });
+
+            expect(onLoaded).toHaveBeenCalledWith(0);
+        });
+    });
+
     describe('without startTime (bootstrap seek)', () => {
 
         test('seeks to 0.1 on load', () => {
