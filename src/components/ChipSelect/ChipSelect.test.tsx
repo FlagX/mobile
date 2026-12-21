@@ -55,6 +55,11 @@ describe('ChipSelect', () => {
         expect(MOCK_CHIP_SELECT_PROPS.onValueChange).not.toHaveBeenCalled();
     });
 
+    it('renders with a D-pad target right of the last chip', () => {
+        const { getByText } = render(<ChipSelect {...MOCK_CHIP_SELECT_PROPS} nextFocusRight={42} />);
+        expect(getByText('Metric')).toBeTruthy();
+    });
+
     it('tapping a chip calls onValueChange with the correct value', () => {
         const { getByText } = render(<ChipSelect {...MOCK_CHIP_SELECT_PROPS} />);
         const chip = getByText('Imperial');

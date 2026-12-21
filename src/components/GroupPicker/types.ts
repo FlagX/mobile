@@ -13,4 +13,7 @@ export interface GroupPickerProps {
     // list screen's group filter, where a not-yet-existing group is meaningless.
     allowNew?: boolean;
     onValueChange: (group: string) => void;
+    // With a D-pad or TV remote: where right from the last chip leads (a view's tag, see
+    // ChipSelect). Only in the <=5-groups chip rendering.
+    nextFocusRight?: number;
 }

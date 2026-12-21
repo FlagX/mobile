@@ -18,7 +18,7 @@ const LABEL_MARGIN = 8;
  * cannot be selected, and shows its message as a caption below the chip.
  */
 export const ChipSelect = (props: ChipSelectProps) => {
-    const { label, options, labelWidth = 100, disabled = false, chipMinHeight, dense = false, labelTextStyle, wrap = false } = props;
+    const { label, options, labelWidth = 100, disabled = false, chipMinHeight, dense = false, labelTextStyle, wrap = false, nextFocusRight } = props;
     const { logEvent } = useLogging('ChipSelect');
 
     const [selectedValue, setSelectedValue] = useState<string | undefined>(
@@ -103,6 +103,7 @@ export const ChipSelect = (props: ChipSelectProps) => {
                                     ]}
                                     onPress={() => handleSelect(normalized.label)}
                                     disabled={optionDisabled}
+                                    nextFocusRight={isLast ? nextFocusRight : undefined}
                                 >
                                     <Text style={styles.chipText}>{normalized.label}</Text>
                                 </TouchableOpacity>
