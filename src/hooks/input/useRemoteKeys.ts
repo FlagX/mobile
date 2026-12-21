@@ -4,7 +4,7 @@ import { NativeEventEmitter, NativeModules } from 'react-native';
 /** Sent by the native RemoteKeys module (Android) for every key press of a TV remote or D-pad. */
 export const REMOTE_KEY_EVENT = 'remoteKeyDown';
 
-export type RemoteKey = 'up' | 'down' | 'left' | 'right' | 'select' | 'menu' | 'playPause' | 'fastForward' | 'rewind';
+export type RemoteKey = 'up' | 'down' | 'left' | 'right' | 'select' | 'menu' | 'playPause' | 'play' | 'pause' | 'fastForward' | 'rewind';
 
 export interface RemoteKeyEvent {
     key: RemoteKey;

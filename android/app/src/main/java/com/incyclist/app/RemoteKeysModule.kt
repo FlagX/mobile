@@ -81,8 +81,21 @@ class RemoteKeysModule(reactContext: ReactApplicationContext) :
             KeyEvent.KEYCODE_ENTER to "select",
             KeyEvent.KEYCODE_MENU to "menu",
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE to "playPause",
+            KeyEvent.KEYCODE_MEDIA_PLAY to "play",
+            KeyEvent.KEYCODE_MEDIA_PAUSE to "pause",
             KeyEvent.KEYCODE_MEDIA_FAST_FORWARD to "fastForward",
             KeyEvent.KEYCODE_MEDIA_REWIND to "rewind",
+        )
+
+        // The app has no media session of its own: passed on, the media keys reached the session
+        // of another app (on Fire TV, Amazon's), which could start or stop its playback. They
+        // are kept while the app is in front; the ride page uses them.
+        private val MEDIA_KEYS = setOf(
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            KeyEvent.KEYCODE_MEDIA_PLAY,
+            KeyEvent.KEYCODE_MEDIA_PAUSE,
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
+            KeyEvent.KEYCODE_MEDIA_REWIND,
         )
 
         private val DIRECTION_KEYS = setOf(
@@ -101,7 +114,7 @@ class RemoteKeysModule(reactContext: ReactApplicationContext) :
             val module = instance?.get() ?: return false
 
             if (event.action == KeyEvent.ACTION_DOWN) module.emit(key, event.repeatCount)
-            return captureDirectionKeys && event.keyCode in DIRECTION_KEYS
+            return event.keyCode in MEDIA_KEYS || (captureDirectionKeys && event.keyCode in DIRECTION_KEYS)
         }
     }
 }

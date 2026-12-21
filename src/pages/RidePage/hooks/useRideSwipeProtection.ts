@@ -3,7 +3,7 @@ import type { RefObject } from 'react';
 import type { AnyRidePageDisplayProps, IRidePageService, SwipeLockSource } from 'incyclist-services';
 import { useRideBackHandler } from './useRideBackHandler';
 import { composeSwipeGestures, useRemoteKeys, useRideGestures, useSwipeLockGesture } from '../../../hooks';
-import type { RemoteKeyEvent } from '../../../hooks';
+import type { RemoteKey, RemoteKeyEvent } from '../../../hooks';
 
 /**
  * Wires the swipe protection of the page service (INC-134) into a ride page, identical for the
@@ -32,6 +32,25 @@ export const useRideSwipeProtection = (
     const hintShown = !!displayProps?.gestureHint?.visible;
     // the keys move the focus (in the menu, to the hint's "Got it") instead of adjusting the ride
     const keysMoveFocus = menuOpen || hintShown;
+    // paused, or the menu offers Resume - the ride may still be 'Started' (not pedalled yet), which
+    // pausing leaves as it is, but shows the menu with Resume
+    const paused = displayProps?.rideState === 'Paused' || displayProps?.menuProps?.showResume === true;
+
+    // The remote's media keys: Play/Pause pauses and resumes the ride (also with the menu open).
+    // Fast Forward / Rewind step through an attached workout like right/left; without a workout
+    // right/left change the load in big steps, which these keys don't suggest, so they do nothing.
+    const onMediaKey = useCallback((key: RemoteKey) => {
+        const service = refService.current;
+        if (!riding || !service) return;
+        const pause = key === 'pause' || (key === 'playPause' && !paused);
+        const resume = key === 'play' || (key === 'playPause' && paused);
+        if (pause && !paused) service.onPause();
+        else if (resume && paused) service.onResume();
+        else if ((key === 'fastForward' || key === 'rewind') && !keysMoveFocus && service.isWorkoutAttached()) {
+            onRemoteDirection(key === 'fastForward' ? 'right' : 'left');
+        }
+    }, [riding, paused, keysMoveFocus, onRemoteDirection, refService]);
+
     const onRemoteKey = useCallback((event: RemoteKeyEvent) => {
         switch (event.key) {
             case 'up':
@@ -46,10 +65,17 @@ export const useRideSwipeProtection = (
                 if (menuOpen) refService.current?.onMenuClose();
                 else refService.current?.onMenuOpen();
                 break;
+            case 'playPause':
+            case 'play':
+            case 'pause':
+            case 'fastForward':
+            case 'rewind':
+                if (event.repeatCount === 0) onMediaKey(event.key);
+                break;
             default:
                 break;
         }
-    }, [riding, menuOpen, keysMoveFocus, onRemoteDirection, refService]);
+    }, [riding, menuOpen, keysMoveFocus, onRemoteDirection, onMediaKey, refService]);
     useRemoteKeys(onRemoteKey, { captureDirectionKeys: riding && !keysMoveFocus });
 
     const onToggleSwipeLock = useCallback(

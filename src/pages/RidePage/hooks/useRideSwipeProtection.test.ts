@@ -23,6 +23,9 @@ const service = {
     onToggleSwipeLock: jest.fn(),
     onUndoStepBurst: jest.fn(),
     onUndoLoadBurst: jest.fn(),
+    onPause: jest.fn(),
+    onResume: jest.fn(),
+    isWorkoutAttached: jest.fn(() => false),
 };
 const refService: any = { current: service };
 
@@ -135,6 +138,53 @@ describe('useRideSwipeProtection', () => {
 
             pressKey('menu');
             expect(service.onMenuClose).toHaveBeenCalledTimes(1);
+        });
+
+        it('pauses and resumes the ride with Play/Pause, also with the menu open', () => {
+            const { rerender } = renderHook(
+                ({ props }: any) => useRideSwipeProtection(props, refService),
+                { initialProps: { props: { rideState: 'Active' } } }
+            );
+            pressKey('playPause');
+            pressKey('pause');
+            expect(service.onPause).toHaveBeenCalledTimes(2);
+            pressKey('play');
+            expect(service.onResume).not.toHaveBeenCalled();
+
+            rerender({ props: { rideState: 'Paused', menuProps: {} } });
+            pressKey('playPause');
+            pressKey('play');
+            expect(service.onResume).toHaveBeenCalledTimes(2);
+            pressKey('pause');
+            expect(service.onPause).toHaveBeenCalledTimes(2);
+        });
+
+        it('resumes with Play/Pause while the menu offers Resume, before the ride is active', () => {
+            renderHook(() => useRideSwipeProtection({ rideState: 'Started', menuProps: { showResume: true } } as any, refService));
+            pressKey('playPause');
+            expect(service.onResume).toHaveBeenCalledTimes(1);
+            expect(service.onPause).not.toHaveBeenCalled();
+        });
+
+        it('ignores the media keys while the start overlay is shown', () => {
+            renderHook(() => useRideSwipeProtection({ rideState: 'Started', startOverlayProps: {} } as any, refService));
+            pressKey('playPause');
+            expect(service.onPause).not.toHaveBeenCalled();
+        });
+
+        it('steps through an attached workout with Fast Forward / Rewind, and does nothing without one', () => {
+            renderHook(() => useRideSwipeProtection({ rideState: 'Active' } as any, refService));
+            pressKey('fastForward');
+            expect(mockOnRemoteDirection).not.toHaveBeenCalled();
+
+            service.isWorkoutAttached.mockReturnValue(true);
+            pressKey('fastForward');
+            pressKey('rewind');
+            pressKey('rewind', 1);
+            expect(mockOnRemoteDirection).toHaveBeenNthCalledWith(1, 'right');
+            expect(mockOnRemoteDirection).toHaveBeenNthCalledWith(2, 'left');
+            expect(mockOnRemoteDirection).toHaveBeenCalledTimes(2);
+            service.isWorkoutAttached.mockReturnValue(false);
         });
     });
 });
