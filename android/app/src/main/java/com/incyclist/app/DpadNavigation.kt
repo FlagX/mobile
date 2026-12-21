@@ -36,6 +36,7 @@ import kotlin.math.abs
  *   touch never show it.
  * - React Native's ScrollView doesn't scroll a focused view into sight; it is asked to here. A
  *   ScrollView that gets the focus itself passes it on to its first view (moveIntoScrollView).
+ *   Up/down scroll a list to its rows out of view before leaving it (scrollToHiddenViews).
  * - the direction keys move the focus to the next view in that direction before a ScrollView or a
  *   single-line text field handles them: a ScrollView only searched inside itself, and a text field
  *   kept the focus (left/right still move its cursor, and leave it at the start / end of the text).
@@ -268,7 +269,60 @@ class DpadNavigation(private val activity: Activity) {
         } ?: return false
 
         val next = search(view, direction)
+        if (scrollToHiddenViews(view, next, direction)) return true
         return next?.requestFocus(direction) ?: false
+    }
+
+    /**
+     * On Android a list (FlatList) detaches the rows scrolled out of its view
+     * (removeClippedSubviews), so they aren't there to move the focus to: after scrolling down,
+     * up from the first row in view went to the filter above the list, and the rows above could
+     * not be reached any more. When up/down would leave the ScrollView that holds the focused view
+     * (or is it), and it can still scroll that way, it is scrolled by a third of its height instead
+     * - which attaches the rows coming into view - and the focus moves on to the nearest of them.
+     * Content without anything to focus (long text) is scrolled the same way, press by press,
+     * before the focus leaves it.
+     *
+     * @return whether the key was used for scrolling
+     */
+    private fun scrollToHiddenViews(view: View, next: View?, direction: Int): Boolean {
+        if (direction != View.FOCUS_UP && direction != View.FOCUS_DOWN) return false
+        val scroll = enclosingScrollView(view) ?: return false
+        if (next != null && isInside(next, scroll)) return false
+        val sign = if (direction == View.FOCUS_UP) -1 else 1
+        if (!scroll.canScrollVertically(sign)) return false
+
+        scroll.scrollBy(0, sign * maxOf(view.height, scroll.height / 3))
+        focusRevealed(view, scroll, direction, REVEAL_FRAMES)
+        return true
+    }
+
+    // The rows scrolled into view are attached on one of the next frames
+    private fun focusRevealed(view: View, scroll: ScrollView, direction: Int, framesLeft: Int) {
+        scroll.postOnAnimation {
+            if (!view.isFocused) return@postOnAnimation
+            val revealed = search(view, direction)
+            if (revealed != null && isInside(revealed, scroll)) revealed.requestFocus(direction)
+            else if (framesLeft > 1) focusRevealed(view, scroll, direction, framesLeft - 1)
+        }
+    }
+
+    private fun enclosingScrollView(view: View): ScrollView? {
+        var current: View? = view
+        while (current != null) {
+            if (current is ScrollView) return current
+            current = current.parent as? View
+        }
+        return null
+    }
+
+    private fun isInside(view: View, ancestor: View): Boolean {
+        var current: View? = view
+        while (current != null) {
+            if (current === ancestor) return true
+            current = current.parent as? View
+        }
+        return false
     }
 
     /**
@@ -361,6 +415,8 @@ class DpadNavigation(private val activity: Activity) {
         const val INNER_DP = 1.5f
         const val RADIUS_DP = 6f
         const val COVER_RATIO = 0.9f
+        // how many frames to wait for rows scrolled into view (scrollToHiddenViews)
+        const val REVEAL_FRAMES = 5
         // a key on a text field moves the focus right away; anything later took it otherwise
         const val KEY_TIMEOUT_MS = 500L
         val INNER_COLOR = Color.parseColor("#1E1E1E")
