@@ -1,5 +1,5 @@
 import React from 'react';
-import { TouchableOpacity, View, StyleSheet, Text } from 'react-native';
+import { TouchableOpacity, View, StyleSheet, Text, Platform } from 'react-native';
 import { TNavigationItem } from './types';
 import { colors } from '../../theme/colors';
 import { useLogging } from '../../hooks';
@@ -30,6 +30,8 @@ export const NavigationItem = (props: Props) => {
         <TouchableOpacity
             style={[styles.container, selected && styles.selected]}
             onPress={() => onPressHandler(item)}
+            // on a TV, a new page starts with the focus on its own item (see Button.preferredFocus)
+            hasTVPreferredFocus={Platform.isTV && !!selected}
         >
             <View style={selected ? styles.selectedContent : styles.normalContent}>
                 <View>{children}</View>

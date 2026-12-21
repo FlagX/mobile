@@ -48,6 +48,18 @@ class DpadNavigation(private val activity: Activity) {
 
     private val focusListener = ViewTreeObserver.OnGlobalFocusChangeListener { oldFocus, newFocus -> onFocus(oldFocus, newFocus) }
 
+    // A view that requests the focus while it is being attached - a new page's focused element
+    // (hasTVPreferredFocus) - gets it without a focus change being reported, and possibly after
+    // the last layout. So it is checked before every frame: finding the focused view only follows
+    // the chain of focused children, which is cheap.
+    private fun preDrawListener(root: View) = ViewTreeObserver.OnPreDrawListener {
+        val focused = root.findFocus()
+        if (focused != null && focused !== highlighted?.get() && !focused.isInTouchMode) {
+            onFocus(null, focused)
+        }
+        true
+    }
+
     private val touchModeListener = ViewTreeObserver.OnTouchModeChangeListener { inTouchMode ->
         if (inTouchMode) clearHighlight()
     }
@@ -68,6 +80,7 @@ class DpadNavigation(private val activity: Activity) {
         observedRoots[root] = true
         observer.addOnGlobalFocusChangeListener(focusListener)
         observer.addOnTouchModeChangeListener(touchModeListener)
+        observer.addOnPreDrawListener(preDrawListener(root))
         observer.addOnWindowFocusChangeListener { hasFocus ->
             if (!hasFocus) observeModals(root)
         }

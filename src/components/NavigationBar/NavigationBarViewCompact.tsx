@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, Text, TouchableOpacity, Platform } from 'react-native';
 import { NavigationBarViewCompactProps, TNavigationItem } from './types';
 import { colors, textSizes } from '../../theme';
 import {
@@ -53,6 +53,8 @@ const CompactNavItem = ({ item, label, selected,disabled=false, onPress }: Compa
         <TouchableOpacity
             style={styles.navItemContainer}
             onPress={() => onPress(item)}
+            // on a TV, a new page starts with the focus on its own item (see Button.preferredFocus)
+            hasTVPreferredFocus={Platform.isTV && selected}
             accessibilityRole="button"
             accessibilityState={{ selected }}
             accessibilityLabel={label || item}
