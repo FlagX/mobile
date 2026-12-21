@@ -36,6 +36,7 @@ import kotlin.math.abs
  * - the direction keys move the focus to the next view in that direction before a ScrollView or a
  *   single-line text field handles them: a ScrollView only searched inside itself, and a text field
  *   kept the focus (left/right still move its cursor, and leave it at the start / end of the text).
+ *   The keys go to the nearest view in their direction (see search).
  * - the video player of a ride and maps take the focus and keep the D-pad keys for themselves, so
  *   the focus could not get past them. They are taken out of the focus order when they get it, and
  *   the focus moves on to the next view in the same direction.
@@ -241,8 +242,75 @@ class DpadNavigation(private val activity: Activity) {
             else -> null
         } ?: return false
 
-        val next = view.focusSearch(direction)
+        val next = search(view, direction)
         return next?.requestFocus(direction) ?: false
+    }
+
+    /**
+     * The nearest view in the key's direction, among the views entirely on that side of the focused
+     * one. Android's own search weighs a sideways offset so heavily that from a row as wide as the
+     * page, up went past a button just above it at the side ("Import Routes" above the filter bar)
+     * to a tab in the middle of the top bar. And a view that only ends further in that direction
+     * counted as being there: down from the last of three buttons went to a link in the column
+     * next to them, not to the dialog's buttons, and right from that button went up to a link
+     * above it instead of to the column next to it.
+     *
+     * Views level with the focused one (overlapping it across the direction) come first, the
+     * nearest of them; otherwise the one Android's weighting picks. An explicit nextFocus... id,
+     * or no view entirely on that side, leaves it to Android's search.
+     */
+    private fun search(view: View, direction: Int): View? {
+        val root = view.rootView as? ViewGroup
+        if (explicitNextFocusId(view, direction) != View.NO_ID || root == null) return view.focusSearch(direction)
+
+        val from = rectIn(root, view)
+        val focusables = ArrayList<View>()
+        root.addFocusables(focusables, direction)
+        val candidates = focusables
+            .filter { it !== view && it.isShown && it.width > 0 && it.height > 0 && findNotNavigable(it) == null }
+            .map { it to rectIn(root, it) }
+            .filter { (_, r) -> distance(from, r, direction) >= 0 }
+        if (candidates.isEmpty()) return view.focusSearch(direction)
+
+        val vertical = direction == View.FOCUS_UP || direction == View.FOCUS_DOWN
+        // how far a view is off the focused one's line, and from where the focused view starts
+        val offset = { r: Rect -> if (vertical) abs(r.centerX() - from.centerX()) else abs(r.centerY() - from.centerY()) }
+        val startOffset = { r: Rect -> if (vertical) abs(r.left - from.left) else abs(r.top - from.top) }
+        val level = candidates.filter { (_, r) ->
+            if (vertical) r.left < from.right && r.right > from.left else r.top < from.bottom && r.bottom > from.top
+        }
+        val best = if (level.isNotEmpty()) {
+            // of a row at the same distance, the one that starts nearest to where the focused view starts
+            level.minWithOrNull(compareBy({ distance(from, it.second, direction) }, { startOffset(it.second) }, { offset(it.second) }))
+        } else {
+            // Android's FocusFinder weighting
+            candidates.minByOrNull { (_, r) ->
+                val d = distance(from, r, direction).toLong()
+                13L * d * d + offset(r).toLong() * offset(r)
+            }
+        }
+        return best?.first
+    }
+
+    private fun explicitNextFocusId(view: View, direction: Int): Int = when (direction) {
+        View.FOCUS_UP -> view.nextFocusUpId
+        View.FOCUS_DOWN -> view.nextFocusDownId
+        View.FOCUS_LEFT -> view.nextFocusLeftId
+        else -> view.nextFocusRightId
+    }
+
+    // How far `to` is from `from` in the direction; negative if it isn't entirely on that side
+    private fun distance(from: Rect, to: Rect, direction: Int): Int = when (direction) {
+        View.FOCUS_UP -> from.top - to.bottom
+        View.FOCUS_DOWN -> to.top - from.bottom
+        View.FOCUS_LEFT -> from.left - to.right
+        else -> to.left - from.right
+    }
+
+    private fun rectIn(root: ViewGroup, view: View): Rect {
+        val rect = Rect(0, 0, view.width, view.height)
+        root.offsetDescendantRectToMyCoords(view, rect)
+        return rect
     }
 
     // White ring with a dark edge inside, visible on light and dark backgrounds and on the app's
