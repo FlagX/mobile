@@ -52,7 +52,7 @@ interface CompactNavItemProps {
 const CompactNavItem = ({ item, label, selected, preferredFocus, disabled=false, onPress }: CompactNavItemProps) => {
     return (
         <TouchableOpacity
-            style={styles.navItemContainer}
+            style={[styles.navItemContainer, TV && styles.navItemContainerTV]}
             onPress={() => onPress(item)}
             // on a TV, a new page starts with the focus on its own item (see Button.preferredFocus)
             hasTVPreferredFocus={Platform.isTV && preferredFocus}
@@ -63,7 +63,7 @@ const CompactNavItem = ({ item, label, selected, preferredFocus, disabled=false,
             <View style={styles.content}>
                 <View style={styles.iconWrapper}>{renderIcon(item, selected,disabled)}</View>
                 {label!=null && (
-                    <Text style={[styles.itemLabel, disabled && styles.itemLabelDisabled, selected && styles.itemLabelSelected]}>
+                    <Text style={[styles.itemLabel, TV && styles.itemLabelTV, disabled && styles.itemLabelDisabled, selected && styles.itemLabelSelected]}>
                         {label}
                     </Text>
                 )}
@@ -87,8 +87,8 @@ export const NavigationBarViewCompact = (props: NavigationBarViewCompactProps) =
     const rightItems: TNavigationItem[] = showExit ? ['exit','settings', 'user' ] : ['settings', 'user' ];
 
     return (
-        <View style={[styles.container, style]}>
-            <View style={styles.leftItemsContainer}>
+        <View style={[styles.container, TV && styles.containerTV, style]}>
+            <View style={[styles.leftItemsContainer, TV && styles.itemsContainerTV]}>
                 {leftItems.map(({ item, label }) => (
                     <CompactNavItem
                         key={item}
@@ -101,7 +101,7 @@ export const NavigationBarViewCompact = (props: NavigationBarViewCompactProps) =
                     />
                 ))}
             </View>
-            <View style={styles.rightItemsContainer}>
+            <View style={[styles.rightItemsContainer, TV && styles.itemsContainerTV]}>
                 {rightItems.map((item) => (
                     <CompactNavItem
                         key={item}
@@ -116,6 +116,11 @@ export const NavigationBarViewCompact = (props: NavigationBarViewCompactProps) =
         </View>
     );
 };
+
+// On a TV, the focus ring is drawn inside the focused item. The items fill the bar's height there
+// and get more room at the sides, so the ring doesn't run through the icon and label; the label
+// drops Android's font padding, which put it below the middle.
+const TV = Platform.isTV;
 
 const styles = StyleSheet.create({
     container: {
@@ -159,6 +164,19 @@ const styles = StyleSheet.create({
         color: colors.background,
         fontSize: textSizes.smallText,
         marginLeft: 4,
+    },
+    containerTV: {
+        paddingVertical: 4,
+    },
+    itemsContainerTV: {
+        alignSelf: 'stretch',
+    },
+    navItemContainerTV: {
+        paddingHorizontal: 14,
+    },
+    itemLabelTV: {
+        includeFontPadding: false,
+        textAlignVertical: 'center',
     },
     itemLabelSelected: {
         color: colors.iconSelected,
