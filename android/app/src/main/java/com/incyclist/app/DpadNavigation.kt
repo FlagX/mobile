@@ -352,12 +352,12 @@ class DpadNavigation(private val activity: Activity) {
         val root = view.rootView as? ViewGroup
         if (explicitNextFocusId(view, direction) != View.NO_ID || root == null) return view.focusSearch(direction)
 
-        val from = rectIn(root, view)
+        val from = rectIn(view)
         val focusables = ArrayList<View>()
         root.addFocusables(focusables, direction)
         val candidates = focusables
             .filter { it !== view && it.isShown && it.width > 0 && it.height > 0 && findNotNavigable(it) == null }
-            .map { it to rectIn(root, it) }
+            .map { it to rectIn(it) }
             .filter { (_, r) -> distance(from, r, direction) >= 0 }
         if (candidates.isEmpty()) return view.focusSearch(direction)
 
@@ -396,10 +396,14 @@ class DpadNavigation(private val activity: Activity) {
         else -> to.left - from.right
     }
 
-    private fun rectIn(root: ViewGroup, view: View): Rect {
-        val rect = Rect(0, 0, view.width, view.height)
-        root.offsetDescendantRectToMyCoords(view, rect)
-        return rect
+    // The view's bounds in its window. Not offsetDescendantRectToMyCoords: that counts the view's
+    // own scroll as well, and a right-aligned single-line text field scrolls its text far to the
+    // side - the field ended up a million pixels to the left, and never counted as below or
+    // above anything (the Start / Reality fields of a route with segments could not be reached).
+    private fun rectIn(view: View): Rect {
+        val location = IntArray(2)
+        view.getLocationInWindow(location)
+        return Rect(location[0], location[1], location[0] + view.width, location[1] + view.height)
     }
 
     // White ring with a dark edge inside, visible on light and dark backgrounds and on the app's
