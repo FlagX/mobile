@@ -5,7 +5,7 @@ import { textSizes } from '../../theme/textSizes';
 import { EditNumberProps } from './types';
 import { CHAR_WIDTH_MULTIPLIER } from '../../utils/ui'; // Import shared constant
 import { useLogging } from '../../hooks';
-import { editTextInPlace } from '../../utils/keyboard';
+import { editTextInPlace, numberKeyboardType } from '../../utils/keyboard';
 import { normalizeNumberInput } from '../../utils/numberInput';
 
 const LABEL_MARGIN = 8;
@@ -131,7 +131,7 @@ export const EditNumber = ({
                     onChangeText={handleChangeText}
                     onBlur={handleCommit}
                     onEndEditing={handleCommit}
-                    keyboardType="numeric"
+                    keyboardType={numberKeyboardType(digits > 0)}
                     editable={!disabled}
                 />
                 {!!unit && <Text style={styles.unit}>{unit}</Text>}
