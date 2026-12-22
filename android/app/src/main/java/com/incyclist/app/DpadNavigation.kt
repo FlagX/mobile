@@ -85,6 +85,9 @@ class DpadNavigation(private val activity: Activity) {
     private var keyedTextField: WeakReference<View>? = null
     private var keyedTextFieldAt = 0L
 
+    // set while a text field gets its focus back (restoreFocusIfLostWithoutKey)
+    private var restoringFocus = false
+
     private val keyListener = View.OnKeyListener { view, keyCode, event ->
         if (view is EditText) {
             keyedTextField = WeakReference(view)
@@ -130,7 +133,7 @@ class DpadNavigation(private val activity: Activity) {
         // new focus is then only found before the next frame (preDrawListener)
         val previous = oldFocus ?: highlighted?.get()
         clearHighlight()
-        if (previous is EditText && previous !== view && previous.rootView === (view?.rootView ?: previous.rootView)) {
+        if (!restoringFocus && previous is EditText && previous !== view && previous.rootView === (view?.rootView ?: previous.rootView)) {
             restoreFocusIfLostWithoutKey(previous)
         }
         if (view == null || view.isInTouchMode) return
@@ -246,13 +249,22 @@ class DpadNavigation(private val activity: Activity) {
         previousForeground = null
     }
 
+    // The view the focus jumped to may be a text field as well. It loses the focus without a key when
+    // the focus is given back, but must not get it back in turn: the two took it from each other forever.
     private fun restoreFocusIfLostWithoutKey(textField: View) {
         if (!textField.isAttachedToWindow || !textField.isShown || textField.isInTouchMode) return
         val keyed = keyedTextField?.get() === textField && SystemClock.uptimeMillis() - keyedTextFieldAt < KEY_TIMEOUT_MS
         if (keyed) return
 
         textField.post {
-            if (textField.isAttachedToWindow && textField.isShown && !textField.isInTouchMode) textField.requestFocus()
+            if (!textField.isAttachedToWindow || !textField.isShown || textField.isInTouchMode) return@post
+            // the focus change is reported (focusListener) before requestFocus returns
+            restoringFocus = true
+            try {
+                textField.requestFocus()
+            } finally {
+                restoringFocus = false
+            }
         }
     }
 
