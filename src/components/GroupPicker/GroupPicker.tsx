@@ -8,9 +8,11 @@ import { GroupPickerProps } from './types';
 import { editTextInPlace } from '../../utils/keyboard';
 
 // Same threshold `RouteDetailsView` uses for its segment picker
-// (SEGMENT_CHIP_THRESHOLD) — ChipSelect's chip row never wraps
-// (`ChipSelect.tsx`'s `flexWrap: 'nowrap'`), so past this many options chips
-// start overflowing off-screen and an inline-expanding list reads better.
+// (SEGMENT_CHIP_THRESHOLD) — past this many options the chips take more lines
+// than they are worth, and an inline-expanding list reads better. Up to it, the
+// chips wrap (ChipSelect `wrap`): the groups are user-defined and the picker often
+// sits in a half-width column (WorkoutDetailsView's compact layout), where one
+// line of chips ran past the column into the content beside it.
 const GROUP_CHIP_THRESHOLD = 5;
 
 // Rendered as a literal trailing option in ChipSelect, not a separate button
@@ -96,6 +98,7 @@ export const GroupPicker = (props: GroupPickerProps) => {
                     selected={value}
                     disabled={disabled}
                     onValueChange={handleSelect}
+                    wrap
                 />
             </View>
         );

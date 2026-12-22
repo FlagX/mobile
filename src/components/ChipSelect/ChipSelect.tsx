@@ -18,7 +18,7 @@ const LABEL_MARGIN = 8;
  * cannot be selected, and shows its message as a caption below the chip.
  */
 export const ChipSelect = (props: ChipSelectProps) => {
-    const { label, options, labelWidth = 100, disabled = false, chipMinHeight, dense = false, labelTextStyle } = props;
+    const { label, options, labelWidth = 100, disabled = false, chipMinHeight, dense = false, labelTextStyle, wrap = false } = props;
     const { logEvent } = useLogging('ChipSelect');
 
     const [selectedValue, setSelectedValue] = useState<string | undefined>(
@@ -78,9 +78,9 @@ export const ChipSelect = (props: ChipSelectProps) => {
 
     return (
         <View style={[styles.container, dense && styles.containerDense, disabled && styles.disabled]}>
-            <View style={styles.row}>
-                <Text style={[styles.label, labelStyle, labelTextStyle]} numberOfLines={1}>{label}</Text>
-                <View style={styles.chipsContainer}>
+            <View style={[styles.row, wrap && styles.rowWrap]}>
+                <Text style={[styles.label, labelStyle, wrap && styles.labelWrap, labelTextStyle]} numberOfLines={1}>{label}</Text>
+                <View style={[styles.chipsContainer, wrap && styles.chipsContainerWrap]}>
                     {options.map((option, index) => {
                         const normalized = normalizeChipOption(option);
                         const optionDisabled = disabled || !!normalized.disabled;
@@ -142,6 +142,18 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'flex-start',
         flexWrap: 'nowrap',
+    },
+    // wrap: the label stays level with the first line of chips rather than centred on all of them
+    rowWrap: {
+        alignItems: 'flex-start',
+    },
+    labelWrap: {
+        marginTop: 4,
+    },
+    chipsContainerWrap: {
+        flex: 1,
+        flexWrap: 'wrap',
+        rowGap: 8,
     },
     chipColumn: {
         flexDirection: 'column',
