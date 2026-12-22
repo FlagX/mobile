@@ -64,10 +64,7 @@ export const PairingPage = ( {forRide}:PairingPageProps) => {
 
     }, [service, logError, logEvent, onUpdate, forRide])
 
-    const onBlePermissionGranted = useCallback(() => {
-        service.refreshInterface()
-    }, [service])
-    useBlePermissionRequest(onBlePermissionGranted)
+    useBlePermissionRequest(forRide)
 
     useUnmountEffect( ()=> {
         service.closePage()        

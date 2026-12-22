@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
-import { useBlePermissionRequest } from './useBlePermissionRequest';
+import { useBlePermissionRequest, resetBlePermissionRequest } from './useBlePermissionRequest';
 
 const mockHas = jest.fn();
 const mockRequest = jest.fn();
@@ -21,6 +21,7 @@ describe('useBlePermissionRequest', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
+        resetBlePermissionRequest();
         setOS('android');
     });
 
@@ -28,32 +29,42 @@ describe('useBlePermissionRequest', () => {
         setOS(originalOS as 'android' | 'ios');
     });
 
-    it('asks for the permission when it is missing, and reports a grant', async () => {
+    it('asks for the permission when it is missing', async () => {
         mockHas.mockResolvedValue(false);
         mockRequest.mockResolvedValue(true);
-        const onGranted = jest.fn();
 
-        renderHook(() => useBlePermissionRequest(onGranted));
+        renderHook(() => useBlePermissionRequest());
 
-        await waitFor(() => expect(onGranted).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(1));
+    });
+
+    it('asks at most once per app session, also after a denial', async () => {
+        mockHas.mockResolvedValue(false);
+        mockRequest.mockResolvedValue(false);
+
+        const first = renderHook(() => useBlePermissionRequest());
+        await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(1));
+        first.unmount();
+
+        renderHook(() => useBlePermissionRequest());
+        await new Promise<void>(resolve => setImmediate(resolve));
         expect(mockRequest).toHaveBeenCalledTimes(1);
     });
 
-    it('does not report a denied request', async () => {
+    it('does not ask when the page is opened to start a ride', async () => {
         mockHas.mockResolvedValue(false);
-        mockRequest.mockResolvedValue(false);
-        const onGranted = jest.fn();
 
-        renderHook(() => useBlePermissionRequest(onGranted));
+        renderHook(() => useBlePermissionRequest(true));
+        await new Promise<void>(resolve => setImmediate(resolve));
 
-        await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(1));
-        expect(onGranted).not.toHaveBeenCalled();
+        expect(mockHas).not.toHaveBeenCalled();
+        expect(mockRequest).not.toHaveBeenCalled();
     });
 
     it('does not ask when the permission is there', async () => {
         mockHas.mockResolvedValue(true);
 
-        renderHook(() => useBlePermissionRequest(jest.fn()));
+        renderHook(() => useBlePermissionRequest());
 
         await waitFor(() => expect(mockHas).toHaveBeenCalledTimes(1));
         expect(mockRequest).not.toHaveBeenCalled();
@@ -62,7 +73,7 @@ describe('useBlePermissionRequest', () => {
     it('does nothing on iOS, which asks for Bluetooth itself', () => {
         setOS('ios');
 
-        renderHook(() => useBlePermissionRequest(jest.fn()));
+        renderHook(() => useBlePermissionRequest());
 
         expect(mockHas).not.toHaveBeenCalled();
     });
