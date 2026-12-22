@@ -33,7 +33,13 @@ export const KomootLoginDialogView = ({
     ]
 
     return (
-        <Dialog title="Komoot Login" variant="info" buttons={buttons}>
+        <Dialog
+            title="Komoot Login"
+            variant="info"
+            buttons={buttons}
+            // Android Back (and a tap beside the dialog) cancel it like the Cancel button
+            onOutsideClick={onCancel}
+        >
             <View style={styles.container}>
                 <EditText
                     label="Email"
