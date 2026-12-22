@@ -31,6 +31,16 @@ describe('ChipSelect', () => {
         expect(getByText('Imperial')).toBeTruthy();
     });
 
+    it('renders with wrap, and a chip still selects its option', () => {
+        const onValueChange = jest.fn();
+        const options = ['My Workouts', '30 min', '60 min', '90 min', '+ New'];
+        const { getByText } = render(
+            <ChipSelect label="Group" options={options} selected="30 min" wrap onValueChange={onValueChange} />
+        );
+        fireEvent.press(getByText('90 min'));
+        expect(onValueChange).toHaveBeenCalledWith('90 min');
+    });
+
     it('renders with no selected value', () => {
         const props = { ...MOCK_CHIP_SELECT_PROPS, selected: undefined };
         const { getByText } = render(<ChipSelect {...props} />);

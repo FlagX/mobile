@@ -54,6 +54,7 @@ export const ActivityDetailsDialogView = (props: ActivityDetailsDialogViewProps)
                 variant="full"
                 title={activity?.title ?? 'Activity'}
                 buttons={[{ label: 'Close', onClick: onClose }]}
+                onOutsideClick={onClose}
             >
                 <View style={styles.loadingContainer}>
                     <ActivityIndicator size="large" color={colors.buttonPrimary} />
@@ -293,6 +294,8 @@ export const ActivityDetailsDialogView = (props: ActivityDetailsDialogViewProps)
             variant="full"
             title={activity.title ?? 'Activity'}
             buttons={dialogButtons}
+            // Android Back (and a tap beside the dialog) close it like the Close button
+            onOutsideClick={onClose}
         >
             {MainContent}
         </Dialog>

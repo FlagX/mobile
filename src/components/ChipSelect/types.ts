@@ -39,6 +39,13 @@ type ChipSelectCommonProps = {
      * out at its own default size.
      */
     labelTextStyle?: TextStyle;
+    /**
+     * Lets the chips wrap onto further lines within the width left of the row, instead of one
+     * line that runs past it. Opt-in - unset keeps every existing caller's single line. Set it
+     * where the number of options or their labels are not fixed (e.g. user-defined groups), so the
+     * row stays inside its column on narrow screens.
+     */
+    wrap?: boolean;
 };
 
 export type ChipSelectSingleProps = ChipSelectCommonProps & {
