@@ -29,9 +29,9 @@ export const useLocationOff = (recheck?: unknown): boolean | undefined => {
             if (active) setOff(!enabled);
         };
 
-        check();
+        void check();
         const sub = AppState.addEventListener('change', state => {
-            if (state === 'active') check();
+            if (state === 'active') void check();
         });
         return () => {
             active = false;
