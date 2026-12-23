@@ -124,7 +124,7 @@ export const WorkoutDetailsView = (props: WorkoutDetailsViewProps) => {
         ...(showAddRoute ? [{ label: 'Add Route', onClick: onAddRoute }] : []),
         // canStart (route attached, combo) and canStartWorkoutOnly (!canStart) are mutually
         // exclusive - either one means Start is available, onStart itself decides noRoute.
-        ...(canStart || canStartWorkoutOnly ? [{ label: 'Start', onClick: onStart, primary: true }] : []),
+        ...(canStart || canStartWorkoutOnly ? [{ label: 'Start', onClick: onStart, primary: true, preferredFocus: true }] : []),
     ];
 
     // Web/desktop also shows total duration — folded into the title bar (rather than a
