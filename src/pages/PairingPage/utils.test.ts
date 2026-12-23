@@ -1,5 +1,5 @@
 import type { InterfaceDisplayProps, PairingHelperDisplayProps, PairingStatusDisplayProps } from 'incyclist-services'
-import { getStatusLinkHandler } from './utils'
+import { getLocationOffStatus, getStatusLinkHandler } from './utils'
 
 const status = (id: PairingStatusDisplayProps['id'], link?: string): PairingStatusDisplayProps => ({
     id, text: 'text', shortText: 'short', stateOnlyText: 'text', shortStateOnlyText: 'short', link, shortLink: link, dot: 'amber',
@@ -45,5 +45,22 @@ describe('getStatusLinkHandler', () => {
 
     it('a settings link without a Bluetooth interface has no handler', () => {
         expect(getStatusLinkHandler(status('S1', 'Settings'), helper(), [])).toBeUndefined()
+    })
+})
+
+describe('getLocationOffStatus', () => {
+    it.each(['S5', 'S6', 'S7', 'S7b', 'S9'] as const)('%s: names Location and links to its settings', (id) => {
+        const result = getLocationOffStatus(status(id, 'Need help?'))
+        expect(result).toEqual(expect.objectContaining({ id, dot: 'amber', link: 'Open settings', shortLink: 'Open settings' }))
+        expect(result?.text).toContain('Location is off')
+        expect(result?.shortStateOnlyText).toContain('Location is off')
+    })
+
+    it.each(['S1', 'S1b', 'S2', 'S3', 'S8'] as const)('%s: the page service\'s status stands', (id) => {
+        expect(getLocationOffStatus(status(id))).toBeUndefined()
+    })
+
+    it('no status, no change', () => {
+        expect(getLocationOffStatus(undefined)).toBeUndefined()
     })
 })

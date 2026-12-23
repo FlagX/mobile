@@ -1,6 +1,6 @@
 import { EventEmitter } from 'events'
 import { Platform } from 'react-native'
-import BleManager, { BleManagerDidUpdateStateEvent, BleState, Peripheral } from 'react-native-ble-manager'
+import BleManager, { BleManagerDidUpdateStateEvent, BleState, Peripheral, ScanOptions } from 'react-native-ble-manager'
 import {
     BleBinding,
     BleInterfaceState,
@@ -22,6 +22,9 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
     private _state: BleInterfaceState | undefined
     private authState: 'unknown' | 'known' = 'unknown'
     private scanning = false
+    private scanOptions: ScanOptions | undefined
+    // a scan was started while Location was off, also if it has been stopped since
+    private scanBlocked = false
     private scanStoppedAt = 0
     private lateResults = 0
     private lateResultsLoggedAt = 0
@@ -45,6 +48,7 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
         const authorized = await this.permissionsService.hasBlePermission()
         this.authState='known'
         this.setAuthorized(authorized)
+        await this.restartBlockedScan()
     }    
 
     constructor() {
@@ -182,12 +186,16 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
 
         this.logger.logEvent({message:'starting BLE peripheral scan ...'})
 
-        BleManager.scan( { 
+        this.scanOptions = {
             serviceUUIDs:serviceUUIDs ?? [],
             seconds: 0,
             allowDuplicates
-        })
-            .then(() => callback?.())
+        }
+        BleManager.scan(this.scanOptions)
+            .then(() => {
+                callback?.()
+                this.restartBlockedScan()
+            })
             .catch((err) => {
                 // This singleton persists for the app's lifetime, and consumers open windows
                 // where they briefly hold no 'error' listener (e.g. interface.ts's disconnect()
@@ -217,6 +225,49 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
                 this.setScanStopped()
                 callback?.()
             })
+    }
+
+    // Up to Android 11, a scan finds nothing while the device's Location is off
+    private async isLocationOff(): Promise<boolean> {
+        try {
+            return !(await this.permissionsService.hasLocationServicesEnabled())
+        }
+        catch {
+            return false
+        }
+    }
+
+    /**
+     * Android suspends a scan that is started with Location off, and resumes it once Location is
+     * on. Android 11 (seen on a Philips TV) also resumes it if it was stopped in the meantime, as
+     * it is while the app is in the background: the next scan is then refused natively ("Scan
+     * already started") without an error, and never finds anything. Stopping that scan clears the
+     * leftover one, so the scan after it works.
+     *
+     * The consumer's scan isn't affected by this, it is only restarted natively.
+     */
+    private async restartBlockedScan(): Promise<void> {
+        const locationOff = await this.isLocationOff()
+        if (!this.scanning)
+            return
+        if (locationOff) {
+            this.scanBlocked = true
+            return
+        }
+        if (!this.scanBlocked)
+            return
+
+        this.scanBlocked = false
+        this.logger.logEvent({message:'restarting BLE peripheral scan', reason:'location is on again'})
+        try {
+            await BleManager.stopScan()
+            // may have been stopped in the meantime
+            if (this.scanning && this.scanOptions)
+                await BleManager.scan(this.scanOptions)
+        }
+        catch(err:any) {
+            this.logger.logEvent({message:'restarting BLE peripheral scan failed', error:err?.message ?? String(err)})
+        }
     }
 
     private setScanStopped() {
