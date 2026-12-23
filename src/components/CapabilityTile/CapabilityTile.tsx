@@ -1,5 +1,5 @@
-import React, { PropsWithChildren } from 'react'
-import { View, Text, TouchableOpacity, Pressable, StyleSheet, Switch, Platform, useWindowDimensions } from 'react-native'
+import React, { PropsWithChildren, useCallback, useRef, useState } from 'react'
+import { View, Text, TouchableOpacity, Pressable, StyleSheet, Switch, Platform, findNodeHandle, useWindowDimensions } from 'react-native'
 import { colors } from '../../theme'
 import { useLogging } from '../../hooks'
 
@@ -28,6 +28,7 @@ export const CapabilityTile = ( props:PropsWithChildren<CapabilityTileProps>) =>
     const { onClick, ...childProps} = props
     const { logEvent } = useLogging('CapabilityTile')
     const { fontScale } = useWindowDimensions()
+    const { tileTag, switchTag, focusSwitch, onTileRef, onSwitchRef, onSwitchPressed } = useSwitchFocus()
 
     const onPress = ()=>{
         if (onClick)
@@ -37,6 +38,7 @@ export const CapabilityTile = ( props:PropsWithChildren<CapabilityTileProps>) =>
     // Switching a switched-off tile's toggle back on (T16) restores its remembered device with no
     // new scan - props.onUse is only set when there is a device to restore.
     const onUseChanged = (use:boolean)=>{
+        onSwitchPressed()
         logEvent({ message:'toggle changed', toggle:'use', capability:props.capability, value:use })
         if (use)
             props.onUse?.()
@@ -57,6 +59,8 @@ export const CapabilityTile = ( props:PropsWithChildren<CapabilityTileProps>) =>
 
     return (
         <TouchableOpacity
+            ref={onTileRef}
+            nextFocusDown={showToggle ? switchTag : undefined}
             style={[styles[size].tile, { height:props.height, backgroundColor,marginRight:props.marginRight}, waitingBorder]}
             onPress={onPress}
         >
@@ -65,18 +69,68 @@ export const CapabilityTile = ( props:PropsWithChildren<CapabilityTileProps>) =>
                 {...childProps}
                 size={size}
                 fontScale={fontScale}
-                unselect={showToggle ? <UseSwitch title={props.title} on={!switchedOff} onChange={onUseChanged} /> : undefined}
+                unselect={showToggle ? (
+                    <UseSwitch
+                        ref={onSwitchRef}
+                        title={props.title}
+                        on={!switchedOff}
+                        onChange={onUseChanged}
+                        tvFocus={{ nextFocusUp: tileTag }}
+                        preferredFocus={focusSwitch}
+                    />
+                ) : undefined}
             />
         </TouchableOpacity>
     )
+}
+
+type NativeView = React.ComponentRef<typeof View>
+
+// With a TV remote: the switch sits inside the tile, so no direction leads from one to the other by
+// position. Down on the tile goes to its switch, up on the switch goes back to the tile (nextFocus*
+// take the target view's tag). Switching replaces the tile's content and with it the focused
+// switch, so the new one asks for the focus. Off a TV, all of this stays unset.
+const useSwitchFocus = () => {
+    const [tileTag, setTileTag] = useState<number | undefined>(undefined)
+    const [switchTag, setSwitchTag] = useState<number | undefined>(undefined)
+    const refPressed = useRef(false)
+
+    const onTileRef = useCallback((node: NativeView | null) => {
+        if (Platform.isTV) setTileTag(getTag(node))
+    }, [])
+    const onSwitchRef = useCallback((node: NativeView | null) => {
+        if (!Platform.isTV) return
+        setSwitchTag(getTag(node))
+        if (node) refPressed.current = false
+    }, [])
+    const onSwitchPressed = useCallback(() => {
+        refPressed.current = Platform.isTV
+    }, [])
+
+    return { tileTag, switchTag, focusSwitch: refPressed.current || undefined, onTileRef, onSwitchRef, onSwitchPressed }
+}
+
+const getTag = (node: NativeView | null): number | undefined => (node ? findNodeHandle(node) ?? undefined : undefined)
+
+interface UseSwitchProps {
+    ref?: React.Ref<NativeView>
+    title?: string
+    on: boolean
+    onChange: (use:boolean)=>void
+    // Pressable passes nextFocus* on to its view, but its types don't have them
+    tvFocus?: { nextFocusUp?: number }
+    preferredFocus?: boolean
 }
 
 // A small on/off toggle in the footer strip; on while the capability is used.
 // The switch is drawn scaled down, so the Pressable around it owns the tap, with a hitSlop that
 // brings the touch area back up to the platform minimum. The switch itself takes no touches
 // (pointerEvents="none" on its wrapper), so a tap is handled once, here.
-const UseSwitch = ({ title, on, onChange }: { title?: string, on: boolean, onChange: (use:boolean)=>void }) => (
+const UseSwitch = ({ ref, title, on, onChange, tvFocus, preferredFocus }: UseSwitchProps) => (
     <Pressable
+        ref={ref}
+        {...tvFocus}
+        hasTVPreferredFocus={preferredFocus}
         style={unselectStyles.container}
         hitSlop={SWITCH_HIT_SLOP}
         onPress={() => onChange(!on)}

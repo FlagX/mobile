@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Switch, TouchableOpacity } from 'react-native';
+import { Platform, StyleSheet, Switch, TouchableOpacity } from 'react-native';
 import { render, fireEvent } from '@testing-library/react-native';
 import { CapabilityTile } from './CapabilityTile';
 import { CapabilityDisplayProps } from 'incyclist-services';
@@ -74,6 +74,33 @@ describe('CapabilityTile use toggle', () => {
         })} height={120} variant="short" />);
 
         expect(getByText('Not used · tap to search')).toBeTruthy();
+    });
+});
+
+describe('CapabilityTile use toggle with a TV remote', () => {
+    afterEach(() => {
+        jest.restoreAllMocks();
+        jest.clearAllMocks();
+    });
+
+    const switchOff = (isTV: boolean) => {
+        jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(isTV);
+        const tile = buildTile();
+        const { getByLabelText, rerender } = render(<CapabilityTile {...tile} height={120} />);
+        expect(getByLabelText('Use Power').props.hasTVPreferredFocus).toBeUndefined();
+
+        fireEvent.press(getByLabelText('Use Power'));
+        expect(tile.onUnselect).toHaveBeenCalledTimes(1);
+        rerender(<CapabilityTile {...tile} disabled onUnselect={undefined} onUse={jest.fn()} height={120} />);
+        return getByLabelText('Use Power');
+    };
+
+    it('the redrawn switch takes the focus back after it was pressed', () => {
+        expect(switchOff(true).props.hasTVPreferredFocus).toBe(true);
+    });
+
+    it('phones and tablets do not get a preferred focus', () => {
+        expect(switchOff(false).props.hasTVPreferredFocus).toBeUndefined();
     });
 });
 

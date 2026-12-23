@@ -15,10 +15,13 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
+import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import com.facebook.react.uimanager.PixelUtil
+import com.facebook.react.uimanager.PointerEvents
+import com.facebook.react.uimanager.ReactPointerEventsView
 import com.facebook.react.views.modal.ReactModalHostView
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
@@ -198,7 +201,7 @@ class DpadNavigation(private val activity: Activity) {
      */
     private fun findNotNavigable(view: View): View? {
         val name = view.javaClass.simpleName
-        if (name == "PlayerView" || coversWindow(view)) return view
+        if (name == "PlayerView" || coversWindow(view) || isDisplayOnlySwitch(view)) return view
 
         var current: View? = view
         while (current != null) {
@@ -206,6 +209,16 @@ class DpadNavigation(private val activity: Activity) {
             current = current.parent as? View
         }
         return null
+    }
+
+    /**
+     * A switch that only shows a state: the view around it takes the touches (pointerEvents "none"
+     * on its wrapper). Android makes every switch focusable, but OK does nothing on this one.
+     */
+    private fun isDisplayOnlySwitch(view: View): Boolean {
+        if (view !is CompoundButton) return false
+        val wrapper = view.parent as? ReactPointerEventsView ?: return false
+        return wrapper.pointerEvents == PointerEvents.NONE || wrapper.pointerEvents == PointerEvents.BOX_ONLY
     }
 
     private fun coversWindow(view: View): Boolean {
