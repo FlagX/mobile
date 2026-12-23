@@ -1,10 +1,13 @@
 import React from 'react';
-import { View, Text, StyleSheet, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Dimensions, Platform } from 'react-native';
 import { Icon, IconName } from '../Icon';
 import { colors, textSizes } from '../../theme';
 import { METRIC_ICON, RideDashboardViewProps, getValueColor, ActivityDashboardItem, WorkoutDashboardLine } from './types';
 
 const SEPARATOR_WIDTH = 1; // styles.separator's own width, below
+// A TV is read from the bike, across the room: grey text on a see-through bar is lost over a bright map
+const BAR_COLOR = Platform.isTV ? 'rgba(0, 0, 0, 0.7)' : 'rgba(0, 0, 0, 0.45)';
+const MINOR_TEXT_COLOR = Platform.isTV ? colors.text : colors.disabled;
 const CONTAINER_H_PADDING = 8; // styles.container's own paddingHorizontal, below — applies on both sides
 
 export const RideDashboardView = ({ items, layout = 'icon-top', compact = false, workoutShoutout = null }: RideDashboardViewProps) => {
@@ -220,13 +223,13 @@ const styles = StyleSheet.create({
     },
     container: {
         flexDirection: 'row',
-        backgroundColor: 'rgba(0, 0, 0, 0.45)',
+        backgroundColor: BAR_COLOR,
         paddingHorizontal: CONTAINER_H_PADDING,
         paddingVertical: 4,
         alignItems: 'center',
     },
     shoutout: {
-        backgroundColor: 'rgba(0, 0, 0, 0.45)',
+        backgroundColor: BAR_COLOR,
         paddingHorizontal: 8,
         paddingVertical: 4,
     },
@@ -260,15 +263,15 @@ const styles = StyleSheet.create({
         fontWeight: '700',
     },
     unit: {
-        color: colors.disabled,
+        color: MINOR_TEXT_COLOR,
         fontWeight: '400',
     },
     secValue: {
-        color: colors.disabled,
+        color: MINOR_TEXT_COLOR,
         fontWeight: '600',
     },
     secUnit: {
-        color: colors.disabled,
+        color: MINOR_TEXT_COLOR,
         fontWeight: '400',
     },
     separator: {
