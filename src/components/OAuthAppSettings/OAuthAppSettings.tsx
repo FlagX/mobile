@@ -5,6 +5,7 @@ import { useAppsService } from 'incyclist-services';
 import type { AppsOperation } from 'incyclist-services';
 import { AppSettingsView } from '../AppSettingsView';
 import type { OperationConfig } from '../OperationsSelector/types';
+import { isDeviceFeatureAvailable } from '../../bindings/nativeCapabilities';
 import { useLogging } from '../../hooks';
 import { colors } from '../../theme/colors';
 import { textSizes } from '../../theme/textSizes';
@@ -161,8 +162,18 @@ const OAuthAppSettings = ({ appKey, name, onBack }: OAuthAppSettingsProps) => {
         [onConnect, isConnecting, title],
     );
 
+    const noBrowserHint = useCallback(
+        () => (
+            <Text style={styles.noBrowser}>
+                {`Connecting with ${title} needs a web browser, which this TV doesn't have.`}
+            </Text>
+        ),
+        [title],
+    );
+
     // Strava requires its official "Connect with Strava" button
-    const connectButton = appKey === 'strava' ? stravaConnectButton : genericConnectButton;
+    const loginButton = appKey === 'strava' ? stravaConnectButton : genericConnectButton;
+    const connectButton = isDeviceFeatureAvailable('web-browser') ? loginButton : noBrowserHint;
 
     return (
         <AppSettingsView
@@ -185,6 +196,11 @@ const styles = StyleSheet.create({
         paddingVertical: 10,
         borderRadius: 4,
         alignItems: 'center',
+    },
+    noBrowser: {
+        color: colors.text,
+        fontSize: textSizes.normalText,
+        textAlign: 'center',
     },
     connectButtonText: {
         color: colors.text,

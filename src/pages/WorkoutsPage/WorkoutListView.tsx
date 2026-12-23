@@ -3,6 +3,7 @@ import { View, StyleSheet, ActivityIndicator, TouchableOpacity, Text, Platform, 
 import { WorkoutListContentProps } from 'incyclist-services';
 import { ListPageShell, TNavigationItem, WorkoutsTable } from '../../components';
 import { Icon } from '../../components/Icon';
+import { isDeviceFeatureAvailable } from '../../bindings/nativeCapabilities';
 import { colors, textSizes } from '../../theme';
 import { useLogging, useScreenLayout } from '../../hooks';
 
@@ -36,7 +37,7 @@ export const WorkoutListView = ({ data, onNavigate, onImport, onSelectGroup }: W
             navSelected="workouts"
             onNavigate={onNavigate}
             title="WORKOUTS"
-            headerRight={!data.loading && (
+            headerRight={!data.loading && isDeviceFeatureAvailable('file-picker') && (
                 <TouchableOpacity
                     ref={onImportRef}
                     style={styles.importButton}

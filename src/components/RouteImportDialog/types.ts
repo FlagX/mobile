@@ -18,9 +18,11 @@ export interface RouteImportDialogViewProps {
     buttons: ButtonProps[];
     onOutsideClick?: () => void;
     showVideoRouteOption: boolean;
-    onAddGpx: () => void;
+    /** Undefined on a device without a file picker. */
+    onAddGpx?: () => void;
     onAddVideoRoute: () => void;
-    onSelectFolder: () => void;
+    /** Undefined on a device without a folder picker. */
+    onSelectFolder?: () => void;
     onAddRouteServer?: () => void;
     /** Opens Route Sharing. The link under the tiles is only shown if provided. */
     onUseRouteSharing?: () => void;

@@ -1,6 +1,5 @@
 package com.incyclist.app
 
-import android.app.UiModeManager
 import android.os.Bundle // Required for onCreate
 import android.content.Intent
 import android.content.res.Configuration
@@ -18,14 +17,10 @@ import com.facebook.react.defaults.DefaultReactActivityDelegate
 class MainActivity : ReactActivity() {
 
     /**
-     * Android TV, Google TV or Fire TV: the same check as React Native's Platform.isTV. The remote
-     * control support (DpadNavigation, RemoteKeysModule) is only active there, so phones and
+     * The remote control support (DpadNavigation, RemoteKeysModule) is only active there, so phones and
      * tablets keep Android's own focus and key handling, also with a keyboard attached.
      */
-    private val isTv: Boolean by lazy {
-        val uiModeManager = getSystemService(UI_MODE_SERVICE) as UiModeManager
-        uiModeManager.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
-    }
+    private val isTv: Boolean by lazy { isTv(this) }
 
     /**
      * Required by react-native-screens to properly handle Fragment states.
