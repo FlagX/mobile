@@ -42,16 +42,16 @@ export const BleInterfaceSettingsView = ({
     });
 
     const getButtons = () => {
-        const closeButton = { label: 'Close', primary: state !== 'error' && enabled, onClick: onClose };
+        const closeButton = { label: 'Close', primary: state !== 'error' && enabled && !locationServicesDisabled, onClick: onClose };
         const buttons: Array<ButtonProps> = [closeButton];
 
         if (!loading) {
             if (!enabled) {
                 buttons.push({ label: 'Enable', primary: true, onClick: onEnable });
+            } else if (locationServicesDisabled) {
+                buttons.push({ label: 'Open Location Settings', primary: true, onClick: onOpenLocationSettings || (() => {}) });
             } else if (state === 'error') {
-                if (locationServicesDisabled) {
-                    buttons.push({ label: 'Open Location Settings', primary: true, onClick: onOpenLocationSettings || (() => {}) });
-                } else if (needsPermissions) {
+                if (needsPermissions) {
                     buttons.push({ label: 'Grant Permissions', primary: true, onClick: onRequestPermissions });
                 }
             } else if (enabled) {
@@ -79,7 +79,8 @@ export const BleInterfaceSettingsView = ({
             );
         }
 
-        if (state === 'error' && locationServicesDisabled) {
+        // not only on an error: with Location off, Bluetooth itself reports to be fine
+        if (locationServicesDisabled) {
             return (
                 <Text style={styles.text}>
                     {'Bluetooth scanning requires Location Services to be enabled.\n\nPlease enable Location in your Android device settings.'}

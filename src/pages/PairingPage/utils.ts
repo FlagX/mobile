@@ -3,6 +3,28 @@ import type { InterfaceDisplayProps, PairingHelperDisplayProps, PairingStatusDis
 // on these states the link points at the Bluetooth settings; every other link asks for help
 const SETTINGS_LINK_STATUS = new Set<PairingStatusDisplayProps['id']>(['S1', 'S1b'])
 
+// a search ran or is running without anything to ride with - what Location being off causes
+const SEARCH_STATUS = new Set<PairingStatusDisplayProps['id']>(['S5', 'S6', 'S7', 'S7b', 'S9'])
+
+/**
+ * The status line while Android's Location is off (see useLocationOff): Bluetooth finds nothing then,
+ * so waking the trainer or searching again, as the page service suggests, can't help.
+ *
+ * @returns the status to show instead, or `undefined` if the page service's status stands
+ */
+export const getLocationOffStatus = (status: PairingStatusDisplayProps | undefined): PairingStatusDisplayProps | undefined => {
+    if (!status || !SEARCH_STATUS.has(status.id))
+        return undefined
+
+    const text = "Bluetooth can't search: Location is off on this device."
+    const shortText = "Can't search: Location is off."
+    return {
+        ...status,
+        text, stateOnlyText: text, link: 'Open settings',
+        shortText, shortStateOnlyText: shortText, shortLink: 'Open settings',
+    }
+}
+
 /**
  * What the status line's link does: a settings link opens the Bluetooth interface settings (the same
  * dialog the Bluetooth icon opens), any other link opens the helper.

@@ -313,3 +313,24 @@ describe('PairingPageView never shows a "try again" button', () => {
         })
     })
 })
+
+describe('PairingPageView with Location off', () => {
+    const props = {
+        title: 'Devices', capabilities: MOCK_CAPABILITIES_SEARCHING, interfaces: [], buttons: [],
+        status: MOCK_STATUS_STILL_SEARCHING, helper: buildNoTrainerHelper(),
+    } as unknown as PairingDisplayProps
+
+    it('names Location and keeps the link to its settings, also beside the open helper', () => {
+        const onOpen = jest.fn()
+        const { getByText, getByLabelText } = render(<PairingPageView {...props} locationOff onOpenLocationSettings={onOpen} />)
+
+        expect(getByText(/Location is off/)).toBeTruthy()
+        fireEvent.press(getByLabelText('Open settings'))
+        expect(onOpen).toHaveBeenCalledTimes(1)
+    })
+
+    it('leaves the status alone while Location is on', () => {
+        const { queryByText } = render(<PairingPageView {...props} locationOff={false} onOpenLocationSettings={jest.fn()} />)
+        expect(queryByText(/Location is off/)).toBeNull()
+    })
+})
