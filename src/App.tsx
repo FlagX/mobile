@@ -3,16 +3,15 @@ import {
     Platform,
     StatusBar,
     useColorScheme,
-    BackHandler,
     useWindowDimensions,
     LogBox,
     StyleSheet,
 } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { PropsWithChildren, ReactElement, useEffect, useRef, useState } from 'react';
+import { PropsWithChildren, ReactElement, useCallback, useEffect, useRef, useState } from 'react';
 import { AppFeatures, IncyclistBindings, initLocalLinkClient, initRouteSharingClient } from 'incyclist-services';
-import { ApiConfiguration, flushLogs, notifySessionAppState, useIncyclist } from './services';
+import { ApiConfiguration, notifySessionAppState, useIncyclist } from './services';
 import { initBindings } from './bindings/factory';
 import app from '../app.json';
 import { useLogging, useUnmountEffect } from './hooks';
@@ -20,10 +19,10 @@ import { LoadingScreen } from './pages/LoadingScreen/LoadingScreen';
 import { getBleBinding } from './bindings/ble';
 import { MobileDownloadManager } from './bindings/download';
 import { RootNavigator } from './pages/RootNavigator';
-import { getUIBinding } from './bindings/ui';
 import { logDeviceInfo } from './utils/deviceInfo';
 import { useOnlineStatusMonitoringInit } from './hooks/network/useOnlineStatusMonitoring';
 import { useLocalLinkNetworkChange } from './hooks/network/useLocalLinkNetworkChange';
+import { useExitOnBack } from './hooks/app/useExitOnBack';
 import { MainPage } from './pages/MainPage/MainPage';
 import { NavigationBar } from '@zoontek/react-native-navigation-bar';
 import { SecretsStatus } from './bindings/secret/types';
@@ -98,24 +97,8 @@ export const App = ({ secretsStatus }: AppProps) => {
         return () => sub.remove();
     }, [service, ble, logEvent]);
 
-    useEffect(() => {
-        if (Platform.OS !== 'android') return;
-        const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-            logEvent({ message: 'hardwareBackPress received' });
-            // best-effort: this path can end in a hard process kill (see UIBinding.quit()),
-            // which would otherwise silently drop onAppExit()'s own log lines along with
-            // whatever else is still queued in the batch — flush after it resolves, right
-            // before the potential kill, so this path is diagnosable if it fires again
-            service.onAppExit()
-                .then(() => flushLogs())
-                .finally(() => {
-                    getUIBinding().quit();
-                });
-            return false; // allow default exit
-        });
-
-        return () => sub.remove();
-    }, [service, logEvent]);
+    const onAppExit = useCallback(() => service.onAppExit(), [service]);
+    useExitOnBack({ onAppExit, logEvent });
 
     useEffect(() => {
         if (initialized) return;
