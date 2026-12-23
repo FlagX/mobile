@@ -25,15 +25,15 @@ import java.util.WeakHashMap
 import kotlin.math.abs
 
 /**
- * DpadNavigation - makes the app usable with a D-pad, a TV remote or a hardware keyboard (Android
- * TV, Fire TV, a tablet with a keyboard). React Native moves the focus between touchables with the
- * D-pad and OK presses the focused one, but:
+ * DpadNavigation - makes the app usable with a TV remote or a D-pad (Android TV, Google TV, Fire
+ * TV). MainActivity attaches it on a TV only. React Native moves the focus between touchables with
+ * the D-pad and OK presses the focused one, but:
  *
  * - it draws no focus state, so a remote moves an invisible focus. A ring is drawn around the
  *   focused view, set as its foreground; the previous foreground is restored when the focus moves
  *   on. Only outside touch mode: Android gives views the focus by key navigation then, and the
- *   first touch switches back to touch mode, which removes the ring - phones and tablets used by
- *   touch never show it.
+ *   first touch (a TV with a mouse or touchpad remote) switches back to touch mode, which removes
+ *   the ring.
  * - React Native's ScrollView doesn't scroll a focused view into sight; it is asked to here. A
  *   ScrollView that gets the focus itself passes it on to its first view (moveIntoScrollView).
  *   Up/down scroll a list to its rows out of view before leaving it (scrollToHiddenViews).

@@ -10,7 +10,8 @@ import com.facebook.react.modules.core.DeviceEventManagerModule
 import java.lang.ref.WeakReference
 
 /**
- * RemoteKeysModule - tells JS about the keys of a TV remote (Android TV, Fire TV) or a D-pad.
+ * RemoteKeysModule - tells JS about the keys of a TV remote (Android TV, Google TV, Fire TV).
+ * MainActivity passes it key events on a TV only.
  *
  * React Native on Android has no key events for views other than text fields: the D-pad only moves
  * the focus, and OK presses the focused view. Screens that use the keys themselves - the ride page,
