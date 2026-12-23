@@ -194,7 +194,7 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
         BleManager.scan(this.scanOptions)
             .then(() => {
                 callback?.()
-                this.restartBlockedScan()
+                void this.restartBlockedScan()
             })
             .catch((err) => {
                 // This singleton persists for the app's lifetime, and consumers open windows
