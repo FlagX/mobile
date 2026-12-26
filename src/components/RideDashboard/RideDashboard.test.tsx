@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, render } from '@testing-library/react-native';
-import { Dimensions, StyleSheet } from 'react-native';
+import { Dimensions, Platform, StyleSheet } from 'react-native';
 import { RideDashboardView } from './RideDashboardView';
 import { RideDashboard } from './RideDashboard';
 import { ActivityDashboardItem, WorkoutDashboardLine } from './types';
@@ -171,5 +171,54 @@ describe('RideDashboard — onMetrics', () => {
     it('does not report anything when onMetrics is omitted — additive, existing callers unaffected', () => {
         mockGetDashboardDisplayProperties.mockReturnValue(ROUTE_TILES_7);
         expect(() => render(<RideDashboard layout="icon-left" />)).not.toThrow();
+    });
+});
+
+describe('RideDashboardView — compact column widths', () => {
+    const tiles = [
+        { title: 'Time', data: [{ value: '1:02:33' }] },
+        { title: 'Distance', data: [{ value: '12.34', unit: 'km' }] },
+        { title: 'Power', data: [{ value: '152', unit: 'W' }] },
+    ] as ActivityDashboardItem[];
+
+    const columnWidths = () => {
+        const { getByText } = render(<RideDashboardView items={tiles} layout="icon-left" compact />);
+        return tiles.map((tile) => {
+            let node: any = getByText(tile.data[0].value as string);
+            while (node && typeof StyleSheet.flatten(node.props.style)?.width !== 'number') node = node.parent;
+            return StyleSheet.flatten(node.props.style).width as number;
+        });
+    };
+    const screenWidth = Dimensions.get('screen').width;
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it('shares the width evenly on a phone', () => {
+        columnWidths().forEach((width) => expect(width).toBeCloseTo(screenWidth / 3));
+    });
+
+    it('gives the distance more room than the power on a TV, within the bar\'s padding', () => {
+        jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        const [time, distance, power] = columnWidths();
+        expect(distance).toBeGreaterThan(time);
+        expect(distance).toBeGreaterThan(power);
+        expect(time + distance + power).toBeCloseTo(screenWidth - 2 * 8 - 2 * 1);
+    });
+
+    it('shrinks the values on a TV when the metrics need more than the bar has, but not on a phone', () => {
+        const many = ['Time', 'Distance', 'Speed', 'Power', 'Slope', 'Heartrate', 'Cadence', 'Gear']
+            .map((title) => ({ title, data: [{ value: title }] })) as ActivityDashboardItem[];
+        jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 800, height: 450, scale: 1, fontScale: 1 });
+        const valueSize = () => {
+            const { getByText, unmount } = render(<RideDashboardView items={many} layout="icon-left" compact />);
+            const { fontSize } = StyleSheet.flatten(getByText('Power').props.style);
+            unmount();
+            return fontSize as number;
+        };
+
+        const phone = valueSize();
+        jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        expect(phone).toBeCloseTo(28.8);
+        expect(valueSize()).toBeLessThan(phone);
     });
 });

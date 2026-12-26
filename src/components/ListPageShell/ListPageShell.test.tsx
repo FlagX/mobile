@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import * as SafeAreaContext from 'react-native-safe-area-context';
 import { ListPageShell } from './ListPageShell';
 
@@ -106,5 +106,36 @@ describe('ListPageShell', () => {
         expect(flat.paddingRight).toBe(0);
 
         jest.restoreAllMocks();
+    });
+
+    describe('margins on the left and right', () => {
+        const paddingOf = (node: any) => StyleSheet.flatten(node.props.style).paddingLeft;
+        const paddedAncestors = (node: any) => {
+            const paddings = [];
+            for (let n = node.parent; n; n = n.parent) {
+                if (typeof n.type === 'string' && paddingOf(n) === 24) paddings.push(n);
+            }
+            return paddings.length;
+        };
+        const renderShell = () => {
+            jest.spyOn(SafeAreaContext, 'useSafeAreaInsets').mockReturnValue({ top: 0, bottom: 0, left: 24, right: 24 });
+            const { getByTestId, getByText } = render(
+                <ListPageShell {...baseProps} compact>
+                    <Text>list-content</Text>
+                </ListPageShell>
+            );
+            return { bar: paddedAncestors(getByTestId('nav-bar')), list: paddedAncestors(getByText('list-content')) };
+        };
+
+        afterEach(() => jest.restoreAllMocks());
+
+        it('keeps the bar and the list clear of a notch on a phone', () => {
+            expect(renderShell()).toEqual({ bar: 1, list: 1 });
+        });
+
+        it('keeps the bar at full width on a TV', () => {
+            jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+            expect(renderShell()).toEqual({ bar: 0, list: 1 });
+        });
     });
 });

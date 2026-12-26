@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { View, Text, StyleSheet, LayoutChangeEvent, useWindowDimensions } from 'react-native'
+import { View, Text, StyleSheet, LayoutChangeEvent, Platform, useWindowDimensions } from 'react-native'
 import { CapabilityTile } from '../CapabilityTile'
 import { CapabilityDisplayProps, PairingRowLabelProps } from 'incyclist-services'
 
@@ -15,8 +15,9 @@ interface CapabilityGridProps {
 const GAP = 10;
 const ASPECT_RATIO = 1.25;
 const MAX_TILE_HEIGHT = 200;
-const ROW_GAP = 30;
-const LABEL_WIDTH = 150;
+// On a TV everything is drawn larger (see withTvScale), so the gap and the labels leave more to the tiles
+const ROW_GAP = Platform.isTV ? 14 : 30;
+const LABEL_WIDTH = Platform.isTV ? 96 : 150;
 const PHONE_MAX_SHORT_SIDE = 600;
 
 interface Dimensions {

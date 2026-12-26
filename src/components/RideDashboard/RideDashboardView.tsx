@@ -8,6 +8,21 @@ const SEPARATOR_WIDTH = 1; // styles.separator's own width, below
 // A TV is read from the bike, across the room: grey text on a see-through bar is lost over a bright map
 const BAR_COLOR = Platform.isTV ? 'rgba(0, 0, 0, 0.7)' : 'rgba(0, 0, 0, 0.45)';
 const MINOR_TEXT_COLOR = Platform.isTV ? colors.text : colors.disabled;
+// On a TV everything is drawn larger (see withTvScale), which leaves too little width for equal columns.
+// This is the width each metric needs at full size for its longest usual value: "1:02:33", "123.45 km",
+// "36.9 km/h", "1000 W", "-12.3 %", "158 bpm", "105 rpm". If they don't fit together, all shrink alike.
+const TV_COLUMN_WIDTH: Record<string, number> = {
+    Time: 116,
+    Distance: 154,
+    Speed: 134,
+    Power: 122,
+    Slope: 124,
+    Heartrate: 122,
+    Cadence: 120,
+    Gear: 92,
+};
+const TV_DEFAULT_COLUMN_WIDTH = 122;
+const getTvColumnWidth = (item: ActivityDashboardItem) => TV_COLUMN_WIDTH[item.title] ?? TV_DEFAULT_COLUMN_WIDTH;
 const CONTAINER_H_PADDING = 8; // styles.container's own paddingHorizontal, below — applies on both sides
 
 export const RideDashboardView = ({ items, layout = 'icon-top', compact = false, workoutShoutout = null }: RideDashboardViewProps) => {
@@ -18,15 +33,22 @@ export const RideDashboardView = ({ items, layout = 'icon-top', compact = false,
     const maxCols = Math.floor(width / minColWidth);
     const visibleItems = compact ? items.slice(0, maxCols) : items;
 
+    const isTvBar = compact && Platform.isTV;
+    const tvBarWidth = width - CONTAINER_H_PADDING * 2 - Math.max(0, visibleItems.length - 1) * SEPARATOR_WIDTH;
+    const tvNeededWidth = visibleItems.reduce((sum, item) => sum + getTvColumnWidth(item), 0);
+    const getCompactColWidth = (item: ActivityDashboardItem) =>
+        isTvBar ? tvBarWidth * getTvColumnWidth(item) / tvNeededWidth : width / visibleItems.length;
+
     // Base width for non-compact mode (icon-top layout)
     const colWidthBase = 90;
+    const sizeBase = isTvBar ? colWidthBase * Math.min(1, tvBarWidth / tvNeededWidth) : colWidthBase;
 
     // Sizing for icon-top (and compact mode)
-    const iconSizeTop = colWidthBase * 0.28;
-    const valueSize = colWidthBase * 0.32;
-    const unitSize = colWidthBase * 0.16;
-    const secValueSize = colWidthBase * 0.22;
-    const secUnitSize = colWidthBase * 0.14;
+    const iconSizeTop = sizeBase * 0.28;
+    const valueSize = sizeBase * 0.32;
+    const unitSize = sizeBase * 0.16;
+    const secValueSize = sizeBase * 0.22;
+    const secUnitSize = sizeBase * 0.14;
 
     // Sizing for icon-left layout (non-compact only)
     const iconSizeLeft = valueSize; // Fix 1: Reduce icon size to match value font height
@@ -65,7 +87,7 @@ export const RideDashboardView = ({ items, layout = 'icon-top', compact = false,
         
         const currentColWidth =
             compact
-                ? width / visibleItems.length
+                ? getCompactColWidth(item)
                 : (effectiveLayout === 'icon-left' ? colWidthLeft : colWidthBase);
         const currentIconSize = (effectiveLayout === 'icon-left' && !compact) ? iconSizeLeft : iconSizeTop;
         

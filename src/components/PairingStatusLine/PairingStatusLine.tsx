@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react'
-import { View, Text, Pressable, StyleSheet } from 'react-native'
+import { Platform, View, Text, Pressable, StyleSheet } from 'react-native'
 
 import { colors, textSizes } from '../../theme'
 import { useLogging } from '../../hooks'
@@ -78,6 +78,8 @@ const styles = StyleSheet.create({
         fontSize: textSizes.subtitle,
     },
     linkTouch: {
+        // room for the focus ring, which is drawn inside the link
+        paddingHorizontal: Platform.isTV ? 6 : 0,
         paddingVertical: 4,
         marginLeft: 6,
     },

@@ -2,6 +2,7 @@ package com.incyclist.app
 
 
 import android.app.Application
+import android.content.Context
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
@@ -143,8 +144,13 @@ class MainApplication : Application(), ReactApplication {
 
     }    
 
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(withTvScale(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
+        applyTvScaleToReactNative(this) // first: React Native keeps metrics that are already set
         loadReactNative(this)
 
         // react-native-orientation-locker ships an ActivityLifecycleCallbacks implementation

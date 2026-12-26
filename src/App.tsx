@@ -8,6 +8,7 @@ import {
     StyleSheet,
 } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { TvSafeArea } from './components/TvSafeArea';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PropsWithChildren, ReactElement, useCallback, useEffect, useRef, useState } from 'react';
 import { AppFeatures, IncyclistBindings, initLocalLinkClient, initRouteSharingClient } from 'incyclist-services';
@@ -183,13 +184,15 @@ export const App = ({ secretsStatus }: AppProps) => {
             <SafeAreaProvider>
                 <StatusBar hidden={true} barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
                 <NavigationBar hidden={true} />
-                {initialized ? (
-                    <DeviceInfoLogger>
-                        <RootNavigator />
-                    </DeviceInfoLogger>
-                ) : (
-                    <MainPage />
-                )}
+                <TvSafeArea>
+                    {initialized ? (
+                        <DeviceInfoLogger>
+                            <RootNavigator />
+                        </DeviceInfoLogger>
+                    ) : (
+                        <MainPage />
+                    )}
+                </TvSafeArea>
             </SafeAreaProvider>
         </GestureHandlerRootView>
     );

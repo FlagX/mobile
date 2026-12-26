@@ -139,8 +139,9 @@ const styles = StyleSheet.create({
     rowButtons: {},
     interfaceOverlay: {
         position: 'absolute',
-        top: 20,
-        right: 20,
+        // on a TV, everything is larger: further up, the icons stay clear of the tiles
+        top: Platform.isTV ? 0 : 20,
+        right: Platform.isTV ? 8 : 20,
         flexDirection: 'row', // Icons will sit side-by-side
         zIndex: 999, // Ensures it floats above MainBackground children
         alignItems: 'flex-start',

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { Platform, View, Text, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MainBackground } from '../MainBackground';
 import { NavigationBar } from '../NavigationBar';
@@ -29,13 +29,17 @@ export const ListPageShell = ({
     // App is landscape-locked, so the notch sits on left/right (whichever edge the current
     // rotation puts it on) and the home indicator sits at the bottom.
     const { left, right } = useSafeAreaInsets();
+    const sidePadding = { paddingLeft: left, paddingRight: right };
+    // Nothing covers the bar on a TV, and its items are far enough from the edges: it keeps the full
+    // width there, and only the content below has the margin.
+    const fullWidthBar = Platform.isTV && compact;
 
     return (
     <MainBackground>
         <View style={[
             styles.container,
             compact && styles.containerCompact,
-            { paddingLeft: left, paddingRight: right},
+            !fullWidthBar && sidePadding,
         ]}>
             <View style={[styles.navColumn, compact ? styles.navColumnCompact : styles.navColumnNormal]}>
                 <NavigationBar
@@ -45,7 +49,7 @@ export const ListPageShell = ({
                 />
             </View>
 
-            <View style={styles.contentColumn}>
+            <View style={[styles.contentColumn, fullWidthBar && sidePadding]}>
                 <View style={styles.header}>
                     <View style={styles.headerSide}>{headerLeft}</View>
                     <Text style={styles.headerTitle}>{title}</Text>

@@ -67,7 +67,9 @@ export const SettingsSlideIn = ({
     // the real bottom edge by exactly that amount.
     const rawScreenHeight = Dimensions.get('screen').height;
     const totalSize = isCompact ? rawScreenHeight : (stripSize + panelWidth);
-    const { bottom: bottomInset } = useSafeAreaInsets();
+    const { bottom: bottomInset, left, right } = useSafeAreaInsets();
+    // on a TV, the shell doesn't inset the bar this panel is mounted in (see ListPageShell)
+    const sidePadding = Platform.isTV ? { paddingLeft: left, paddingRight: right } : undefined;
     const compactRowHeight = isCompact
         ? computeCompactRowHeight(
             rawScreenHeight - stripSize - bottomInset - 2 * LIST_VERTICAL_PADDING,
@@ -199,7 +201,7 @@ export const SettingsSlideIn = ({
                 >
                     <ScrollView
                         style={styles.content}
-                        contentContainerStyle={isCompact ? styles.contentContainerCompact : styles.contentContainer}
+                        contentContainerStyle={[isCompact ? styles.contentContainerCompact : styles.contentContainer, sidePadding]}
                         testID="settings-slide-in-scroll"
                     >
                         {sections.map((section, index) => (
