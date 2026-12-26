@@ -275,6 +275,66 @@ describe('BleBindingRN scan started with Location off', () => {
         expect(bleManager.scan).toHaveBeenCalledTimes(1)
     })
 
+    test('the stop event of the restart does not mark the scan as stopped', async () => {
+        const onStop = bleManager.onStopScan.mock.calls.at(-1)![0] as (event: { status: number }) => void
+        const events = { early: () => onStop({ status: 0 }), late: () => { setImmediate(() => onStop({ status: 0 })) } }
+
+        // the event arrives before the new scan is started, or after it
+        for (const fire of [events.early, events.late]) {
+            bleManager.stopScan.mockImplementation(async () => { fire() })
+            await startWithLocation(false)
+            mockLocation.mockResolvedValue(true)
+
+            await binding.initializeAuthorization()
+            await flush()
+            await flush()
+            expect(bleManager.scan).toHaveBeenCalledTimes(1)
+
+            // still known as running, so it can be stopped
+            bleManager.stopScan.mockClear()
+            binding.stopScanning()
+            expect(bleManager.stopScan).toHaveBeenCalledTimes(1)
+            await flush()
+            await flush()
+        }
+    })
+
+    test('a scan that ended on its own is marked as stopped', async () => {
+        await startWithLocation(true)
+        const onStop = bleManager.onStopScan.mock.calls.at(-1)![0] as (event: { status: number }) => void
+        onStop({ status: 10 })
+
+        binding.stopScanning()
+        expect(bleManager.stopScan).not.toHaveBeenCalled()
+        binding.startScanning(['1826'], true)
+        expect(bleManager.scan).toHaveBeenCalledTimes(1)
+    })
+
+    test('stopped during the restart: no scan is started after the stop', async () => {
+        await startWithLocation(false)
+        mockLocation.mockResolvedValue(true)
+        const pending: Array<() => void> = []
+        bleManager.stopScan.mockImplementation(() => new Promise<void>(resolve => { pending.push(resolve) }))
+
+        const restarted = binding.initializeAuthorization()
+        await flush()
+        expect(pending).toHaveLength(1)
+
+        const onStopped = jest.fn()
+        binding.stopScanning(onStopped)
+        pending.forEach(resolve => resolve())
+        await restarted
+        await flush()
+
+        expect(bleManager.scan).not.toHaveBeenCalled()
+        expect(onStopped).toHaveBeenCalledTimes(1)
+
+        // the next scan works as usual
+        bleManager.stopScan.mockResolvedValue(undefined as any)
+        binding.startScanning(['1826'], true)
+        expect(bleManager.scan).toHaveBeenCalledTimes(1)
+    })
+
     test('a failing restart is only logged', async () => {
         await startWithLocation(false)
         mockLocation.mockResolvedValue(true)

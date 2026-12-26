@@ -23,7 +23,7 @@ const PANEL_TOP_CLEARANCE = 56
 
 export const PairingPageView = (props: PairingPageViewProps) => {
     const { deviceSelection, onExit, helper, interfaces, capabilities, pendingConflict, locationOff, onOpenLocationSettings } = props
-    const locationStatus = locationOff ? getLocationOffStatus(props.status) : undefined
+    const locationStatus = locationOff ? getLocationOffStatus(props.status, interfaces) : undefined
     const status = locationStatus ?? props.status
     const compact = useScreenLayout() === 'compact'
     const panelLayout = compact ? 'phone' : 'tablet'
