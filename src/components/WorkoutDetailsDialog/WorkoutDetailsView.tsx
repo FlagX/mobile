@@ -37,7 +37,7 @@ const SettingsColumn = ({
 }: SettingsColumnProps) => (
     <View>
         <View style={styles.settingsField}>
-            <EditNumber label="FTP" labelWidth={180} unit="W" value={ftp} min={0} max={999} digits={0} onValueChange={onFtpChange} />
+            <EditNumber label="FTP" labelWidth={180} unit="W" value={ftp} min={1} max={999} digits={0} onValueChange={onFtpChange} />
         </View>
         <View style={styles.settingsField}>
             <BinarySelect
