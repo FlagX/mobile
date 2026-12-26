@@ -14,7 +14,7 @@ import { MOCK_NOW, MOCK_VIDEO_STATES } from './video/videoStates.mock';
  */
 
 jest.mock('incyclist-services', () => ({
-    useUnitConverter: () => ({ convert: (v: number) => v }),
+    useUnitConverter: () => ({ convert: (v: number) => v, getUnit: () => 'km' }),
     useRouteList: jest.fn(),
     useActivityList: jest.fn(),
     getPosition: jest.fn(() => undefined),

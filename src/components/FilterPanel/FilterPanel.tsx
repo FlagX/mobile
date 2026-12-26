@@ -10,6 +10,7 @@ import {
     ScrollView,
     Modal,
 } from 'react-native';
+import { useUnitConverter } from 'incyclist-services';
 import { FilterPanelProps, SearchFilter } from './types';
 import { ButtonProps } from '../ButtonBar/types';
 import { Dialog } from '../Dialog';
@@ -334,6 +335,9 @@ export const FilterPanel = (props: FilterPanelProps) => {
         maxDistance,
         maxElevation
     } = options??{};
+    const converter = useUnitConverter();
+    const distanceUnit = (isFormattedNumber(maxDistance) ? maxDistance.unit : undefined) ?? converter.getUnit('distance') ?? 'km';
+    const elevationUnit = (isFormattedNumber(maxElevation) ? maxElevation.unit : undefined) ?? converter.getUnit('elevation') ?? 'm';
 
     const [localFilters, setLocalFilters] = useState<SearchFilter|undefined>(undefined);
     const [localTitle, setLocalTitle] = useState('');
@@ -414,8 +418,8 @@ export const FilterPanel = (props: FilterPanelProps) => {
 
     const updateMinMax = (key: 'distance' | 'elevation', type: 'min' | 'max', val: number | undefined) => {
         const defaultUnit = key === 'distance'
-            ? (isFormattedNumber(maxDistance) ? maxDistance.unit : 'km') ?? 'km' // Applied type guard
-            : (isFormattedNumber(maxElevation) ? maxElevation.unit : 'm') ?? 'm'; // Applied type guard
+            ? distanceUnit
+            : elevationUnit;
         const current = localFiltersRef.current[key] || {};
 
         const unit = typeof current[type]==='number' ? defaultUnit : current[type]?.unit || defaultUnit;
@@ -492,7 +496,7 @@ export const FilterPanel = (props: FilterPanelProps) => {
 
                             <View style={styles.inlineFieldRow}>
                                 <Text style={[styles.label, styles.inlineLabel]} numberOfLines={1}>
-                                    Dist ({ (isFormattedNumber(maxDistance) ? maxDistance.unit : 'km') ?? 'km'})
+                                    Dist ({distanceUnit})
                                 </Text>
                                 <View style={[styles.minMaxRow, styles.inputFlex]}>
                                     <FilterInput
@@ -511,7 +515,7 @@ export const FilterPanel = (props: FilterPanelProps) => {
 
                             <View style={styles.inlineFieldRow}>
                                 <Text style={[styles.label, styles.inlineLabel]} numberOfLines={1}>
-                                    Elev ({ (isFormattedNumber(maxElevation) ? maxElevation.unit : 'm') ?? 'm'})
+                                    Elev ({elevationUnit})
                                 </Text>
                                 <View style={[styles.minMaxRow, styles.inputFlex]}>
                                     <FilterInput
@@ -586,7 +590,7 @@ export const FilterPanel = (props: FilterPanelProps) => {
                     <View style={styles.fullWidth}>
                         <View style={styles.row}>
                             <View style={styles.minMaxGroup}>
-                                <Text style={styles.groupLabel}>Dist ({ (isFormattedNumber(maxDistance) ? maxDistance.unit : 'km') ?? 'km'})</Text>
+                                <Text style={styles.groupLabel}>Dist ({distanceUnit})</Text>
                                 <View style={styles.minMaxRow}>
                                     <FilterInput
                                         max={isFormattedNumber(maxDistance) ? maxDistance.value : maxDistance} fieldName="distance_min"
@@ -604,7 +608,7 @@ export const FilterPanel = (props: FilterPanelProps) => {
                                 </View>
                             </View>
                             <View style={styles.minMaxGroup}>
-                                <Text style={styles.groupLabel}>Elev ({ (isFormattedNumber(maxElevation) ? maxElevation.unit : 'm') ?? 'm'})</Text>
+                                <Text style={styles.groupLabel}>Elev ({elevationUnit})</Text>
                                 <View style={styles.minMaxRow}>
                                     <FilterInput
                                         max={isFormattedNumber(maxElevation) ? maxElevation.value : maxElevation} fieldName="elevation_min"
