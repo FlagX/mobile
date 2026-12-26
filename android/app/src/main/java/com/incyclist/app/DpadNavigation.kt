@@ -17,6 +17,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.HorizontalScrollView
@@ -53,6 +54,9 @@ import kotlin.math.abs
  *   it as done, and React Native then clears the focus (submitBehavior blurAndSubmit). On Android
  *   9 and older, the focus jumps to the window's first focusable view. A text field that loses the
  *   focus without a key pressed on it (as moving on with the D-pad does) gets it back.
+ *
+ * - onLongPress only knows touches: holding OK performs the focused view's 'longpress' accessibility
+ *   action instead (the lists' rows offer Delete with it, useLongPressDelete).
  *
  * Every Modal is a Dialog with a window of its own, and every window has its own focus. This
  * follows the focus in the activity's window and in the window of every shown Modal: when a window
@@ -105,7 +109,27 @@ class DpadNavigation(private val activity: Activity) {
             keyedTextField = WeakReference(view)
             keyedTextFieldAt = SystemClock.uptimeMillis()
         }
-        moveFocus(view, keyCode, event)
+        if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) longPress(view, event)
+        else moveFocus(view, keyCode, event)
+    }
+
+    // OK is held and has performed a long press: nothing more happens until it is released
+    private var longPressed = false
+
+    /** @return whether the key is used up; if not, releasing OK presses the view as usual */
+    private fun longPress(view: View, event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_UP) return longPressed.also { longPressed = false }
+        if (event.repeatCount == 0) longPressed = false
+        if (longPressed) return true
+        if (event.repeatCount != 1 || view is EditText) return false
+        // React Native's delegate crashes on an action of a view without a role
+        if (view.getTag(com.facebook.react.R.id.accessibility_role) == null) return false
+
+        // React Native only knows a view's accessibility actions once its node info was asked for
+        view.createAccessibilityNodeInfo()
+        longPressed = view.performAccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, null)
+        if (longPressed) view.isPressed = false
+        return longPressed
     }
 
     fun attach() {

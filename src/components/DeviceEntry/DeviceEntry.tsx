@@ -58,6 +58,7 @@ const DeviceEntry: FC<ComponentProps> = ({
                 onPress={disabled ? undefined : handlePress}
                 onLongPress={deleteAction.onLongPress}
                 delayLongPress={DELETE_LONG_PRESS_MS}
+                {...deleteAction.tvRowProps}
                 style={[styles.container, styles.rowContent, (isSelected&&!disabled) && styles.selected, deleteAction.open && styles.longPressed]}
             >
 
@@ -78,9 +79,11 @@ const DeviceEntry: FC<ComponentProps> = ({
                 </View>
             </TouchableOpacity>
             {deleteAction.open && (
-                <TouchableOpacity style={styles.deleteAction} onPress={handleDelete}>
-                    <Text style={styles.deleteText}>Delete</Text>
-                </TouchableOpacity>
+                <View {...deleteAction.tvDeleteAreaProps}>
+                    <TouchableOpacity style={styles.deleteAction} onPress={handleDelete} hasTVPreferredFocus={deleteAction.focusDelete}>
+                        <Text style={styles.deleteText}>Delete</Text>
+                    </TouchableOpacity>
+                </View>
             )}
         </View>
     );

@@ -195,6 +195,7 @@ export const RouteItemView = (props: RouteItemViewProps) => {
                 onPress={handleSelect}
                 onLongPress={deleteAction.onLongPress}
                 delayLongPress={DELETE_LONG_PRESS_MS}
+                {...deleteAction.tvRowProps}
                 activeOpacity={0.9}
             >
                 <View style={styles.leftColumn}>
@@ -242,9 +243,11 @@ export const RouteItemView = (props: RouteItemViewProps) => {
                 </View>
             </TouchableOpacity>
             {deleteAction.open && (
-                <TouchableOpacity style={styles.deleteAction} onPress={handleDelete}>
-                    <Text style={styles.deleteText}>{hasLocalCopyOfSharedRoute ? 'Delete download' : 'Delete'}</Text>
-                </TouchableOpacity>
+                <View {...deleteAction.tvDeleteAreaProps}>
+                    <TouchableOpacity style={styles.deleteAction} onPress={handleDelete} hasTVPreferredFocus={deleteAction.focusDelete}>
+                        <Text style={styles.deleteText}>{hasLocalCopyOfSharedRoute ? 'Delete download' : 'Delete'}</Text>
+                    </TouchableOpacity>
+                </View>
             )}
         </View>
     );
