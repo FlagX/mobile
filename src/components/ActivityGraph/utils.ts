@@ -229,3 +229,10 @@ export const computeActivitySeries = (
         return [];
     }
 };
+
+/**
+ * The label of a tick on the distance axis. The service has converted the distances to the user's
+ * unit already. A short ride needs the second digit, else neighbouring ticks show the same value.
+ */
+export const formatDistanceTick = (value: number, xMax: number, unit: string = 'km'): string =>
+    `${value.toFixed(xMax < 4 ? 2 : 1)} ${unit}`;

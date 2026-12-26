@@ -32,8 +32,7 @@ jest.mock('incyclist-services', () => ({
             if (dimension === 'elevation') {
                 return options?.to === 'ft' ? v * 3.28084 : v; // Assuming input is meters, converting to m/ft for test
             }
-            // For speed, power, cadence, if they are already in display units, 'convert' might just format.
-            // Based on MOCK_ACTIVITY, speed is already km/h.
+            if (dimension === 'speed') return v * 0.621371; // must not be used: the service has converted it
             return v; // Default: just return the value for testing
         },
         getUnit: (dimension: string) => {
@@ -140,6 +139,11 @@ describe('ActivitySummaryDialogView', () => {
     });
     it('renders delete confirmation', () => {
         render(<ActivitySummaryDialogView {...MOCK_PROPS} showDeleteConfirm={true} />);
+    });
+    it('shows the speed as it comes from the service', () => {
+        const { getAllByText, queryAllByText } = render(<ActivitySummaryDialogView {...MOCK_PROPS} compact={false} />);
+        expect(getAllByText(/18\.5/).length).toBeGreaterThan(0);
+        expect(queryAllByText(/11\.5/)).toHaveLength(0);
     });
     it('renders with showMap=true', () => {
         render(<ActivitySummaryDialogView {...MOCK_PROPS} showMap={true} compact={false} />);
