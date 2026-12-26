@@ -658,7 +658,8 @@ export const FilterPanel = (props: FilterPanelProps) => {
 
 const styles = StyleSheet.create({
     container: {
-        width: '100%',
+        // in line with the page's header and the rows below
+        marginHorizontal: 12,
         backgroundColor: 'rgba(0, 0, 0, 0.6)',
         borderRadius: 8,
         overflow: 'visible',
@@ -668,6 +669,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         padding: 10,
+        borderRadius: 8,
         backgroundColor: 'rgba(255, 255, 255, 0.1)',
     },
     toggleLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
