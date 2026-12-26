@@ -9,8 +9,10 @@ import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
-import android.text.InputType
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -54,8 +56,9 @@ import kotlin.math.abs
  *
  * Every Modal is a Dialog with a window of its own, and every window has its own focus. This
  * follows the focus in the activity's window and in the window of every shown Modal: when a window
- * loses the window focus, a Modal shown from it has probably got it, so its view tree is searched
- * for ReactModalHostViews, and their dialogs' windows are observed as well.
+ * loses the window focus or is closed, a Modal has probably got it, so the view trees are searched
+ * for ReactModalHostViews, and their dialogs' windows are observed as well - repeatedly, until the
+ * window with the window focus is found (findFocusedWindow).
  */
 class DpadNavigation(private val activity: Activity) {
 
@@ -119,10 +122,38 @@ class DpadNavigation(private val activity: Activity) {
         observer.addOnTouchModeChangeListener(touchModeListener)
         observer.addOnPreDrawListener(preDrawListener(root))
         observer.addOnWindowFocusChangeListener { hasFocus ->
-            if (hasFocus) checkFocus(root) else observeModals(root)
+            if (hasFocus) checkFocus(root) else findFocusedWindow()
         }
+        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+            override fun onViewDetachedFromWindow(v: View) {
+                // its listeners are gone with the window
+                v.removeOnAttachStateChangeListener(this)
+                observedRoots.remove(v)
+                findFocusedWindow()
+            }
+        })
         // the window may already have a focused view (a dialog focuses its first view when shown)
         root.findFocus()?.let { onFocus(null, it) }
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val findFocusedWindowAgain = Runnable { findFocusedWindow() }
+
+    /**
+     * Searching once isn't enough: when a Modal is closed and the next one opens right away (the
+     * route's dialog, then the ride's start dialog), the activity's window never gets the window
+     * focus in between, and the new dialog isn't shown yet when the old one goes. It was not
+     * observed then, and the focus moved in it without being visible.
+     */
+    private fun findFocusedWindow() {
+        handler.removeCallbacks(findFocusedWindowAgain)
+        val main = activity.window.decorView
+        observeModals(main)
+        if (observedRoots.keys.any { it.hasWindowFocus() }) return
+        // in the background no window has it; the activity's window or a Modal gets it on return
+        if (activity.isDestroyed || !main.isShown || main.windowVisibility != View.VISIBLE) return
+        handler.postDelayed(findFocusedWindowAgain, FIND_WINDOW_INTERVAL)
     }
 
     private fun observeModals(view: View) {
@@ -338,7 +369,9 @@ class DpadNavigation(private val activity: Activity) {
         // focus never left it then (the Apps dialog with an app opened: Close was out of reach).
         val scrolledFrom = scroll.scrollY
         scroll.scrollBy(0, sign * maxOf(view.height, scroll.height / 3))
-        if (scroll.scrollY == scrolledFrom) return false
+        // Nor is the key used up by a few last pixels: the rows of the ride's start dialog come out
+        // slightly higher than their ScrollView, and down from them seemed to do nothing at first.
+        if (abs(scroll.scrollY - scrolledFrom) <= PixelUtil.toPixelFromDIP(SCROLL_SLACK_DP)) return false
         focusRevealed(view, scroll, direction, REVEAL_FRAMES)
         return true
     }
@@ -467,8 +500,10 @@ class DpadNavigation(private val activity: Activity) {
         const val COVER_RATIO = 0.9f
         // how many frames to wait for rows scrolled into view (scrollToHiddenViews)
         const val REVEAL_FRAMES = 5
+        const val SCROLL_SLACK_DP = 8f
         // a key on a text field moves the focus right away; anything later took it otherwise
         const val KEY_TIMEOUT_MS = 500L
+        const val FIND_WINDOW_INTERVAL = 200L
         val INNER_COLOR = Color.parseColor("#1E1E1E")
     }
 }
