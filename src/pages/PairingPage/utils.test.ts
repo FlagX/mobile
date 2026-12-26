@@ -50,17 +50,23 @@ describe('getStatusLinkHandler', () => {
 
 describe('getLocationOffStatus', () => {
     it.each(['S5', 'S6', 'S7', 'S7b', 'S9'] as const)('%s: names Location and links to its settings', (id) => {
-        const result = getLocationOffStatus(status(id, 'Need help?'))
+        const result = getLocationOffStatus(status(id, 'Need help?'), [])
         expect(result).toEqual(expect.objectContaining({ id, dot: 'amber', link: 'Open settings', shortLink: 'Open settings' }))
         expect(result?.text).toContain('Location is off')
         expect(result?.shortStateOnlyText).toContain('Location is off')
     })
 
     it.each(['S1', 'S1b', 'S2', 'S3', 'S8'] as const)('%s: the page service\'s status stands', (id) => {
-        expect(getLocationOffStatus(status(id))).toBeUndefined()
+        expect(getLocationOffStatus(status(id), [])).toBeUndefined()
     })
 
     it('no status, no change', () => {
-        expect(getLocationOffStatus(undefined)).toBeUndefined()
+        expect(getLocationOffStatus(undefined, [])).toBeUndefined()
+    })
+
+    it('Bluetooth turned off in the app: Location does not matter', () => {
+        const ble = (state: InterfaceDisplayProps['state']) => [{ name: 'ble', state } as InterfaceDisplayProps]
+        expect(getLocationOffStatus(status('S5'), ble('disabled'))).toBeUndefined()
+        expect(getLocationOffStatus(status('S5'), ble('scanning'))?.text).toContain('Location is off')
     })
 })

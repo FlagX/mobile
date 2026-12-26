@@ -8,12 +8,18 @@ const SEARCH_STATUS = new Set<PairingStatusDisplayProps['id']>(['S5', 'S6', 'S7'
 
 /**
  * The status line while Android's Location is off (see useLocationOff): Bluetooth finds nothing then,
- * so waking the trainer or searching again, as the page service suggests, can't help.
+ * so waking the trainer or searching again, as the page service suggests, can't help. Someone who
+ * turned Bluetooth off in the app searches without it, so Location doesn't matter to them.
  *
  * @returns the status to show instead, or `undefined` if the page service's status stands
  */
-export const getLocationOffStatus = (status: PairingStatusDisplayProps | undefined): PairingStatusDisplayProps | undefined => {
+export const getLocationOffStatus = (
+    status: PairingStatusDisplayProps | undefined,
+    interfaces: ReadonlyArray<InterfaceDisplayProps> | undefined,
+): PairingStatusDisplayProps | undefined => {
     if (!status || !SEARCH_STATUS.has(status.id))
+        return undefined
+    if (interfaces?.find(i => i.name === 'ble')?.state === 'disabled')
         return undefined
 
     const text = "Bluetooth can't search: Location is off on this device."

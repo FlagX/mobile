@@ -7,8 +7,8 @@ import { PermissionService } from '../../services/PermissionsService';
  * devices (Android 11 and older). The app's permission is a separate thing: even with it, Android
  * holds the scan back while Location is off, and doesn't report an error.
  *
- * Checked when mounted, when the app comes back to the front (e.g. from the device's settings),
- * and whenever `recheck` changes.
+ * Checked when mounted, when the app comes back to the front (e.g. from the device's settings) or
+ * the quick settings above it are closed, and whenever `recheck` changes.
  *
  * @returns `undefined` until the first check is done
  */
@@ -33,9 +33,12 @@ export const useLocationOff = (recheck?: unknown): boolean | undefined => {
         const sub = AppState.addEventListener('change', state => {
             if (state === 'active') void check();
         });
+        // Android only: the quick settings take the focus, but the app stays 'active' below them
+        const focusSub = Platform.OS === 'android' ? AppState.addEventListener('focus', () => { void check(); }) : undefined;
         return () => {
             active = false;
             sub?.remove();
+            focusSub?.remove();
         };
     }, [recheck]);
 

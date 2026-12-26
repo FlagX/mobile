@@ -17,12 +17,15 @@ const setOS = (os: 'android' | 'ios') => {
 describe('useLocationOff', () => {
     const originalOS = Platform.OS;
     let onAppState: (state: string) => void;
+    let onFocus: (() => void) | undefined;
 
     beforeEach(() => {
         jest.clearAllMocks();
         setOS('android');
-        jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, cb) => {
-            onAppState = cb as (state: string) => void;
+        onFocus = undefined;
+        jest.spyOn(AppState, 'addEventListener').mockImplementation((type, cb) => {
+            if (type === 'focus') onFocus = cb as unknown as () => void;
+            else onAppState = cb as (state: string) => void;
             return { remove: jest.fn() } as unknown as ReturnType<typeof AppState.addEventListener>;
         });
     });
@@ -43,6 +46,16 @@ describe('useLocationOff', () => {
         expect(mockEnabled).toHaveBeenCalledTimes(1);
 
         await act(async () => onAppState('active'));
+        await waitFor(() => expect(result.current).toBe(false));
+    });
+
+    it('checks again when the quick settings above the app are closed', async () => {
+        mockEnabled.mockResolvedValueOnce(false).mockResolvedValue(true);
+
+        const { result } = renderHook(() => useLocationOff());
+        await waitFor(() => expect(result.current).toBe(true));
+
+        await act(async () => onFocus?.());
         await waitFor(() => expect(result.current).toBe(false));
     });
 
@@ -69,5 +82,6 @@ describe('useLocationOff', () => {
         const { result } = renderHook(() => useLocationOff());
         await waitFor(() => expect(result.current).toBe(false));
         expect(mockEnabled).not.toHaveBeenCalled();
+        expect(onFocus).toBeUndefined();
     });
 });

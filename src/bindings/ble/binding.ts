@@ -14,6 +14,9 @@ import { PermissionService } from '../../services'
 // results already queued natively may still arrive shortly after a scan was stopped
 const LATE_RESULT_GRACE = 5000
 const LATE_RESULT_LOG_INTERVAL = 60000
+// status of the native onStopScan event after a stopScan() call; a scan that ended on its own
+// reports 10 (timeout) or an error code
+const STOPPED_BY_CALL = 0
 
 export class BleBindingRN extends EventEmitter implements BleBinding {
 
@@ -23,6 +26,8 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
     private authState: 'unknown' | 'known' = 'unknown'
     private scanning = false
     private scanOptions: ScanOptions | undefined
+    // stopScanning() was called, the native stop is still pending
+    private stopping = false
     // a scan was started while Location was off, also if it has been stopped since
     private scanBlocked = false
     private scanStoppedAt = 0
@@ -154,7 +159,11 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
     }
 
 
-    onScanStopped() {
+    onScanStopped(event?: { status?: number }) {
+        // stopScanning() marks the scan as stopped itself. restartBlockedScan() stops the native scan
+        // as well, but the consumer's scan goes on: marked as stopped, it could never be stopped again
+        if (event?.status === STOPPED_BY_CALL)
+            return
         this.setScanStopped()
     }
 
@@ -214,6 +223,7 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
             callback?.()
             return
         }
+        this.stopping = true
         this.logger.logEvent({message:'stopping BLE peripheral scan'})
 
         BleManager.stopScan()
@@ -254,7 +264,7 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
             this.scanBlocked = true
             return
         }
-        if (!this.scanBlocked)
+        if (!this.scanBlocked || this.stopping)
             return
 
         this.scanBlocked = false
@@ -262,7 +272,7 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
         try {
             await BleManager.stopScan()
             // may have been stopped in the meantime
-            if (this.scanning && this.scanOptions)
+            if (this.scanning && !this.stopping && this.scanOptions)
                 await BleManager.scan(this.scanOptions)
         }
         catch(err:any) {
@@ -272,6 +282,7 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
 
     private setScanStopped() {
         this.scanning = false
+        this.stopping = false
         this.scanStoppedAt = Date.now()
     }
 
