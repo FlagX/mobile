@@ -80,7 +80,7 @@ export const AppsDialogView = ({
                                     accessibilityElementsHidden
                                     importantForAccessibility="no-hide-descendants"
                                 >
-                                    {'>'}
+                                    ›
                                 </Text>
                             </TouchableOpacity>
 
@@ -131,8 +131,7 @@ const styles = StyleSheet.create({
     },
     chevron: {
         color: colors.text,
-        fontSize: textSizes.normalText,
-        fontWeight: 'bold',
+        fontSize: textSizes.listEntry,
     },
     chevronExpanded: {
         transform: [{ rotate: '90deg' }],
