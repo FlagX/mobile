@@ -547,18 +547,19 @@ export const FilterPanel = (props: FilterPanelProps) => {
                             </View>
                         </View>
                     </View>
+                    {/* inside the dialog: iOS doesn't show a second Modal beside an open one */}
+                    <CountryPickerDialog
+                        visible={countryPickerOpen}
+                        options={countries}
+                        value={localFilters.country}
+                        logEvent={logEvent}
+                        onClose={() => setCountryPickerOpen(false)}
+                        onSelect={(v) => {
+                            applyFilter({ ...localFiltersRef.current, country: v });
+                            setCountryPickerOpen(false);
+                        }}
+                    />
                 </Dialog>
-                <CountryPickerDialog
-                    visible={countryPickerOpen}
-                    options={countries}
-                    value={localFilters.country}
-                    logEvent={logEvent}
-                    onClose={() => setCountryPickerOpen(false)}
-                    onSelect={(v) => {
-                        applyFilter({ ...localFiltersRef.current, country: v });
-                        setCountryPickerOpen(false);
-                    }}
-                />
             </View>
         );
     }
