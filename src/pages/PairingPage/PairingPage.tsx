@@ -8,6 +8,7 @@ import { PairingPageView } from './View'
 import { Platform } from 'react-native'
 import { PairingPageProps } from './types'
 import { useBlePermissionRequest } from './useBlePermissionRequest'
+import { useCancelRideOnBack } from './useCancelRideOnBack'
 
 
 const initialProps:PairingDisplayProps = { 
@@ -65,6 +66,7 @@ export const PairingPage = ( {forRide}:PairingPageProps) => {
     }, [service, logError, logEvent, onUpdate, forRide])
 
     useBlePermissionRequest(forRide)
+    useCancelRideOnBack(forRide, props.buttons)
 
     useUnmountEffect( ()=> {
         service.closePage()        
