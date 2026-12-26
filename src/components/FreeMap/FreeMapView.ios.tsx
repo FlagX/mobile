@@ -76,9 +76,10 @@ export const FreeMapView = ({
         };
     }, [cameraProps.center, cameraProps.zoom]);
 
-    // Effect to handle `fitToCoordinates` when bounds are provided, ensuring it runs once.
+    // Fits the map to the bounds, once per bounds: initially, and when they change (route extension mid-ride).
+    // FreeMap memoizes them, so they keep their identity while the position changes.
     useEffect(() => {
-        if (mapRef.current && cameraProps.bounds && !initialRegionSet) {
+        if (mapRef.current && cameraProps.bounds) {
             // cameraProps.bounds is a flat [west, south, east, north] tuple
             const [west, south, east, north] = cameraProps.bounds;
             const coordinatesToFit = [toRNLatLng([east, north]), toRNLatLng([west, south])];
@@ -91,14 +92,9 @@ export const FreeMapView = ({
                 },
                 animated: false, // Prevents initial jarring animation
             });
-            setInitialRegionSet(true); // Mark as set to avoid re-running if bounds are static
+            setInitialRegionSet(true); // from now on, the map may follow the position
         }
-    }, [mapRef, cameraProps.bounds, cameraProps.padding, initialRegionSet]);
-
-    // Reset initialRegionSet when bounds change (route extension mid-ride)
-    useEffect(() => {
-        setInitialRegionSet(false);
-    }, [cameraProps.bounds]);
+    }, [mapRef, cameraProps.bounds, cameraProps.padding]);
 
     // Effect to re-center the map on marker position if followPosition is true
     useEffect(() => {
