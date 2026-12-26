@@ -1,6 +1,7 @@
 package com.incyclist.app
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -26,7 +27,8 @@ import androidx.core.view.WindowInsetsCompat
  * can't see what is typed.
  *
  * Finishes with the redirect URL in the result's data, or cancelled if the user leaves. Only https
- * pages are opened, the host is always visible, and nothing of the session is kept.
+ * pages are opened, the host is always visible, and nothing of the session is kept: it is cleared when the
+ * page closes, or on the next start of the app if the app was ended before that (clearInterruptedSession).
  */
 class WebLoginActivity : AppCompatActivity() {
 
@@ -58,14 +60,17 @@ class WebLoginActivity : AppCompatActivity() {
                 if (webView.canGoBack()) webView.goBack() else finish()
             }
         })
-        clearSession()
+        markSessionOpen(this)
+        clearCookiesAndStorage()
+        webView.clearCache(true)
         webView.loadUrl(url)
         webView.requestFocus()
     }
 
     override fun onDestroy() {
         if (::webView.isInitialized) {
-            clearSession()
+            webView.clearCache(true)
+            endSession(applicationContext)
             webView.destroy()
         }
         super.onDestroy()
@@ -96,13 +101,6 @@ class WebLoginActivity : AppCompatActivity() {
             insets
         }
         setContentView(root)
-    }
-
-    // so that the next login starts clean and can use another account
-    private fun clearSession() {
-        CookieManager.getInstance().removeAllCookies(null)
-        WebStorage.getInstance().deleteAllData()
-        webView.clearCache(true)
     }
 
     private fun isHttps(url: String) = url.startsWith("https://", ignoreCase = true)
@@ -137,5 +135,34 @@ class WebLoginActivity : AppCompatActivity() {
         const val EXTRA_URL = "url"
         const val EXTRA_REDIRECT_URI = "redirectUri"
         private const val TAG = "WebLogin"
+        private const val PREFS = "web_login"
+        private const val SESSION_OPEN = "session_open"
+
+        /** Clears what a login left behind if the app was ended while its page was open. */
+        fun clearInterruptedSession(context: Context) {
+            // without one, the WebView isn't loaded: that would slow down every start
+            if (prefs(context).getBoolean(SESSION_OPEN, false)) endSession(context)
+        }
+
+        private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+        // written at once: the app may be ended at any time from here on
+        private fun markSessionOpen(context: Context) {
+            prefs(context).edit().putBoolean(SESSION_OPEN, true).commit()
+        }
+
+        private fun endSession(context: Context) {
+            clearCookiesAndStorage { prefs(context).edit().remove(SESSION_OPEN).apply() }
+        }
+
+        // so that the next login starts clean and can use another account
+        private fun clearCookiesAndStorage(onCleared: () -> Unit = {}) {
+            WebStorage.getInstance().deleteAllData()
+            val cookies = CookieManager.getInstance()
+            cookies.removeAllCookies {
+                cookies.flush()
+                onCleared()
+            }
+        }
     }
 }
