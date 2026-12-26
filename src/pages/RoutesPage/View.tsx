@@ -40,6 +40,8 @@ interface RoutesPageViewProps extends RoutePageDisplayProps {
     onDownloadDelete: (routeId: string) => void;
     onDownloadKeepInstead: (routeId: string) => void;
     downloadObserver?: IObserver;
+    /** first render, before the page service has provided the filters */
+    initializing?: boolean;
 }
 
 // the explainer line stays dismissed until the app is started again, also when the page is left and reopened
@@ -66,6 +68,7 @@ export const RoutesPageView = (props: RoutesPageViewProps) => {
         onDownloadDelete,
         onDownloadKeepInstead,
         downloadObserver,
+        initializing = false,
     } = props;
 
     const { logEvent, logError } = useLogging('RoutesPageView');
@@ -169,15 +172,19 @@ export const RoutesPageView = (props: RoutesPageViewProps) => {
             }
             belowHeader={
                 <View style={styles.filterArea}>
-                    <FilterPanel
-                        filters={filters}
-                        options={filterOptions!}
-                        visible={filterVisible}
-                        compact={compact}
-                        onFilterChanged={onFilterChanged}
-                        onToggle={onFilterToggle}
-                        resultCount={routes?.length ?? 0}
-                    />
+                    {/* it takes over the filters once, when it is mounted: with the initial, empty ones
+                        the saved filters would be lost */}
+                    {!initializing && (
+                        <FilterPanel
+                            filters={filters}
+                            options={filterOptions!}
+                            visible={filterVisible}
+                            compact={compact}
+                            onFilterChanged={onFilterChanged}
+                            onToggle={onFilterToggle}
+                            resultCount={routes?.length ?? 0}
+                        />
+                    )}
                     {!dismissed && explainerFits && (
                         <RouteSourceExplainer computerNames={unreachableComputers} onDismiss={handleExplainerDismiss} />
                     )}

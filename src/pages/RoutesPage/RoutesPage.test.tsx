@@ -80,7 +80,6 @@ jest.mock('./View', () => {
 
 jest.mock('../../components', () => ({
     ErrorBoundary: ({ children }: any) => children,
-    MainBackground: () => null,
     RouteDetailsDialog: () => null,
     RouteImportDialog: () => null,
     ScheduledWorkoutPromptModal: () => null,
@@ -123,6 +122,19 @@ describe('RoutesPage download handlers', () => {
         const { getByTestId } = render(<RoutesPage />);
         fireEvent.press(getByTestId('keep'));
         expect(mockOnDownloadKeepInstead).toHaveBeenCalledWith('r4');
+    });
+});
+
+describe('RoutesPage before the page service is connected', () => {
+    // Without a page transition, a first frame without the navigation bar is visible as a flicker
+    it('shows the page, loading, from the first render', () => {
+        jest.clearAllMocks();
+        mockOpenPage.mockReturnValue(undefined as any);
+        mockGetPageDisplayProps.mockReturnValue(undefined as any);
+
+        const { getByTestId } = render(<RoutesPage />);
+
+        expect(getByTestId('stop')).toBeTruthy();
     });
 });
 
