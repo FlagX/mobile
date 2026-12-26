@@ -720,7 +720,8 @@ const styles = StyleSheet.create({
         borderRadius: 4,
         color: '#FFF',
         paddingHorizontal: 8,
-        height: 36,
+        minHeight: 36,
+        paddingVertical: 0, // a larger system font would be cut off
         fontSize: 14,
     },
     // Used only inside the phone filter dialog - 44pt minimum touch target, per the UX
