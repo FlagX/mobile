@@ -327,7 +327,12 @@ class DpadNavigation(private val activity: Activity) {
         val sign = if (direction == View.FOCUS_UP) -1 else 1
         if (!scroll.canScrollVertically(sign)) return false
 
+        // At its end, a ScrollView with a padding in its style still says that it can scroll: React
+        // Native lays the content out below the padding, which counts as content to scroll to. The
+        // focus never left it then (the Apps dialog with an app opened: Close was out of reach).
+        val scrolledFrom = scroll.scrollY
         scroll.scrollBy(0, sign * maxOf(view.height, scroll.height / 3))
+        if (scroll.scrollY == scrolledFrom) return false
         focusRevealed(view, scroll, direction, REVEAL_FRAMES)
         return true
     }
