@@ -9,5 +9,7 @@ export interface AppSettingsViewProps {
     onDisconnect?: () => void;
     onOperationsChanged?: (operation: AppsOperation, enabled: boolean) => void;
     onBack?: () => void;
+    /** TV only: a newly shown Disconnect button takes the focus */
+    focusButton?: boolean;
     compact?: boolean;
 }

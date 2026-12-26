@@ -39,6 +39,7 @@ class MainApplication : Application(), ReactApplication {
                 packages.add(ExitReasonPackage())
                 packages.add(KeyboardInsetsPackage())
                 packages.add(RemoteKeysPackage())
+                packages.add(WebLoginPackage())
                 packages.add(LoopbackPipePackage()) // must precede NativeCapabilitiesPackage
                 packages.add(NativeCapabilitiesPackage())
 
@@ -128,6 +129,7 @@ class MainApplication : Application(), ReactApplication {
         packages.add(ExitReasonPackage())
         packages.add(KeyboardInsetsPackage())
         packages.add(RemoteKeysPackage())
+        packages.add(WebLoginPackage())
         packages.add(LoopbackPipePackage()) // must precede NativeCapabilitiesPackage
         packages.add(NativeCapabilitiesPackage())
 

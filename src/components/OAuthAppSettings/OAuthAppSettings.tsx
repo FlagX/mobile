@@ -1,11 +1,12 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { Linking, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { Linking, Platform, StyleSheet, Text, TouchableOpacity } from 'react-native';
 import InAppBrowser from 'react-native-inappbrowser-reborn';
 import { useAppsService } from 'incyclist-services';
 import type { AppsOperation } from 'incyclist-services';
 import { AppSettingsView } from '../AppSettingsView';
 import type { OperationConfig } from '../OperationsSelector/types';
 import { isDeviceFeatureAvailable } from '../../bindings/nativeCapabilities';
+import { needsWebLogin, openWebLogin } from '../../bindings/webLogin';
 import { useLogging } from '../../hooks';
 import { colors } from '../../theme/colors';
 import { textSizes } from '../../theme/textSizes';
@@ -22,6 +23,8 @@ const OAuthAppSettings = ({ appKey, name, onBack }: OAuthAppSettingsProps) => {
     const [isConnected, setIsConnected] = useState<boolean>(false);
     const [isConnecting, setIsConnecting] = useState<boolean>(false);
     const [operations, setOperations] = useState<OperationConfig[]>([]);
+    // connecting and disconnecting replace the pressed button: on a TV, the new one takes over the focus
+    const [focusButton, setFocusButton] = useState<boolean>(false);
 
     const refInitialized = useRef<boolean>(false);
     const refStateParam = useRef<string>('');
@@ -46,20 +49,21 @@ const OAuthAppSettings = ({ appKey, name, onBack }: OAuthAppSettingsProps) => {
         refStateParam.current = stateParam;
 
         logEvent({ message: 'button clicked', button:`connect  ${appKey}`, eventSource: 'user' });
+        setFocusButton(true);
         setIsConnecting(true);
 
         const url = `${OAUTH_BASE}/${appKey}?sid=${encodeURIComponent(REDIRECT_URI)}&state=${stateParam}`;
 
         try {
-            const isAvailable = await InAppBrowser.isAvailable();
-            if (!isAvailable) {
+            const inApp = needsWebLogin();
+            if (!inApp && !(await InAppBrowser.isAvailable())) {
                 // Fallback: open system browser, user must return manually
                 await Linking.openURL(url);
                 setIsConnecting(false);
                 return;
             }
 
-            const result = await InAppBrowser.openAuth(url, REDIRECT_URI, {
+            const result = inApp ? await openWebLogin(url, REDIRECT_URI) : await InAppBrowser.openAuth(url, REDIRECT_URI, {
                 showTitle: false,
                 enableUrlBarHiding: true,
                 enableDefaultShare: false,
@@ -82,7 +86,7 @@ const OAuthAppSettings = ({ appKey, name, onBack }: OAuthAppSettingsProps) => {
                 return;
             }
 
-            const callbackUrl = result.url;
+            const callbackUrl = result.url as string;
             const parsed = new URL(callbackUrl.replace('incyclist://', 'https://incyclist'));
             const returnedState = parsed.searchParams.get('state');
 
@@ -129,6 +133,7 @@ const OAuthAppSettings = ({ appKey, name, onBack }: OAuthAppSettingsProps) => {
 
         if (!service) return;
         service.disconnect(appKey);
+        setFocusButton(true);
         setIsConnected(false);
         setOperations([]);
     }, [logEvent, appKey, service]);
@@ -144,28 +149,33 @@ const OAuthAppSettings = ({ appKey, name, onBack }: OAuthAppSettingsProps) => {
 
     const stravaConnectButton = useCallback(
         () => (
-            <TouchableOpacity onPress={onConnect} disabled={isConnecting}>
+            <TouchableOpacity onPress={onConnect} disabled={isConnecting} hasTVPreferredFocus={Platform.isTV && focusButton}>
                 <StravaConnectSvg />
             </TouchableOpacity>
         ),
-        [onConnect, isConnecting],
+        [onConnect, isConnecting, focusButton],
     );
 
     const title = name ?? appKey;
 
     const genericConnectButton = useCallback(
         () => (
-            <TouchableOpacity onPress={onConnect} disabled={isConnecting} style={styles.connectButton}>
+            <TouchableOpacity
+                onPress={onConnect}
+                disabled={isConnecting}
+                hasTVPreferredFocus={Platform.isTV && focusButton}
+                style={styles.connectButton}
+            >
                 <Text style={styles.connectButtonText}>{`Connect with ${title}`}</Text>
             </TouchableOpacity>
         ),
-        [onConnect, isConnecting, title],
+        [onConnect, isConnecting, focusButton, title],
     );
 
     const noBrowserHint = useCallback(
         () => (
             <Text style={styles.noBrowser}>
-                {`Connecting with ${title} needs a web browser, which this TV doesn't have.`}
+                {`Connecting with ${title} needs a web browser that other apps can open. This TV doesn't have one.`}
             </Text>
         ),
         [title],
@@ -173,7 +183,7 @@ const OAuthAppSettings = ({ appKey, name, onBack }: OAuthAppSettingsProps) => {
 
     // Strava requires its official "Connect with Strava" button
     const loginButton = appKey === 'strava' ? stravaConnectButton : genericConnectButton;
-    const connectButton = isDeviceFeatureAvailable('web-browser') ? loginButton : noBrowserHint;
+    const connectButton = isDeviceFeatureAvailable('web-browser') || needsWebLogin() ? loginButton : noBrowserHint;
 
     return (
         <AppSettingsView
@@ -185,6 +195,7 @@ const OAuthAppSettings = ({ appKey, name, onBack }: OAuthAppSettingsProps) => {
             onDisconnect={onDisconnect}
             onOperationsChanged={onOperationsChanged}
             onBack={onBack}
+            focusButton={focusButton}
         />
     );
 };
