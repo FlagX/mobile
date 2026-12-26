@@ -59,6 +59,8 @@ const styles = StyleSheet.create({
         marginVertical: 12,
     },
     btn: {
+        // the bar stretches a button without a border to the height of one with a border
+        justifyContent: 'center',
         paddingHorizontal: 32,
         paddingVertical: 16,
         marginHorizontal: 8,
