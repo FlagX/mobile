@@ -13,6 +13,10 @@ import { WorkoutsPage } from '../WorkoutsPage';
 
 const Stack = createNativeStackNavigator();
 
+// The pages of the navigation bar share the bar and the background. The platform's default animation
+// moves (or zooms) the whole page, the bar included, and shows both pages through each other.
+const TAB_OPTIONS = { animation: 'none' } as const;
+
 export const RootNavigator = () => {
 
     return (
@@ -25,10 +29,10 @@ export const RootNavigator = () => {
                 }}>
                 <Stack.Screen name="main" component={NotImplementedPage} />
                 <Stack.Screen name="user" component={NotImplementedPage} />
-                <Stack.Screen name="search" component={RoutesPage} />
-                <Stack.Screen name="routes" component={RoutesPage} />
-                <Stack.Screen name="activities" component={ActivitiesPage} />
-                <Stack.Screen name="workouts" component={WorkoutsPage} />
+                <Stack.Screen name="search" component={RoutesPage} options={TAB_OPTIONS} />
+                <Stack.Screen name="routes" component={RoutesPage} options={TAB_OPTIONS} />
+                <Stack.Screen name="activities" component={ActivitiesPage} options={TAB_OPTIONS} />
+                <Stack.Screen name="workouts" component={WorkoutsPage} options={TAB_OPTIONS} />
 
 
                 <Stack.Screen name="devices" component={PairingPage} />
