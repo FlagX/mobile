@@ -7,6 +7,7 @@ import { CHAR_WIDTH_MULTIPLIER } from '../../utils/ui'; // Import shared constan
 import { useLogging } from '../../hooks';
 import { editTextInPlace } from '../../utils/keyboard';
 import { normalizeNumberInput } from '../../utils/numberInput';
+import { clearPendingInput, setPendingInput } from '../../utils/pendingInput';
 
 const LABEL_MARGIN = 8;
 
@@ -88,6 +89,18 @@ export const EditNumber = ({
         setInternalValue(formatValue(numericValue));
     }, [internalValue, formatValue, min, max, logEvent, label, onValueChange, allowEmpty]);
 
+    // While the field has the focus, a dialog's button takes over its value first (see Button)
+    const refHandleCommit = useRef(handleCommit);
+    refHandleCommit.current = handleCommit;
+    const commitPending = useCallback(() => refHandleCommit.current(), []);
+    useEffect(() => () => clearPendingInput(commitPending), [commitPending]);
+
+    const handleFocus = useCallback(() => setPendingInput(commitPending), [commitPending]);
+    const handleBlur = useCallback(() => {
+        clearPendingInput(commitPending);
+        handleCommit();
+    }, [commitPending, handleCommit]);
+
     // A keystroke that leaves no number (e.g. a second decimal separator) is refused
     const handleChangeText = useCallback((text: string) => {
         const normalized = normalizeNumberInput(text);
@@ -129,7 +142,8 @@ export const EditNumber = ({
                     ]}
                     value={internalValue}
                     onChangeText={handleChangeText}
-                    onBlur={handleCommit}
+                    onFocus={handleFocus}
+                    onBlur={handleBlur}
                     onEndEditing={handleCommit}
                     keyboardType="numeric"
                     editable={!disabled}

@@ -1,7 +1,8 @@
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import { Button, ButtonBar } from './ButtonBar';
 import { useScreenLayout } from '../../hooks';
+import { EditNumber } from '../EditNumber';
 
 jest.mock('../../hooks', () => ({
     useLogging: () => ({ logEvent: jest.fn(), logError: jest.fn() }),
@@ -87,5 +88,40 @@ describe('ButtonBar', () => {
 
         expect(getByText('A')).toBeTruthy();
         expect(getByText('B')).toBeTruthy();
+    });
+});
+
+// A press on a button doesn't take the focus away from the field, so it gets no onBlur
+describe('Button with a number field that is still being edited', () => {
+    const Form = ({ onStart }: { onStart: (value?: number) => void }) => {
+        const [value, setValue] = React.useState<number | undefined>(5);
+        const handleStart = () => onStart(value);
+        return (
+            <>
+                <EditNumber label="Start" value={value} min={0} max={50} onValueChange={setValue} />
+                <Button id="start" label="Go" onClick={handleStart} />
+            </>
+        );
+    };
+
+    it('uses the number that was typed', async () => {
+        const onStart = jest.fn();
+        const { getByText, getByDisplayValue } = render(<Form onStart={onStart} />);
+        const input = getByDisplayValue('5');
+        fireEvent(input, 'focus');
+        fireEvent.changeText(input, '12');
+        fireEvent.press(getByText('Go'));
+
+        await waitFor(() => expect(onStart).toHaveBeenCalledTimes(1));
+        expect(onStart).toHaveBeenCalledWith(12);
+    });
+
+    it('acts at once when no field is being edited', () => {
+        const onStart = jest.fn();
+        const { getByText, getByDisplayValue } = render(<Form onStart={onStart} />);
+        fireEvent(getByDisplayValue('5'), 'focus');
+        fireEvent(getByDisplayValue('5'), 'blur');
+        fireEvent.press(getByText('Go'));
+        expect(onStart).toHaveBeenCalledWith(5);
     });
 });
