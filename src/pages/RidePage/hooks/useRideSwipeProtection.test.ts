@@ -91,6 +91,25 @@ describe('useRideSwipeProtection', () => {
             expect(mockOnRemoteDirection).toHaveBeenNthCalledWith(2, 'left');
         });
 
+        it('opens the Ride Menu with OK, but only while OK presses nothing else', () => {
+            const { rerender } = renderHook(
+                ({ props }: any) => useRideSwipeProtection(props, refService),
+                { initialProps: { props: {} } }
+            );
+            pressKey('select', 1);
+            expect(service.onMenuOpen).not.toHaveBeenCalled();
+            pressKey('select');
+            expect(service.onMenuOpen).toHaveBeenCalledTimes(1);
+
+            // in the menu, the hint and the start overlay, OK presses the focused button
+            for (const props of [{ menuProps: {} }, { gestureHint: { visible: true }, loadButtonMode: 'power' }, { startOverlayProps: {} }]) {
+                rerender({ props });
+                pressKey('select');
+            }
+            expect(service.onMenuOpen).toHaveBeenCalledTimes(1);
+            expect(service.onMenuClose).not.toHaveBeenCalled();
+        });
+
         it('ignores the repeats of a held direction key', () => {
             renderHook(() => useRideSwipeProtection({} as any, refService));
 
@@ -114,13 +133,27 @@ describe('useRideSwipeProtection', () => {
         });
 
         it('leaves the direction keys to the focus while the gesture hint is shown', () => {
-            renderHook(() => useRideSwipeProtection({ gestureHint: { visible: true } } as any, refService));
+            renderHook(() => useRideSwipeProtection({ gestureHint: { visible: true }, loadButtonMode: 'power' } as any, refService));
 
             expect(lastRemoteKeys()[1]).toEqual({ captureDirectionKeys: false });
             pressKey('up');
             pressKey('menu');
             expect(mockOnRemoteDirection).not.toHaveBeenCalled();
             expect(service.onMenuOpen).toHaveBeenCalledTimes(1);
+        });
+
+        it('uses the keys although a hint is offered, if there is nothing to show in it', () => {
+            const { rerender } = renderHook(
+                ({ props }: any) => useRideSwipeProtection(props, refService),
+                { initialProps: { props: { gestureHint: { visible: true }, loadButtonMode: 'hidden' } } }
+            );
+            expect(lastRemoteKeys()[1]).toEqual({ captureDirectionKeys: true });
+            pressKey('select');
+            expect(service.onMenuOpen).toHaveBeenCalledTimes(1);
+
+            // a workout always has something to show
+            rerender({ props: { gestureHint: { visible: true }, loadButtonMode: 'hidden', rideType: 'Workout' } });
+            expect(lastRemoteKeys()[1]).toEqual({ captureDirectionKeys: false });
         });
 
         it('toggles the Ride Menu with the menu key, and leaves the keys to the menu while it is open', () => {

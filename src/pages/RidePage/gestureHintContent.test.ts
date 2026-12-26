@@ -98,7 +98,13 @@ describe('getGestureHintContent', () => {
         test('keeps the legend when swipes are locked, as the lock does not apply to the keys', () => {
             const content = getGestureHintContent({ workoutAttached: true, loadButtonMode: 'power', loadIncrementPct: 1, swipesLocked: true });
 
-            expect(content?.legend).toHaveLength(2);
+            expect(content?.legend).toHaveLength(4);
+        });
+
+        test('names the keys for the menu and for pausing', () => {
+            const content = getGestureHintContent({ workoutAttached: false, loadButtonMode: 'power', loadIncrementPct: 1 });
+
+            expect(content?.legend.slice(2).map(item => item.symbol)).toEqual(['OK', 'Play/Pause']);
         });
     });
 });

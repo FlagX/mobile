@@ -16,10 +16,10 @@ import java.lang.ref.WeakReference
  * React Native on Android has no key events for views other than text fields: the D-pad only moves
  * the focus, and OK presses the focused view. Screens that use the keys themselves - the ride page,
  * where a remote replaces the swipe gestures - listen to `remoteKeyDown` with `{ key, repeatCount }`;
- * `key` is one of up, down, left, right, select, menu, playPause, fastForward, rewind.
+ * `key` is one of the values of [KEYS].
  *
- * While JS sets [setCaptureDirectionKeys], the four direction keys are not passed on, so they don't
- * also move the focus. Only key events of the activity's own window reach [handleKeyEvent]
+ * While JS sets [setCaptureDirectionKeys], the four direction keys and OK are not passed on, so they
+ * don't also move the focus or press the focused view. Only key events of the activity's own window reach [handleKeyEvent]
  * (MainActivity.dispatchKeyEvent), not those of a Modal, which has a window of its own - so the
  * keys always navigate inside a Modal.
  *
@@ -99,11 +99,13 @@ class RemoteKeysModule(reactContext: ReactApplicationContext) :
             KeyEvent.KEYCODE_MEDIA_REWIND,
         )
 
-        private val DIRECTION_KEYS = setOf(
+        private val CAPTURED_KEYS = setOf(
             KeyEvent.KEYCODE_DPAD_UP,
             KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_DPAD_LEFT,
             KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_DPAD_CENTER,
+            KeyEvent.KEYCODE_ENTER,
         )
 
         /**
@@ -115,7 +117,7 @@ class RemoteKeysModule(reactContext: ReactApplicationContext) :
             val module = instance?.get() ?: return false
 
             if (event.action == KeyEvent.ACTION_DOWN) module.emit(key, event.repeatCount)
-            return event.keyCode in MEDIA_KEYS || (captureDirectionKeys && event.keyCode in DIRECTION_KEYS)
+            return event.keyCode in MEDIA_KEYS || (captureDirectionKeys && event.keyCode in CAPTURED_KEYS)
         }
     }
 }

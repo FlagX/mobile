@@ -19,7 +19,8 @@ interface RemoteKeysModule {
 export interface UseRemoteKeysOptions {
     /** default true - while false, no keys are reported and nothing is captured */
     enabled?: boolean;
-    /** While true, the direction keys only reach `onKey` and no longer move the focus. */
+    /** While true, the direction keys and OK only reach `onKey`: they no longer move the focus or
+     *  press the focused view. */
     captureDirectionKeys?: boolean;
 }
 

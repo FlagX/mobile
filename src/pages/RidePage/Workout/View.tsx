@@ -3,7 +3,6 @@ import { Platform, StyleSheet, View } from 'react-native';
 import DeviceInfo from 'react-native-device-info';
 import type { IObserver, WorkoutGraphActuals, WorkoutRidePageDisplayProps } from 'incyclist-services';
 import {
-    Button,
     Dynamic,
     MainBackground,
     RideDashboard,
@@ -20,6 +19,7 @@ import { useScreenLayout, RideGestureFeedback } from '../../../hooks';
 import { getGestureHintContent } from '../gestureHintContent';
 import { getSwipeToast } from '../swipeToast';
 import { AutosaveNotice } from '../components/AutosaveNotice';
+import { RideMenuButton } from '../components/RideMenuButton';
 
 // WorkoutGraphView's default axisFontSize (10, phone-tuned) reads as illegibly small on a
 // tablet's much larger physical screen — confirmed unreadable via real tablet ride testing
@@ -66,10 +66,6 @@ export interface WorkoutRidePageViewProps {
     onUndoStepBurst?: () => void;
     onUndoLoadBurst?: () => void;
 }
-
-const MenuButton = React.memo(({ onPress }: { onPress: () => void }) => (
-    <Button id="menu" label="Menu" primary={true} onClick={onPress} />
-));
 
 /**
  * Pure view for the Workout ride screen (workout-mobile-hld.md §3.2/§5, session 5.6). Composes
@@ -151,7 +147,7 @@ export const WorkoutRidePageView = (props: WorkoutRidePageViewProps) => {
             <View style={[styles.middleBand, midBandTopStyle]} onLayout={onMidBandLayout}>
                 <View style={isCompact ? styles.menuButtonCompact : styles.menuButtonTablet}>
                     <View style={styles.menuButtonRow}>
-                        <MenuButton onPress={onMenuOpen} />
+                        <RideMenuButton onPress={onMenuOpen} />
                         {swipeLock?.locked && (
                             <SwipeLockChip compact={isCompact} detail={swipeLock.chipDetail} onPress={onMenuOpen} />
                         )}

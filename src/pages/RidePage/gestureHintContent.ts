@@ -53,13 +53,19 @@ export const getGestureHintContent = (props: GestureHintContentProps): GestureHi
     return content;
 };
 
+// what only a remote has: on a phone, the menu button is there to be tapped
+const REMOTE_KEYS: RideGestureHintLegendItem[] = [
+    { symbol: 'OK', label: 'Menu', description: 'Press OK to open the ride menu' },
+    { symbol: 'Play/Pause', label: 'Pause / resume', description: 'Press Play/Pause to pause or resume the ride' },
+];
+
 const toRemoteKeys = (content: GestureHintContent): GestureHintContent => ({
     ...content,
     legendIntro: content.legendIntro.replace('Swipe the screen to', 'Use the arrow keys of your remote to'),
-    legend: content.legend.map(item => ({
-        ...item,
-        description: item.description?.replace(/^Swipe /, 'Press '),
-    })),
+    legend: [
+        ...content.legend.map(item => ({ ...item, description: item.description?.replace(/^Swipe /, 'Press ') })),
+        ...REMOTE_KEYS,
+    ],
 });
 
 const getSwipeLegendContent = ({ workoutAttached, loadButtonMode, loadIncrementPct }: GestureHintContentProps): GestureHintContent | null => {
