@@ -1,0 +1,86 @@
+diff --git a/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/ExoPlayerView.kt b/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/ExoPlayerView.kt
+index bb945fe..8d85c09 100644
+--- a/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/ExoPlayerView.kt
++++ b/node_modules/react-native-video/android/src/main/java/com/brentvatne/exoplayer/ExoPlayerView.kt
+@@ -4,6 +4,7 @@ import android.content.Context
+ import android.graphics.Color
+ import android.graphics.drawable.GradientDrawable
+ import android.util.AttributeSet
++import android.view.LayoutInflater
+ import android.view.View
+ import android.view.View.MeasureSpec
+ import android.widget.FrameLayout
+@@ -17,6 +18,8 @@ import androidx.media3.ui.DefaultTimeBar
+ import androidx.media3.ui.PlayerView
+ import com.brentvatne.common.api.ResizeMode
+ import com.brentvatne.common.api.SubtitleStyle
++import com.brentvatne.common.api.ViewType
++import com.brentvatne.react.R
+ 
+ @UnstableApi
+ class ExoPlayerView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0) :
+@@ -36,7 +39,11 @@ class ExoPlayerView @JvmOverloads constructor(context: Context, attrs: Attribute
+         visibility = View.GONE
+     }
+ 
+-    private val playerView = PlayerView(context).apply {
++    private val layoutChangeListeners = mutableListOf<View.OnLayoutChangeListener>()
++    private var usesTexture = false
++    private var playerView = setup(PlayerView(context))
++
++    private fun setup(view: PlayerView) = view.apply {
+         layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+         setShutterBackgroundColor(Color.TRANSPARENT)
+         useController = true
+@@ -140,7 +147,29 @@ class ExoPlayerView @JvmOverloads constructor(context: Context, attrs: Attribute
+     }
+ 
+     fun updateSurfaceView(viewType: Int) {
+-        // TODO: Implement proper surface type switching if needed
++        // The kind of surface is fixed when a PlayerView is created, so switching replaces it. The prop
++        // arrives before the player is created, so there is no player to move over yet.
++        val texture = viewType == ViewType.VIEW_TYPE_TEXTURE
++        if (texture == usesTexture || playerView.player != null) return
++        usesTexture = texture
++
++        val previous = playerView
++        playerView = setup(
++            if (texture) {
++                LayoutInflater.from(context).inflate(R.layout.rnv_texture_player_view, this, false) as PlayerView
++            } else {
++                PlayerView(context)
++            }
++        )
++        playerView.useController = previous.useController
++        playerView.isFocusable = previous.isFocusable
++        pendingResizeMode?.let { playerView.resizeMode = it }
++        layoutChangeListeners.forEach {
++            previous.removeOnLayoutChangeListener(it)
++            playerView.addOnLayoutChangeListener(it)
++        }
++        removeView(previous)
++        addView(playerView, 0, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+     }
+ 
+     val isPlaying: Boolean
+@@ -202,6 +231,7 @@ class ExoPlayerView @JvmOverloads constructor(context: Context, attrs: Attribute
+     }
+ 
+     override fun addOnLayoutChangeListener(listener: View.OnLayoutChangeListener) {
++        layoutChangeListeners.add(listener)
+         playerView.addOnLayoutChangeListener(listener)
+     }
+ 
+diff --git a/node_modules/react-native-video/android/src/main/res/layout/rnv_texture_player_view.xml b/node_modules/react-native-video/android/src/main/res/layout/rnv_texture_player_view.xml
+new file mode 100644
+index 0000000..e27a1c1
+--- /dev/null
++++ b/node_modules/react-native-video/android/src/main/res/layout/rnv_texture_player_view.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- PlayerView only takes the kind of its surface from XML -->
++<androidx.media3.ui.PlayerView xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    app:surface_type="texture_view" />
