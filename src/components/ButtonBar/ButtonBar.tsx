@@ -45,7 +45,7 @@ export const ButtonBar = ( {buttons}: ButtonBarProps) => {
 
     return (
         <View style={styles.bar}>
-            {buttons.map( (props:ButtonProps) => <Button key = {props.label} {...props} />)}
+            {buttons.map( (props:ButtonProps) => <Button key = {props.id ?? props.label} {...props} />)}
             
         </View>
     )

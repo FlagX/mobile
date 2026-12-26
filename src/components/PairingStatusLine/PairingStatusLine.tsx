@@ -13,7 +13,7 @@ const HIT_SLOP = { top: 16, bottom: 16, left: 8, right: 8 }
  * The Pairing page's status line: a dot in the state's colour, the text, and the link, if the state
  * has one and there's something for it to open.
  */
-export const PairingStatusLine = ({ status, variant, stateOnly = false, onLinkPress }: PairingStatusLineProps) => {
+export const PairingStatusLine = ({ status, variant, stateOnly = false, onLinkPress, focusLink = false }: PairingStatusLineProps) => {
     const { logEvent } = useLogging('PairingStatusLine')
 
     const isShort = variant === 'short'
@@ -43,6 +43,7 @@ export const PairingStatusLine = ({ status, variant, stateOnly = false, onLinkPr
                     accessibilityLabel={link}
                     hitSlop={HIT_SLOP}
                     onPress={handleLinkPress}
+                    hasTVPreferredFocus={Platform.isTV && focusLink}
                     style={styles.linkTouch}
                 >
                     <Text style={[styles.link, textStyle]}>{link}</Text>

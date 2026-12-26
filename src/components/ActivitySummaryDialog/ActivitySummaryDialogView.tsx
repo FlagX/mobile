@@ -26,12 +26,12 @@ const buildDialogButtons = (props: {
     const { isSaved, showSave, isSaving, showContinue, onClose, onSave, onDelete } = props;
 
     if (isSaved) {
-        return [{ label: 'Close', onClick: onClose, primary: true }];
+        return [{ label: 'Close', onClick: onClose, primary: true, preferredFocus: true }];
     }
 
     const buttons: ButtonProps[] = [];
     if (showSave) {
-        buttons.push({ label: isSaving ? 'Saving...' : 'Save', onClick: onSave, primary: true, disabled: isSaving });
+        buttons.push({ label: isSaving ? 'Saving...' : 'Save', onClick: onSave, primary: true, preferredFocus: true, disabled: isSaving });
     }
     buttons.push({ label: 'Delete', onClick: onDelete, primary: false, disabled: false });
     if (showContinue) {
@@ -387,6 +387,8 @@ export const ActivitySummaryDialogView = (props: ActivitySummaryDialogViewProps)
             variant="full"
             title="Ride Summary"
             buttons={dialogButtons}
+            // a finished ride that isn't saved has no Close: Back must not lose it
+            onBack={isSaved || showContinue ? onClose : undefined}
         >
             {MainContent}
 

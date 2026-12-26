@@ -129,6 +129,7 @@ export const Dialog = ({
     visible = true,
     nested = false,
     onOutsideClick,
+    onBack,
     slideFrom,
     scrollable = true,
     footerNote,
@@ -163,6 +164,8 @@ export const Dialog = ({
         }
         onOutsideClick?.();
     }, [onOutsideClick]);
+
+    const onRequestClose = (Platform.isTV ? onBack : undefined) ?? onOutsideClick;
 
     const isCompact = layout === 'compact';
     const NAV_BAR_HEIGHT = 56;
@@ -280,7 +283,7 @@ export const Dialog = ({
                 supportedOrientations={['landscape']}
                 animationType="none"
                 presentationStyle="overFullScreen"
-                onRequestClose={onOutsideClick}
+                onRequestClose={onRequestClose}
                 statusBarTranslucent
                 navigationBarTranslucent
             >
@@ -329,7 +332,7 @@ export const Dialog = ({
             transparent
             visible={isModalActive}
             animationType="fade"
-            onRequestClose={onOutsideClick}
+            onRequestClose={onRequestClose}
             presentationStyle="overFullScreen"
             supportedOrientations={['landscape']}
             statusBarTranslucent

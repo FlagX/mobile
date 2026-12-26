@@ -68,8 +68,8 @@ export const PairingHelperPanel = ({ helper, layout }: PairingHelperPanelProps) 
                 </View>
             ) : (
                 <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
-                    {visible.map(reason => (
-                        <ReasonRow key={reason.id} reason={reason} tip={tip} compact={isPhone} />
+                    {visible.map((reason, index) => (
+                        <ReasonRow key={reason.id} reason={reason} tip={tip} compact={isPhone} preferredFocus={index === 0} />
                     ))}
                     {folded && (
                         <Pressable accessibilityRole="button" onPress={onShowOtherAnswers} style={styles.otherAnswers}>

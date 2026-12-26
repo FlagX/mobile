@@ -1,5 +1,5 @@
 import type { InterfaceDisplayProps, PairingHelperDisplayProps, PairingStatusDisplayProps } from 'incyclist-services'
-import { getLocationOffStatus, getStatusLinkHandler } from './utils'
+import { getLocationOffStatus, getStatusLinkHandler, getTvButtons } from './utils'
 
 const status = (id: PairingStatusDisplayProps['id'], link?: string): PairingStatusDisplayProps => ({
     id, text: 'text', shortText: 'short', stateOnlyText: 'text', shortStateOnlyText: 'short', link, shortLink: link, dot: 'amber',
@@ -68,5 +68,17 @@ describe('getLocationOffStatus', () => {
         const ble = (state: InterfaceDisplayProps['state']) => [{ name: 'ble', state } as InterfaceDisplayProps]
         expect(getLocationOffStatus(status('S5'), ble('disabled'))).toBeUndefined()
         expect(getLocationOffStatus(status('S5'), ble('scanning'))?.text).toContain('Location is off')
+    })
+})
+
+describe('getTvButtons', () => {
+    const button = (label: string) => ({ label, onClick: jest.fn() })
+
+    it('gives the first button the focus, and an id that stays when the button changes', () => {
+        const searching = getTvButtons([button('Stop searching'), button('Skip')])
+        const found = getTvButtons([button('OK')])
+
+        expect(searching?.map(b => b.preferredFocus)).toEqual([true, false])
+        expect(found?.[0].id).toBe(searching?.[0].id)
     })
 })

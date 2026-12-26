@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react'
-import { View, Text, Pressable, StyleSheet } from 'react-native'
+import { Platform, View, Text, Pressable, StyleSheet } from 'react-native'
 import type { PairingHelperReasonProps } from 'incyclist-services'
 
 import { colors, textSizes } from '../../theme'
@@ -13,10 +13,12 @@ interface ReasonRowProps {
     tip?: string
     /** phone: the tip in the smaller text size */
     compact: boolean
+    /** on a TV, the row gets the focus when it is shown */
+    preferredFocus?: boolean
 }
 
 /** One answer: a radio-style row at least 48 high, with the tip under it once it's picked. */
-export const ReasonRow = ({ reason, tip, compact }: ReasonRowProps) => {
+export const ReasonRow = ({ reason, tip, compact, preferredFocus = false }: ReasonRowProps) => {
     const { logEvent } = useLogging('PairingHelperPanel')
 
     const onPress = useCallback(() => {
@@ -31,6 +33,7 @@ export const ReasonRow = ({ reason, tip, compact }: ReasonRowProps) => {
                 accessibilityState={{ selected: reason.selected }}
                 accessibilityLabel={reason.label}
                 onPress={onPress}
+                hasTVPreferredFocus={Platform.isTV && preferredFocus}
                 style={[styles.row, reason.selected && styles.rowSelected]}
             >
                 <View style={[styles.radio, reason.selected && styles.radioSelected]}>

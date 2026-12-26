@@ -1,4 +1,5 @@
 import type { InterfaceDisplayProps, PairingHelperDisplayProps, PairingStatusDisplayProps } from 'incyclist-services'
+import type { ButtonProps } from '../../components/ButtonBar/types'
 
 // on these states the link points at the Bluetooth settings; every other link asks for help
 const SETTINGS_LINK_STATUS = new Set<PairingStatusDisplayProps['id']>(['S1', 'S1b'])
@@ -50,3 +51,11 @@ export const getStatusLinkHandler = (
 
     return helper?.onOpen
 }
+
+/**
+ * The page's buttons for a TV: the first one, the main action, starts with the focus. The search changes
+ * the buttons while the page is shown ("Stop searching" becomes "OK"). With an id by position, a button
+ * that changes keeps the focus, which would otherwise jump to the top of the page.
+ */
+export const getTvButtons = (buttons: ReadonlyArray<ButtonProps> | undefined): ButtonProps[] | undefined =>
+    buttons?.map((button, index) => ({ ...button, id: `pairing-${index}`, preferredFocus: index === 0 }))

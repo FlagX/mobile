@@ -238,11 +238,21 @@ class DpadNavigation(private val activity: Activity) {
         view.addFocusables(focusables, View.FOCUS_DOWN)
         val first = focusables.firstOrNull { it !== view && it.isShown && findNotNavigable(it) == null }
         if (first == null && canScroll(view)) return false
-        view.post {
-            if (!view.isFocused || view.isInTouchMode) return@post
-            (first ?: search(view, View.FOCUS_DOWN))?.requestFocus(View.FOCUS_DOWN)
-        }
+        view.post { passFocusOn(view, first, PASS_FOCUS_ATTEMPTS) }
         return true
+    }
+
+    /**
+     * A dialog without anything to focus in its ScrollView gets the focus there as well, possibly
+     * before its buttons are laid out - and maybe without another frame after that, so it is tried
+     * again. Else the focus stayed on the ScrollView, without a ring, until the next key.
+     */
+    private fun passFocusOn(view: View, first: View?, attempts: Int) {
+        if (!view.isFocused || view.isInTouchMode) return
+        val next = first ?: search(view, View.FOCUS_DOWN)
+        // the search returns the ScrollView itself when there is nothing else yet
+        val passedOn = next != null && next !== view && next.requestFocus(View.FOCUS_DOWN)
+        if (!passedOn && attempts > 1) view.postDelayed({ passFocusOn(view, first, attempts - 1) }, PASS_FOCUS_DELAY)
     }
 
     private fun canScroll(view: View): Boolean =
@@ -253,7 +263,8 @@ class DpadNavigation(private val activity: Activity) {
      * Views that take the focus but can't be used with a remote, and keep the D-pad keys once
      * focused: the video player of a ride (media3 PlayerView, from react-native-video) for its own
      * controls, which the app doesn't use, and maps (MapLibre, Google Maps) for panning. Anything
-     * else that fills (almost) the whole window is no control to point at either.
+     * else that fills (almost) the whole window is no control to point at either - except a ScrollView,
+     * whose content would be blocked with it.
      *
      * Matched by class name, as react-native-video and the map libraries are separate packages;
      * this relies on release builds not being minified (enableProguardInReleaseBuilds = false).
@@ -283,6 +294,7 @@ class DpadNavigation(private val activity: Activity) {
     }
 
     private fun coversWindow(view: View): Boolean {
+        if (view is ScrollView || view is HorizontalScrollView) return false
         val root = view.rootView
         if (root.width == 0 || root.height == 0) return false
         return view.width >= root.width * COVER_RATIO && view.height >= root.height * COVER_RATIO
@@ -528,6 +540,9 @@ class DpadNavigation(private val activity: Activity) {
         // a key on a text field moves the focus right away; anything later took it otherwise
         const val KEY_TIMEOUT_MS = 500L
         const val FIND_WINDOW_INTERVAL = 200L
+        // passFocusOn: for a second
+        const val PASS_FOCUS_ATTEMPTS = 20
+        const val PASS_FOCUS_DELAY = 50L
         val INNER_COLOR = Color.parseColor("#1E1E1E")
     }
 }
