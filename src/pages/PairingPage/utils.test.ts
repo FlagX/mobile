@@ -78,7 +78,19 @@ describe('getTvButtons', () => {
         const searching = getTvButtons([button('Stop searching'), button('Skip')])
         const found = getTvButtons([button('OK')])
 
-        expect(searching?.map(b => b.preferredFocus)).toEqual([true, false])
+        expect(searching?.[0].preferredFocus).toBe(true)
+        expect(searching?.[1].preferredFocus).toBeFalsy()
+        expect(searching?.[0].id).toBeDefined()
         expect(found?.[0].id).toBe(searching?.[0].id)
+    })
+
+    it('does not let another button take over the place of a focused Cancel', () => {
+        // ButtonBar uses the id, or else the label, as the key
+        const key = (b: { id?: string, label: string }) => b.id ?? b.label
+        const searching = getTvButtons([button('Stop searching'), button('Cancel')])
+        const nothingFound = getTvButtons([button('Search again'), button('Simulate'), button('Cancel')])
+
+        expect(key(nothingFound![1])).not.toBe(key(searching![1]))
+        expect(key(nothingFound![2])).toBe(key(searching![1]))
     })
 })

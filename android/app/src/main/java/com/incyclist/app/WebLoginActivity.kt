@@ -141,7 +141,14 @@ class WebLoginActivity : AppCompatActivity() {
         /** Clears what a login left behind if the app was ended while its page was open. */
         fun clearInterruptedSession(context: Context) {
             // without one, the WebView isn't loaded: that would slow down every start
-            if (prefs(context).getBoolean(SESSION_OPEN, false)) endSession(context)
+            if (!prefs(context).getBoolean(SESSION_OPEN, false)) return
+            try {
+                endSession(context)
+            } catch (e: Throwable) {
+                // no usable WebView, e.g. while it is updated: must not keep the app from starting.
+                // The session stays marked as open, so the next start tries again.
+                Log.w(TAG, "clearing the interrupted session failed", e)
+            }
         }
 
         private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

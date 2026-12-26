@@ -238,9 +238,16 @@ class DpadNavigation(private val activity: Activity) {
         view.addFocusables(focusables, View.FOCUS_DOWN)
         val first = focusables.firstOrNull { it !== view && it.isShown && findNotNavigable(it) == null }
         if (first == null && canScroll(view)) return false
-        view.post { passFocusOn(view, first, PASS_FOCUS_ATTEMPTS) }
+        // called for every frame while the ScrollView has the focus: one series of attempts is enough
+        if (passingFocusOn?.get() !== view) {
+            passingFocusOn = WeakReference(view)
+            view.post { passFocusOn(view, first, PASS_FOCUS_ATTEMPTS) }
+        }
         return true
     }
+
+    // the ScrollView whose focus is being passed on
+    private var passingFocusOn: WeakReference<View>? = null
 
     /**
      * A dialog without anything to focus in its ScrollView gets the focus there as well, possibly
@@ -248,11 +255,15 @@ class DpadNavigation(private val activity: Activity) {
      * again. Else the focus stayed on the ScrollView, without a ring, until the next key.
      */
     private fun passFocusOn(view: View, first: View?, attempts: Int) {
-        if (!view.isFocused || view.isInTouchMode) return
+        if (!view.isFocused || view.isInTouchMode) {
+            passingFocusOn = null
+            return
+        }
         val next = first ?: search(view, View.FOCUS_DOWN)
         // the search returns the ScrollView itself when there is nothing else yet
         val passedOn = next != null && next !== view && next.requestFocus(View.FOCUS_DOWN)
         if (!passedOn && attempts > 1) view.postDelayed({ passFocusOn(view, first, attempts - 1) }, PASS_FOCUS_DELAY)
+        else passingFocusOn = null
     }
 
     private fun canScroll(view: View): Boolean =

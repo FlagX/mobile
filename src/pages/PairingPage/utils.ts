@@ -54,8 +54,9 @@ export const getStatusLinkHandler = (
 
 /**
  * The page's buttons for a TV: the first one, the main action, starts with the focus. The search changes
- * the buttons while the page is shown ("Stop searching" becomes "OK"). With an id by position, a button
- * that changes keeps the focus, which would otherwise jump to the top of the page.
+ * the buttons while the page is shown ("Stop searching" becomes "OK"). With an id of its own, the main
+ * button keeps the focus when it changes, which would otherwise jump to the top of the page. The others
+ * are told apart by their label: a focused "Cancel" must not become "Simulate" while OK is pressed.
  */
 export const getTvButtons = (buttons: ReadonlyArray<ButtonProps> | undefined): ButtonProps[] | undefined =>
-    buttons?.map((button, index) => ({ ...button, id: `pairing-${index}`, preferredFocus: index === 0 }))
+    buttons?.map((button, index) => (index === 0 ? { ...button, id: 'pairing-main', preferredFocus: true } : button))
