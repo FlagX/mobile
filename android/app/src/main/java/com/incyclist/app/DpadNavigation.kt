@@ -73,11 +73,17 @@ class DpadNavigation(private val activity: Activity) {
     // the chain of focused children, which is cheap. Only in the window that has the window focus:
     // the window below a Modal keeps a focused view of its own.
     private fun preDrawListener(root: View) = ViewTreeObserver.OnPreDrawListener {
+        checkFocus(root)
+        true
+    }
+
+    // Also when a window gets the window focus back: closing a Modal changes nothing in the window
+    // below it, so there may be no next frame that would draw the ring there.
+    private fun checkFocus(root: View) {
         val focused = if (root.hasWindowFocus()) root.findFocus() else null
         if (focused != null && focused !== highlighted?.get() && !focused.isInTouchMode) {
             onFocus(null, focused)
         }
-        true
     }
 
     private val touchModeListener = ViewTreeObserver.OnTouchModeChangeListener { inTouchMode ->
@@ -113,7 +119,7 @@ class DpadNavigation(private val activity: Activity) {
         observer.addOnTouchModeChangeListener(touchModeListener)
         observer.addOnPreDrawListener(preDrawListener(root))
         observer.addOnWindowFocusChangeListener { hasFocus ->
-            if (!hasFocus) observeModals(root)
+            if (hasFocus) checkFocus(root) else observeModals(root)
         }
         // the window may already have a focused view (a dialog focuses its first view when shown)
         root.findFocus()?.let { onFocus(null, it) }
