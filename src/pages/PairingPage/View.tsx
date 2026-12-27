@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useRef } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity, Platform, ScrollView } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { PairingDisplayProps, InterfaceDisplayProps } from 'incyclist-services'
@@ -11,7 +11,7 @@ import {
 import { BleInterfaceSettings } from '../../components/BleInterfaceSettings'
 import { useScreenLayout } from '../../hooks'
 import ExitIcon from '../../assets/icons/exit.svg'
-import { getStatusLinkHandler } from './utils'
+import { getStatusLinkHandler, getTvButtons } from './utils'
 
 // the helper panel's width beside the tiles
 const PANEL_WIDTH_PHONE = 300
@@ -29,6 +29,16 @@ export const PairingPageView = (props: PairingDisplayProps) => {
     const onStatusLink = useMemo(() => getStatusLinkHandler(status, helper, interfaces), [status, helper, interfaces])
 
     const helperOpen = helper !== undefined && helper.phase !== 'hidden'
+    // on a TV, closing the helper returns the focus to the link that opened it - only then, not each time
+    // the status changes to one with a link
+    const refHelperWasOpen = useRef(false)
+    const helperJustClosed = refHelperWasOpen.current && !helperOpen
+    useEffect(() => {
+        refHelperWasOpen.current = helperOpen
+    }, [helperOpen])
+
+    const buttons = useMemo(() => Platform.isTV ? getTvButtons(props.buttons) : props.buttons, [props.buttons])
+
     // on a phone, the helper's panel leaves too little room for tiles: the required row becomes status bars
     const showBars = helperOpen && compact
     // the bars and the panel reach the screen's edges, where a phone has its notch. The tiles don't, and
@@ -70,6 +80,7 @@ export const PairingPageView = (props: PairingDisplayProps) => {
                                     variant={compact ? 'short' : 'full'}
                                     stateOnly={showBars}
                                     onLinkPress={onStatusLink}
+                                    focusLink={helperJustClosed}
                                 />
                             </View>
                         )}
@@ -86,7 +97,7 @@ export const PairingPageView = (props: PairingDisplayProps) => {
 
                         {/* exactly the page service's buttons, never filtered or added to */}
                         <View testID="pairing-page-buttons" style={styles.rowButtons}>
-                            {props.buttons && <ButtonBar buttons={props.buttons} />}
+                            {buttons && <ButtonBar buttons={buttons} />}
                         </View>
                     </View>
 

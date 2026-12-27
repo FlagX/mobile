@@ -27,7 +27,7 @@ const NEW_GROUP_OPTION = '+ New';
  * position: absolute overlay. Used by WorkoutImportDialog and WorkoutsTable.
  */
 export const GroupPicker = (props: GroupPickerProps) => {
-    const { label, labelWidth = 100, groups, value, disabled = false, allowNew = true, onValueChange } = props;
+    const { label, labelWidth = 100, groups, value, disabled = false, allowNew = true, onValueChange, nextFocusRight } = props;
     const [isEditing, setIsEditing] = useState(false);
     const [isExpanded, setIsExpanded] = useState(false);
     const [newGroup, setNewGroup] = useState('');
@@ -99,6 +99,7 @@ export const GroupPicker = (props: GroupPickerProps) => {
                     disabled={disabled}
                     onValueChange={handleSelect}
                     wrap
+                    nextFocusRight={nextFocusRight}
                 />
             </View>
         );

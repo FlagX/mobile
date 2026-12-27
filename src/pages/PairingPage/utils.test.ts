@@ -1,5 +1,5 @@
 import type { InterfaceDisplayProps, PairingHelperDisplayProps, PairingStatusDisplayProps } from 'incyclist-services'
-import { getStatusLinkHandler } from './utils'
+import { getStatusLinkHandler, getTvButtons } from './utils'
 
 const status = (id: PairingStatusDisplayProps['id'], link?: string): PairingStatusDisplayProps => ({
     id, text: 'text', shortText: 'short', stateOnlyText: 'text', shortStateOnlyText: 'short', link, shortLink: link, dot: 'amber',
@@ -45,5 +45,29 @@ describe('getStatusLinkHandler', () => {
 
     it('a settings link without a Bluetooth interface has no handler', () => {
         expect(getStatusLinkHandler(status('S1', 'Settings'), helper(), [])).toBeUndefined()
+    })
+})
+
+describe('getTvButtons', () => {
+    const button = (label: string) => ({ label, onClick: jest.fn() })
+
+    it('gives the first button the focus, and an id that stays when the button changes', () => {
+        const searching = getTvButtons([button('Stop searching'), button('Skip')])
+        const found = getTvButtons([button('OK')])
+
+        expect(searching?.[0].preferredFocus).toBe(true)
+        expect(searching?.[1].preferredFocus).toBeFalsy()
+        expect(searching?.[0].id).toBeDefined()
+        expect(found?.[0].id).toBe(searching?.[0].id)
+    })
+
+    it('does not let another button take over the place of a focused Cancel', () => {
+        // ButtonBar uses the id, or else the label, as the key
+        const key = (b: { id?: string, label: string }) => b.id ?? b.label
+        const searching = getTvButtons([button('Stop searching'), button('Cancel')])
+        const nothingFound = getTvButtons([button('Search again'), button('Simulate'), button('Cancel')])
+
+        expect(key(nothingFound![1])).not.toBe(key(searching![1]))
+        expect(key(nothingFound![2])).toBe(key(searching![1]))
     })
 })

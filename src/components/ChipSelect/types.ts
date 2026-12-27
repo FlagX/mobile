@@ -46,6 +46,11 @@ type ChipSelectCommonProps = {
      * row stays inside its column on narrow screens.
      */
     wrap?: boolean;
+    /**
+     * With a D-pad or TV remote: the view that right from the last chip leads to, as its tag
+     * (findNodeHandle). Unset, the focus goes to the nearest view on the right, if any.
+     */
+    nextFocusRight?: number;
 };
 
 export type ChipSelectSingleProps = ChipSelectCommonProps & {

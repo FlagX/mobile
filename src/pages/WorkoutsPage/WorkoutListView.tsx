@@ -1,5 +1,5 @@
-import React, { useCallback } from 'react';
-import { View, StyleSheet, ActivityIndicator, TouchableOpacity, Text } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { View, StyleSheet, ActivityIndicator, TouchableOpacity, Text, Platform, findNodeHandle } from 'react-native';
 import { WorkoutListContentProps } from 'incyclist-services';
 import { ListPageShell, TNavigationItem, WorkoutsTable } from '../../components';
 import { Icon } from '../../components/Icon';
@@ -22,6 +22,14 @@ export const WorkoutListView = ({ data, onNavigate, onImport, onSelectGroup }: W
         onImport();
     }, [logEvent, onImport]);
 
+    // On a TV, "Import Workouts" sits beside the title, above the group filter's right end: the
+    // nearest view in every direction from the filter is a tab of the navigation bar. Right from
+    // the filter's last chip leads to it (nextFocusRight takes the view's tag).
+    const [importTag, setImportTag] = useState<number | undefined>(undefined);
+    const onImportRef = useCallback((node: React.ComponentRef<typeof TouchableOpacity> | null) => {
+        setImportTag(node ? findNodeHandle(node) ?? undefined : undefined);
+    }, []);
+
     return (
         <ListPageShell
             compact={compact}
@@ -30,6 +38,7 @@ export const WorkoutListView = ({ data, onNavigate, onImport, onSelectGroup }: W
             title="WORKOUTS"
             headerRight={!data.loading && (
                 <TouchableOpacity
+                    ref={onImportRef}
                     style={styles.importButton}
                     onPress={handleImportPress}
                     activeOpacity={0.7}
@@ -48,6 +57,7 @@ export const WorkoutListView = ({ data, onNavigate, onImport, onSelectGroup }: W
                     data={data}
                     compact={compact}
                     onSelectGroup={onSelectGroup}
+                    groupsNextFocusRight={Platform.isTV ? importTag : undefined}
                 />
             )}
         </ListPageShell>

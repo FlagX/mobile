@@ -27,6 +27,11 @@ export const NavigationBar = (props: NavigationBarProps) => {
     const [showRideSettings, setShowRideSettings] = useState(false);
     const [showAppsDialog, setShowAppsDialog] = useState(false);
     const [showRoutes, setShowRoutes] = useState(false);
+    // On a TV, the focus goes back to the settings icon once the settings slide-in has closed: it
+    // was on one of the slide-in's rows, and Android moves it to the first item of the bar when
+    // they are removed. Set when the slide-in opens, so the icon's preferred focus turns on (and
+    // takes the focus) when it closes.
+    const [settingsOpened, setSettingsOpened] = useState(false);
 
     const isCompact = screenLayout === 'compact';
     const verticalNavWidth = compact ? 70 : 150;
@@ -41,6 +46,7 @@ export const NavigationBar = (props: NavigationBarProps) => {
         if (item === 'user') {
             setShowUserSettings(true);
         } else if (item === 'settings') {
+            setSettingsOpened(true);
             setShowSettings(prev => {
                 if (prev) {
                     setShowAppsDialog(false);
@@ -112,6 +118,7 @@ export const NavigationBar = (props: NavigationBarProps) => {
                     onClick={handleOnClick}
                     showExit={showExitIcon}
                     disabled={disabled}
+                    focusItem={settingsOpened && !showSettings ? 'settings' : undefined}
                     // ListPageShell's navColumnCompact wrapper gives this a definite height -
                     // stretch to fill it rather than sizing to intrinsic content, which used to
                     // leave unfilled transparent space below the visible bar.

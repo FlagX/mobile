@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, render, within } from '@testing-library/react-native';
-import { Keyboard, Modal, ScrollView, StyleSheet, Text, TouchableWithoutFeedback, View } from 'react-native';
+import { Keyboard, Modal, Platform, ScrollView, StyleSheet, Text, TouchableWithoutFeedback, View } from 'react-native';
 import * as SafeAreaContext from 'react-native-safe-area-context';
 import { EventLogger } from 'gd-eventlog';
 import { Dialog } from './Dialog';
@@ -326,5 +326,33 @@ describe('Dialog footer note', () => {
         );
 
         expect(within(getByTestId('dialog-footer')).getAllByText(/./).map(t => t.props.children)).toEqual(['Done']);
+    });
+});
+
+describe('Dialog Back', () => {
+    const pressBack = (props: { onOutsideClick?: () => void; onBack?: () => void }) => {
+        const { UNSAFE_getByType } = render(<Dialog title="Test Dialog" {...props}><Text>content</Text></Dialog>);
+        UNSAFE_getByType(Modal).props.onRequestClose?.();
+    };
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    it('calls onBack on a TV, or onOutsideClick without it', () => {
+        jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        const onBack = jest.fn();
+        const onOutsideClick = jest.fn();
+
+        pressBack({ onBack });
+        expect(onBack).toHaveBeenCalledTimes(1);
+        pressBack({ onOutsideClick });
+        expect(onOutsideClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores onBack on a phone', () => {
+        const onBack = jest.fn();
+        pressBack({ onBack });
+        expect(onBack).not.toHaveBeenCalled();
     });
 });

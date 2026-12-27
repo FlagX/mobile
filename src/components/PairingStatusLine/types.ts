@@ -8,4 +8,6 @@ export interface PairingStatusLineProps {
     stateOnly?: boolean
     /** what the link does; without it, the link isn't shown */
     onLinkPress?: () => void
+    /** on a TV, the link gets the focus when it is shown */
+    focusLink?: boolean
 }

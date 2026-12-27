@@ -63,6 +63,13 @@ export const BleInterfaceSettingsView = ({
             buttons[0].primary = true;
         }
 
+        // on a TV, start on the action the dialog offers: its text has nothing to focus, so the
+        // focus started on the text area, where OK does nothing
+        const action = [...buttons].reverse().find(b => b.primary);
+        if (action) {
+            action.preferredFocus = true;
+        }
+
         return buttons;
     };
 

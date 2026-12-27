@@ -36,7 +36,7 @@ const startingButtons = (
     onStartWithMap: (() => void) | undefined,
     onCancel: StartRideDisplayProps['onCancel'],
 ) => [
-    ...(readyToStart ? [{ id: 'start', label: 'Start', primary: true, onClick: onStart! }] : []),
+    ...(readyToStart ? [{ id: 'start', label: 'Start', primary: true, preferredFocus: true, onClick: onStart! }] : []),
     ...(viewState === 'slow' && onStartWithMap ? [{ id: 'start-with-map', label: 'Start with Map', primary: false, onClick: onStartWithMap }] : []),
     { id: 'cancel', label: 'Cancel', onClick: () => onCancel?.() },
 ];
@@ -129,9 +129,10 @@ export const StartRideDisplay = (props: StartRideDisplayProps) => {
                 variant="info"
                 minWidth={minWidth}
                 buttons={[
-                    { id: 'retry', label: 'Retry', primary: true, onClick: onRetry! },
+                    { id: 'retry', label: 'Retry', primary: true, preferredFocus: true, onClick: onRetry! },
                     { id: 'cancel', label: 'Cancel', onClick: () => onCancel?.({ device: true }) }
                 ]}
+                onBack={() => onCancel?.({ device: true })}
             >
                 <View style={styles.bodyContainer}>
                     <View style={styles.reasonRow}>
@@ -157,6 +158,7 @@ export const StartRideDisplay = (props: StartRideDisplayProps) => {
                 buttons={[
                     { id: 'cancel', label: 'Cancel', onClick: () => onCancel?.({ video: true }) }
                 ]}
+                onBack={() => onCancel?.({ video: true })}
             >
                 <View style={styles.bodyContainer}>
                     <View style={styles.reasonRow}>
@@ -178,6 +180,7 @@ export const StartRideDisplay = (props: StartRideDisplayProps) => {
                 buttons={[
                     { id: 'cancel', label: 'Cancel', onClick: () => onCancel?.({ map: true }) }
                 ]}
+                onBack={() => onCancel?.({ map: true })}
             >
                 <View style={styles.bodyContainer}>
                     <View style={styles.reasonRow}>
@@ -197,6 +200,7 @@ export const StartRideDisplay = (props: StartRideDisplayProps) => {
             scrollable={false}
             footerNote={phasedModel.footerNote}
             buttons={startingButtons(readyToStart || startPhase === 'ready', viewState, onStart, onStartWithMap, onCancel)}
+            onBack={() => onCancel?.()}
         >
             <PhasedStartContent
                 line={getLine()}

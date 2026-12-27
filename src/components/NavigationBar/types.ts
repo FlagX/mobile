@@ -32,6 +32,8 @@ export interface NavigationBarViewCompactProps {
     disabled?: boolean;
     onClick: (item: TNavigationItem) => void;
     showExit: boolean;
+    // On a TV: the item to give the focus to instead of the selected one (see NavigationBar)
+    focusItem?: TNavigationItem;
     // Lets a caller with a definite-height container (e.g. ListPageShell's navColumnCompact box)
     // stretch this bar to fill it (style={{flex:1}}) instead of it sizing to its own intrinsic
     // content - left undefined, standalone/Storybook usage keeps its natural size unchanged.

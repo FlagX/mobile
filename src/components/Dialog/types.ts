@@ -11,6 +11,9 @@ export interface DialogProps {
     height?: number;
     width?: number;
     onOutsideClick?: () => void;
+    /** What Back does on a TV, for a dialog that a tap outside must not close. Without it, Back does
+     *  the same as a tap outside; on a phone it always does. */
+    onBack?: () => void;
     visible?: boolean;
     buttons?: ButtonProps[];
     style?: StyleProp<ViewStyle>;

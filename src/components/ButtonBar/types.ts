@@ -9,4 +9,7 @@ export interface ButtonProps {
     attention?: boolean
     onClick: () => void
     disabled?: boolean
+    /** On a TV (Android TV, Fire TV), the button gets the focus when it is shown, so the remote
+     * starts there - for the main action of a menu or dialog. No effect on phones and tablets. */
+    preferredFocus?: boolean
 }

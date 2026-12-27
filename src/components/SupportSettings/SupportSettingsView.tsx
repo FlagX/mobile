@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Platform } from 'react-native';
 import type {
     DonationChannel,
     DonationClickId,
@@ -32,6 +32,10 @@ const InfoRow = ({ label, children }: { label: string; children: React.ReactNode
     </View>
 );
 
+// The ID can be selected to copy it - not on a TV: there selecting makes it a focus stop of the
+// remote, where OK does nothing (copying it is what Share is for)
+const UUID_SELECTABLE = !Platform.isTV;
+
 const ShareUuidButton = ({ label, onShareUuid }: { label: string; onShareUuid: () => void }) => (
     <TouchableOpacity onPress={onShareUuid} accessibilityRole="button" style={styles.linkHitArea}>
         <Text style={styles.linkText}>{label}</Text>
@@ -44,7 +48,7 @@ const AppInfoTablet = ({ appInfo, onShareUuid, onOpenUrl }: { appInfo: SupportAp
         <InfoRow label={appInfo.labels.appVersion}><Text style={styles.infoValue}>{appInfo.appVersion}</Text></InfoRow>
         <InfoRow label={appInfo.labels.uiVersion}><Text style={styles.infoValue}>{appInfo.uiVersion}</Text></InfoRow>
         <InfoRow label={appInfo.labels.uuid}>
-            <Text style={styles.infoValue} selectable={true}>{appInfo.uuid}</Text>
+            <Text style={styles.infoValue} selectable={UUID_SELECTABLE}>{appInfo.uuid}</Text>
             <ShareUuidButton label={appInfo.uuidActionLabel} onShareUuid={onShareUuid} />
         </InfoRow>
         <InfoRow label={appInfo.labels.privacy}>
@@ -73,7 +77,7 @@ const AppInfoPhone = ({ appInfo, helpTitle, helpLinks, onShareUuid, onOpenUrl }:
         <Text style={styles.sectionHeader}>{appInfo.title}</Text>
         <Text style={styles.infoValueLeft}>{appInfo.compactVersionText}</Text>
         <View style={styles.phoneUuidRow}>
-            <Text style={styles.phoneUuid} selectable={true}>{appInfo.uuid}</Text>
+            <Text style={styles.phoneUuid} selectable={UUID_SELECTABLE}>{appInfo.uuid}</Text>
             <ShareUuidButton label={appInfo.uuidActionLabel} onShareUuid={onShareUuid} />
         </View>
         <LinkText label={appInfo.labels.privacyLink} url={appInfo.privacyUrl} id="privacy" onOpenUrl={onOpenUrl} />
