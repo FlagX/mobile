@@ -56,4 +56,41 @@ describe('useLongPressDelete', () => {
         });
         expect(result.current.open).toBe(false);
     });
+
+    it('adds nothing to the row and the Delete action on a phone', () => {
+        const { result } = renderHook(() => useLongPressDelete('routes'));
+        expect(result.current.tvRowProps).toEqual({});
+        expect(result.current.tvDeleteAreaProps).toEqual({});
+        expect(result.current.focusDelete).toBe(false);
+    });
+
+    describe('on a TV', () => {
+        const holdOk = (props: any) => props.onAccessibilityAction({ nativeEvent: { actionName: 'longpress' } });
+
+        beforeEach(() => {
+            jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        });
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        it('opens while OK is held, and closes when the focus leaves Delete, not by itself', () => {
+            const { result } = renderHook(() => useLongPressDelete('routes'));
+            act(() => holdOk(result.current.tvRowProps));
+            act(() => {
+                jest.advanceTimersByTime(DELETE_ACTION_TIMEOUT_MS * 2);
+            });
+            expect(result.current.open).toBe(true);
+            expect(result.current.focusDelete).toBe(true);
+
+            act(() => result.current.tvDeleteAreaProps.onBlur?.({} as any));
+            expect(result.current.open).toBe(false);
+        });
+
+        it('offers nothing for a row that can not be deleted', () => {
+            const { result } = renderHook(() => useLongPressDelete('routes', false));
+            expect(result.current.tvRowProps).toEqual({});
+        });
+    });
 });
