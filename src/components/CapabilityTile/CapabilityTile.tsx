@@ -23,6 +23,9 @@ interface CapabilityTileProps extends CapabilityDisplayProps {
     variant?: 'full' | 'short'
 }
 
+// The size with the larger text. A TV is read from further away, so it keeps that size a bit longer
+const LARGE_TILE_MIN_HEIGHT = Platform.isTV ? 135 : 150
+
 export const CapabilityTile = ( props:PropsWithChildren<CapabilityTileProps>) => {
 
     const { onClick, ...childProps} = props
@@ -45,7 +48,7 @@ export const CapabilityTile = ( props:PropsWithChildren<CapabilityTileProps>) =>
         else
             props.onUnselect?.()
     }
-    const size = (props.height??0)>150 ? 'large' : 'small'
+    const size = (props.height??0)>LARGE_TILE_MIN_HEIGHT ? 'large' : 'small'
     const hasDevice = Boolean(props.deviceName)
     const switchedOff = isSwitchedOff(props)
     // only a connected device gets the in-use colour - the same rule as the status bars, so the grid
