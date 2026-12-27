@@ -234,16 +234,19 @@ class DpadNavigation(private val activity: Activity) {
      */
     private fun moveIntoScrollView(view: View): Boolean {
         if (view !is ScrollView && view !is HorizontalScrollView) return false
-        val focusables = ArrayList<View>()
-        view.addFocusables(focusables, View.FOCUS_DOWN)
-        val first = focusables.firstOrNull { it !== view && it.isShown && findNotNavigable(it) == null }
-        if (first == null && canScroll(view)) return false
+        if (firstFocusableIn(view) == null && canScroll(view)) return false
         // called for every frame while the ScrollView has the focus: one series of attempts is enough
         if (passingFocusOn?.get() !== view) {
             passingFocusOn = WeakReference(view)
-            view.post { passFocusOn(view, first, PASS_FOCUS_ATTEMPTS) }
+            view.post { passFocusOn(view, PASS_FOCUS_ATTEMPTS) }
         }
         return true
+    }
+
+    private fun firstFocusableIn(view: View): View? {
+        val focusables = ArrayList<View>()
+        view.addFocusables(focusables, View.FOCUS_DOWN)
+        return focusables.firstOrNull { it !== view && it.isShown && findNotNavigable(it) == null }
     }
 
     // the ScrollView whose focus is being passed on
@@ -254,15 +257,17 @@ class DpadNavigation(private val activity: Activity) {
      * before its buttons are laid out - and maybe without another frame after that, so it is tried
      * again. Else the focus stayed on the ScrollView, without a ring, until the next key.
      */
-    private fun passFocusOn(view: View, first: View?, attempts: Int) {
+    private fun passFocusOn(view: View, attempts: Int) {
         if (!view.isFocused || view.isInTouchMode) {
             passingFocusOn = null
             return
         }
-        val next = first ?: search(view, View.FOCUS_DOWN)
+        // looked up for every attempt: the content may change meanwhile, e.g. from "Connecting" to a
+        // page with an input
+        val next = firstFocusableIn(view) ?: search(view, View.FOCUS_DOWN)
         // the search returns the ScrollView itself when there is nothing else yet
         val passedOn = next != null && next !== view && next.requestFocus(View.FOCUS_DOWN)
-        if (!passedOn && attempts > 1) view.postDelayed({ passFocusOn(view, first, attempts - 1) }, PASS_FOCUS_DELAY)
+        if (!passedOn && attempts > 1) view.postDelayed({ passFocusOn(view, attempts - 1) }, PASS_FOCUS_DELAY)
         else passingFocusOn = null
     }
 

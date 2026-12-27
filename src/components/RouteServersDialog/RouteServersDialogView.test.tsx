@@ -1,4 +1,5 @@
 import React from 'react';
+import { Platform } from 'react-native';
 import { render, fireEvent } from '@testing-library/react-native';
 import { RouteServersDialogView } from './RouteServersDialogView';
 import { RouteServersDialogViewProps } from './types';
@@ -69,6 +70,15 @@ describe('RouteServersDialogView', () => {
             expect(getByText('Built in')).toBeTruthy();
             expect(getByLabelText('Alpine Videos, 24 routes')).toBeTruthy();
             expect(getByLabelText(`Ride with Jan, ${SERVER_UNREACHABLE.statusText}`)).toBeTruthy();
+        });
+
+        it('on a TV: the row does not take the focus, so that the remote reaches Remove', () => {
+            const isTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+            const { getByLabelText } = setup({ displayProps: listProps([SERVER_ALPINE]) });
+
+            expect(getByLabelText('Alpine Videos, 24 routes').props.accessible).toBe(false);
+            expect(getByLabelText('Remove').props.accessible).not.toBe(false);
+            isTV.mockRestore();
         });
 
         it('offers Remove only for servers that can be removed', () => {

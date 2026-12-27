@@ -1,6 +1,8 @@
 import React from 'react';
+import { Platform, StyleSheet } from 'react-native';
 import { render, fireEvent } from '@testing-library/react-native';
 import { AddComputerDialogView } from './AddComputerDialogView';
+import { CodeEntry } from './CodeEntry';
 import type { AddComputerDialogViewProps } from './types';
 import * as mock from './AddComputerDialog.mock';
 import { getFailureMessage, getWrongCodeMessage, secondsLeft } from './utils';
@@ -69,6 +71,17 @@ describe('AddComputerDialogView', () => {
         expect(props.onRetry).toHaveBeenCalled();
         fireEvent.press(getByText('Back'));
         expect(props.onBack).toHaveBeenCalled();
+    });
+
+    it('on a TV: lays the code input over the boxes, so that the remote can focus it', () => {
+        const isTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        const { getByLabelText } = render(<CodeEntry compact={true} onSubmit={jest.fn()} />);
+
+        const style = StyleSheet.flatten(getByLabelText('6-digit code').props.style);
+        expect(style).toMatchObject({ left: 0, right: 0, color: 'transparent' });
+        expect(style.opacity).toBeUndefined();
+        expect(getByLabelText('6-digit code').props.onLayout).toBeDefined();
+        isTV.mockRestore();
     });
 
     it('A-4: submits on the sixth digit, Cancel in the header on a phone', () => {
