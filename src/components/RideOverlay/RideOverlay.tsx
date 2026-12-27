@@ -475,6 +475,9 @@ export const RideOverlay = (props: RideOverlayProps) => {
                             testID="ride-overlay-corner-toggle"
                             style={isWorkoutToggleActive ? undefined : styles.flexFill}
                             onPress={onToggleCornerWidget}
+                            // on a TV, the ride menu has it: the remote's focus stays off the page
+                            focusable={!Platform.isTV}
+                            accessible={!Platform.isTV}
                             accessibilityRole="button"
                             accessibilityLabel={cornerWidget === 'workout' ? 'Show elevation' : 'Show steps'}
                         >
