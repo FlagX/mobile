@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform } from 'react-native';
+import { BackHandler, Platform } from 'react-native';
 import type { AccessibilityActionEvent, TouchableOpacityProps, ViewProps } from 'react-native';
 import { useLogging } from '../logging';
 import { vibrateSafely } from '../ride/haptics';
@@ -37,6 +37,8 @@ const LONG_PRESS_ACTIONS = [{ name: 'longpress', label: 'Delete' }];
 export const useLongPressDelete = (list: DeletableList, enabled: boolean = true): UseLongPressDeleteResult => {
     const { logEvent, logError } = useLogging('ListDelete');
     const [open, setOpen] = useState(false);
+    // closed with Back on a TV: the row takes the focus back, which else jumps to the top of the page
+    const [focusRow, setFocusRow] = useState(false);
 
     const close = useCallback(() => setOpen(false), []);
 
@@ -46,6 +48,7 @@ export const useLongPressDelete = (list: DeletableList, enabled: boolean = true)
         }
         vibrateSafely(err => logError(err, 'longPress - vibrate'));
         logEvent({ message: 'list delete offered', list, trigger: 'long-press', eventSource: 'user' });
+        setFocusRow(false);
         setOpen(true);
     }, [enabled, list, logEvent, logError]);
 
@@ -63,6 +66,19 @@ export const useLongPressDelete = (list: DeletableList, enabled: boolean = true)
         return () => clearTimeout(timer);
     }, [open]);
 
+    // On a TV, Back is the way out of it, as from a menu - without this, it leaves the page or the app
+    useEffect(() => {
+        if (!open || !Platform.isTV) {
+            return undefined;
+        }
+        const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+            setFocusRow(true);
+            close();
+            return true;
+        });
+        return () => subscription.remove();
+    }, [open, close]);
+
     const onAccessibilityAction = useCallback((event: AccessibilityActionEvent) => {
         if (event.nativeEvent.actionName === 'longpress') {
             onLongPress();
@@ -70,8 +86,8 @@ export const useLongPressDelete = (list: DeletableList, enabled: boolean = true)
     }, [onLongPress]);
 
     const tvRowProps = useMemo<TouchableOpacityProps>(
-        () => Platform.isTV && enabled ? { accessibilityRole: 'button', accessibilityActions: LONG_PRESS_ACTIONS, onAccessibilityAction } : {},
-        [enabled, onAccessibilityAction]
+        () => Platform.isTV && enabled ? { accessibilityRole: 'button', accessibilityActions: LONG_PRESS_ACTIONS, onAccessibilityAction, hasTVPreferredFocus: focusRow } : {},
+        [enabled, onAccessibilityAction, focusRow]
     );
     const tvDeleteAreaProps = useMemo<ViewProps>(
         () => Platform.isTV ? { onBlur: close } : {},
