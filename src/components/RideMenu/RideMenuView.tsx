@@ -59,8 +59,10 @@ const getPanelTopStyle = (isCompact: boolean, topInset?: number) =>
     isCompact && topInset ? { top: topInset } : undefined;
 
 // The tiles in rows of two; the last row has one if their number is odd
-const getTilePairs = (tiles: TileSpec[]) =>
-    tiles.filter((_tile, index) => index % 2 === 0).map((left, row) => [left, tiles[row * 2 + 1]] as const);
+const getTilePairs = (workout: boolean, onWorkoutSettings: () => void, extraActions: TileSpec[]) => {
+    const tiles = workout ? [{ label: 'Workout Settings', onPress: onWorkoutSettings }, ...extraActions] : extraActions;
+    return tiles.filter((_tile, index) => index % 2 === 0).map((left, row) => [left, tiles[row * 2 + 1]] as const);
+};
 
 export const RideMenuView = ({
     visible,
@@ -312,7 +314,7 @@ export const RideMenuView = ({
     };
 
     // Workout Settings and the entries only a TV has
-    const tilePairs = getTilePairs(workout ? [{ label: 'Workout Settings', onPress: onWorkoutSettings }, ...extraActions] : extraActions);
+    const tilePairs = getTilePairs(workout, onWorkoutSettings, extraActions);
 
     // On/Off chips: re-selecting the active one must not flip the lock (the service only toggles)
     const swipesLocked = swipeLock?.locked ?? false;
