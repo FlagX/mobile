@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Platform } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 import { RideOverlay, RideOverlayProps, PREV_RIDES_TABLET_WIDTH } from './RideOverlay';
 import { MOCK_DASHBOARD_MID_INTERVAL } from '../WorkoutDashboard/WorkoutDashboard.mock';
@@ -832,5 +832,17 @@ describe('RideOverlay — Stop-Workout button', () => {
         fireEvent.press(getByTestId('stop-workout-button'));
 
         expect(onStopWorkout).toHaveBeenCalledTimes(1);
+    });
+
+    it('on a TV: no Stop Workout button, in either arrangement (it is in the Ride Menu)', () => {
+        const isTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        setDimensions(800, 450);
+        const compact = render(<RideOverlay {...baseProps} compact cornerWidget="workout" />);
+        expect(compact.queryByLabelText('Stop Workout')).toBeNull();
+
+        setDimensions(1400, 900);
+        const normal = render(<RideOverlay {...baseProps} />);
+        expect(normal.queryByLabelText('Stop Workout')).toBeNull();
+        isTV.mockRestore();
     });
 });

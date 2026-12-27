@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 import { SwipeLockChip } from './SwipeLockChip';
 
 jest.mock('../../hooks', () => ({
@@ -23,5 +24,12 @@ describe('SwipeLockChip', () => {
         const { getByLabelText } = render(<SwipeLockChip compact={true} onPress={onPress} />);
         fireEvent.press(getByLabelText('Swipes locked'));
         expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    it('is not shown on a TV, which has no swipes', () => {
+        const isTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        const { toJSON } = render(<SwipeLockChip compact={true} onPress={jest.fn()} />);
+        expect(toJSON()).toBeNull();
+        isTV.mockRestore();
     });
 });

@@ -84,6 +84,7 @@ export const RideMenuView = ({
     onIncreaseLoadBig = () => {},
     onDecreaseLoadBig = () => {},
     onWorkoutSettings = () => {},
+    extraActions = [],
     showRideSettings = true,
     videoRemoval,
     onVideoKeepInstead = () => {},
@@ -265,6 +266,7 @@ export const RideMenuView = ({
                 accessibilityLabel={accessibilityLabel ?? label}
                 style={({ pressed }) => [
                     styles.menuTile,
+                    Platform.isTV && styles.menuTileTv,
                     pressed && !disabled && styles.menuItemPressed,
                 ]}
             >
@@ -304,6 +306,10 @@ export const RideMenuView = ({
             </View>
         );
     };
+
+    // Workout Settings and the entries only a TV has, in rows of two
+    const tiles: TileSpec[] = workout ? [{ label: 'Workout Settings', onPress: onWorkoutSettings }, ...extraActions] : extraActions;
+    const tilePairs = tiles.filter((_tile, index) => index % 2 === 0).map((left, row) => [left, tiles[row * 2 + 1]] as const);
 
     // On/Off chips: re-selecting the active one must not flip the lock (the service only toggles)
     const swipesLocked = swipeLock?.locked ?? false;
@@ -441,9 +447,7 @@ export const RideMenuView = ({
                             { label: 'Gear Settings', onPress: onGearSettings },
                             showRideSettings ? { label: 'Ride Settings', onPress: onRideSettings } : undefined
                         )}
-                        {workout && renderTileRow('SettingsRow2',
-                            { label: 'Workout Settings', onPress: onWorkoutSettings }
-                        )}
+                        {tilePairs.map(([left, right]) => renderTileRow(left.label, left, right))}
                         {/* a TV has no swipes, and the lock doesn't apply to the remote */}
                         {swipeLock && !Platform.isTV && renderSwipeLockRow(swipeLock.locked)}
                     </ScrollView>
@@ -576,6 +580,11 @@ const styles = StyleSheet.create({
         flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
+    },
+    // room for the focus ring, which else covers the first letter
+    menuTileTv: {
+        marginLeft: -8,
+        paddingLeft: 8,
     },
     menuTileSpacer: {
         flex: 1,

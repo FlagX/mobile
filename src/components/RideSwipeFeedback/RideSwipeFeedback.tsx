@@ -19,7 +19,7 @@ const UNDO_LABEL = 'UNDO';
  * screen the center belongs to the graph (bars, power/HR lines, position
  * marker) - the band below the dashboard is the one reliably empty region.
  */
-export const RideSwipeFeedback = ({ visible, message, onUndo }: RideSwipeFeedbackProps) => {
+export const RideSwipeFeedback = ({ visible, message, onUndo, undoKey }: RideSwipeFeedbackProps) => {
     const { logEvent } = useLogging('RideSwipeFeedback');
 
     const handleUndo = useCallback(() => {
@@ -43,7 +43,7 @@ export const RideSwipeFeedback = ({ visible, message, onUndo }: RideSwipeFeedbac
                         accessibilityLabel={UNDO_LABEL}
                         style={({ pressed }) => [styles.undoButton, pressed && styles.undoButtonPressed]}
                     >
-                        <Text style={styles.undoText}>{UNDO_LABEL}</Text>
+                        <Text style={styles.undoText}>{undoKey ? `${UNDO_LABEL} (${undoKey})` : UNDO_LABEL}</Text>
                     </Pressable>
                 )}
             </View>

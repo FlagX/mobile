@@ -204,7 +204,7 @@ export const WorkoutRidePageView = (props: WorkoutRidePageViewProps) => {
             )}
 
             {/* Outside the GestureDetector: the UNDO button must not compete with the swipe recognizers */}
-            {!startOverlayProps && <RideSwipeFeedback visible={swipeToast.visible} message={swipeToast.message} onUndo={swipeToast.onUndo} />}
+            {!startOverlayProps && <RideSwipeFeedback visible={swipeToast.visible} message={swipeToast.message} onUndo={swipeToast.onUndo} undoKey={swipeToast.undoKey} />}
 
             {/* Sequenced strictly after StartRideDisplay clears, never alongside it (session 5.9
                 — replaces 5.6's StartRideDisplay-embedded legend). Visibility is entirely owned

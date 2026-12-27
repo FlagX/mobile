@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import type { LoadBurstProps, StepBurstProps } from 'incyclist-services';
 import type { RideGestureFeedback } from '../../hooks';
 
@@ -6,6 +7,8 @@ export interface SwipeToast {
     message: string;
     /** set while the burst shown in the toast can still be undone */
     onUndo?: () => void;
+    /** the key that does the same, where the button can't be reached: on a TV, while riding */
+    undoKey?: string;
 }
 
 export interface SwipeToastParams {
@@ -28,11 +31,13 @@ export interface SwipeToastParams {
  * without opening one.
  */
 export const getSwipeToast = ({ feedback, stepBurst, loadBurst, menuOpen, onUndoStepBurst, onUndoLoadBurst }: SwipeToastParams): SwipeToast => {
+    // with the menu open, Back closes the menu (useRideBackHandler)
+    const undoKey = Platform.isTV && !menuOpen ? 'Back' : undefined;
     if (stepBurst) {
-        return { visible: true, message: stepBurst.label, onUndo: stepBurst.canUndo ? onUndoStepBurst : undefined };
+        return { visible: true, message: stepBurst.label, onUndo: stepBurst.canUndo ? onUndoStepBurst : undefined, undoKey };
     }
     if (loadBurst && !menuOpen) {
-        return { visible: true, message: loadBurst.label, onUndo: loadBurst.canUndo ? onUndoLoadBurst : undefined };
+        return { visible: true, message: loadBurst.label, onUndo: loadBurst.canUndo ? onUndoLoadBurst : undefined, undoKey };
     }
     return { visible: feedback.visible, message: feedback.message };
 };

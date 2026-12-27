@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, fireEvent, act } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 import { RideViewRestrictionNotice } from './RideViewRestrictionNotice';
 
 const TEXT = "Street View isn't available in simulated rides. Showing the Map instead.";
@@ -90,5 +91,16 @@ describe('RideViewRestrictionNotice', () => {
         rerender(<RideViewRestrictionNotice notice={{ ...message, id: 4 }} onAction={jest.fn()} onClose={jest.fn()} />);
 
         expect(getByText(TEXT)).toBeTruthy();
+    });
+
+    it('on a TV, tells where to find the details instead of showing links a remote can not reach', () => {
+        const isTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        const { getByText, queryByText, queryByLabelText } = render(<RideViewRestrictionNotice notice={message} onAction={jest.fn()} onClose={jest.fn()} />);
+
+        expect(getByText(TEXT)).toBeTruthy();
+        expect(getByText(/press OK for the menu, then Ride Settings/)).toBeTruthy();
+        expect(queryByText('How to get Street View')).toBeNull();
+        expect(queryByLabelText('Close')).toBeNull();
+        isTV.mockRestore();
     });
 });

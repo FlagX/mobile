@@ -56,6 +56,7 @@ export const getGestureHintContent = (props: GestureHintContentProps): GestureHi
 // what only a remote has: on a phone, the menu button is there to be tapped
 const REMOTE_KEYS: RideGestureHintLegendItem[] = [
     { symbol: 'OK', label: 'Menu', description: 'Press OK to open the ride menu' },
+    { symbol: 'Back', label: 'Undo', description: 'Press Back to undo a change, while UNDO is shown' },
     { symbol: 'Play/Pause', label: 'Pause / resume', description: 'Press Play/Pause to pause or resume the ride' },
 ];
 

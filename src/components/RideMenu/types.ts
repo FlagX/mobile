@@ -14,6 +14,11 @@ export interface VideoRemovalNotice {
     kept: boolean;
 }
 
+export interface RideMenuAction {
+    label: string;
+    onPress: () => void;
+}
+
 export type ActiveDialog = 'gearSettings' | 'rideSettings' | 'activitySummary' | 'workoutSettings' | null;
 
 export interface RideMenuViewProps {
@@ -64,6 +69,8 @@ export interface RideMenuViewProps {
     onDecreaseLoadBig?: () => void;
     // Opens WorkoutSettingsDialog (session 5.10) - load-increment editing, gated by `workout`.
     onWorkoutSettings?: () => void;
+    // Entries for what is a button on the ride screen elsewhere (TV only, see getTvActions)
+    extraActions?: RideMenuAction[];
 
     // Whether the Ride Settings (Ride View selector) tile applies - false only for a route-less
     // Workout-only ride, which has no view to select. Resolved service-side

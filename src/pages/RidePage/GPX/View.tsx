@@ -399,6 +399,7 @@ export const GPXTourPageView = (props: GPXTourPageViewProps) => {
                             mapPoints={routeData?.points as RoutePoint[]}
                             transformPosition={transformPosition}
                             onStopWorkout={onStopWorkout}
+                            prevRidesExpanded={Platform.isTV ? prevRides?.mode !== 'condensed' : undefined}
                             onExpandPrevRides={onExpandPrevRides}
                             onCollapsePrevRides={onCollapsePrevRides}
                             onVisibleRowsChange={onSetPrevRidesVisibleRows}
@@ -484,7 +485,7 @@ export const GPXTourPageView = (props: GPXTourPageViewProps) => {
                 ) : mainContent
             )}
 
-            {!startOverlayProps && <RideSwipeFeedback visible={swipeToast.visible} message={swipeToast.message} onUndo={swipeToast.onUndo} />}
+            {!startOverlayProps && <RideSwipeFeedback visible={swipeToast.visible} message={swipeToast.message} onUndo={swipeToast.onUndo} undoKey={swipeToast.undoKey} />}
 
             {!startOverlayProps && <AutosaveNotice displayProps={displayProps} />}
 
