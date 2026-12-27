@@ -34,7 +34,10 @@ class MainActivity : ReactActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(null)
         applyTvScaleToReactNative(applicationContext) // creating its root view has reset it
-        if (isTv) DpadNavigation(this).attach()
+        if (isTv) {
+            DpadNavigation(this).attach()
+            WebLoginActivity.clearInterruptedSession(applicationContext)
+        }
     }
 
     /**

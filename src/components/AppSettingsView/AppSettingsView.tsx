@@ -25,6 +25,7 @@ export const AppSettingsView = ({
     onDisconnect,
     onOperationsChanged,
     onBack,
+    focusButton,
     standalone: standaloneProp,
 }: ExtendedAppSettingsViewProps) => {
     const { standalone: contextStandalone } = useContext(AppSettingsContext);
@@ -45,6 +46,7 @@ export const AppSettingsView = ({
                         label="Disconnect" 
                         onClick={handleDisconnect} 
                         attention 
+                        preferredFocus={focusButton}
                     />
                 )}
             </View>
