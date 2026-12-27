@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import type { RouteServerItem, RouteServersSettingsDisplayProps } from 'incyclist-services';
 import { colors, textSizes } from '../../theme';
 import { Button } from '../ButtonBar/ButtonBar';
@@ -69,7 +69,9 @@ const ServerRow = ({ server, compact, onRemove }: ServerRowProps) => {
     return (
         <View
             style={styles.row}
-            accessible
+            // on Android this also makes the row focusable: a TV remote then stopped at the row, where
+            // OK does nothing, and never reached the Remove button inside it
+            accessible={!Platform.isTV}
             accessibilityLabel={label}
         >
             <StatusDot status={server.status} />
