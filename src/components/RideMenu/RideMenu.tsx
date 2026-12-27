@@ -1,7 +1,9 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { Platform } from 'react-native';
 import { RideMenuProps, ActiveDialog } from './types';
 import { getRidePageService } from 'incyclist-services';
 import { RideMenuView } from './RideMenuView';
+import { getTvActions } from './tvActions';
 import { LARGE_LOAD_INCREMENT } from '../../hooks/ride/useRideGestures';
 
 export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{}, topInset }: RideMenuProps) => {
@@ -9,16 +11,17 @@ export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{}, t
     const refInitialized = useRef(false)
 
     const [activeDialog, setActiveDialog] = useState<ActiveDialog>(null);
-    // menuProps in state, seeded from the current service value and refreshed on every
+    // the display props (menuProps) in state, seeded from the current service value and refreshed on every
     // page-update while the menu is mounted (matching WorkoutSettingsDialog's subscription
     // pattern) - without this, nothing re-renders RideMenu when the service updates menuProps
     // out from under it (e.g. RidePageService.onDeviceModeChanged() recomputing loadControl while
     // the menu stays open behind the Gear Settings dialog).
-    const [menuProps, setMenuProps] = useState(() => service.getPageDisplayProps()?.menuProps);
+    const [displayProps, setDisplayProps] = useState(() => service.getPageDisplayProps());
+    const menuProps = displayProps?.menuProps;
 
     useEffect(() => {
         const observer = service.getPageObserver();
-        const onPageUpdate = () => setMenuProps(service.getPageDisplayProps()?.menuProps);
+        const onPageUpdate = () => setDisplayProps(service.getPageDisplayProps());
         observer?.on('page-update', onPageUpdate);
         return () => { observer?.off('page-update', onPageUpdate); };
     }, [service]);
@@ -85,6 +88,12 @@ export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{}, t
     const handleWorkoutSettings = useCallback(() => {
         setActiveDialog('workoutSettings');
     }, []);
+
+    // they change what the ride screen shows: close the menu, which covers a part of it
+    const extraActions = useMemo(() => {
+        const actions = Platform.isTV ? getTvActions(displayProps, service) : [];
+        return actions.map(({ label, onPress }) => ({ label, onPress: () => { onPress(); onClose(); } }));
+    }, [displayProps, service, onClose]);
 
     const handlePauseResume = useCallback(() => {
         if (showResume) {
@@ -174,6 +183,7 @@ export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{}, t
             onGearSettings={handleGearSettings}
             onRideSettings={handleRideSettings}
             onWorkoutSettings={handleWorkoutSettings}
+            extraActions={extraActions}
             onDialogClose={handleDialogClose}
             onExitFromSummary={handleExitFromSummary}
             onRideViewHelp={handleRideViewHelp}

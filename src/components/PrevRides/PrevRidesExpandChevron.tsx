@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Platform, Pressable, StyleSheet } from 'react-native';
 import { Icon } from '../Icon';
 import { colors } from '../../theme';
 
@@ -33,13 +33,15 @@ export interface PrevRidesExpandChevronProps {
  * tap-anywhere backdrop (see this repo's `race-against-yourself-mobile-design.md` §6.3 As-built
  * block for why). `label`/`testID` let each feature keep its own accessible wording/test hook
  * without duplicating this component.
+ *
+ * Not shown on a TV: a remote can't reach it while riding (the Ride Menu has an entry instead).
  */
 export const PrevRidesExpandChevron = ({
     expanded,
     onPress,
     label = 'previous rides',
     testID = 'prev-rides-expand-chevron',
-}: PrevRidesExpandChevronProps) => (
+}: PrevRidesExpandChevronProps) => Platform.isTV ? null : (
     <Pressable
         testID={testID}
         onPress={onPress}

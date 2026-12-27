@@ -266,6 +266,7 @@ export const VideoRidePageView = (props: VideoRidePageViewProps) => {
                         mapPoints={routeData?.points}
                         transformPosition={transformPosition}
                         onStopWorkout={onStopWorkout}
+                        prevRidesExpanded={Platform.isTV ? prevRides?.mode !== 'condensed' : undefined}
                         onExpandPrevRides={onExpandPrevRides}
                         onCollapsePrevRides={onCollapsePrevRides}
                         onVisibleRowsChange={onSetPrevRidesVisibleRows}
@@ -325,7 +326,7 @@ export const VideoRidePageView = (props: VideoRidePageViewProps) => {
                 </GestureDetector>
             ) : mainContent}
 
-            {!startOverlayProps && <RideSwipeFeedback visible={swipeToast.visible} message={swipeToast.message} onUndo={swipeToast.onUndo} />}
+            {!startOverlayProps && <RideSwipeFeedback visible={swipeToast.visible} message={swipeToast.message} onUndo={swipeToast.onUndo} undoKey={swipeToast.undoKey} />}
 
             {!startOverlayProps && <AutosaveNotice displayProps={displayProps} />}
 

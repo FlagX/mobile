@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LayoutChangeEvent, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { IObserver, RouteApiDetail, RoutePoint, WorkoutGraphActuals } from 'incyclist-services';
 import { WorkoutDashboard } from '../WorkoutDashboard/WorkoutDashboard';
 import { StopWorkoutButton } from '../WorkoutDashboard/StopWorkoutButton';
@@ -124,6 +124,9 @@ export interface RideOverlayProps {
      *  `'fallback'`. */
     onExpandPrevRides?: () => void;
     onCollapsePrevRides?: () => void;
+    /** TV only - whether the previous-rides panel is open, which the Ride Menu decides there (a
+     *  remote can't reach the chevron). `undefined`: the panel keeps that state itself. */
+    prevRidesExpanded?: boolean;
     /** How many `prevRides` rows actually fit — reported for the tablet list (computed here off
      *  its own measured row height and its free vertical band below elevation/WorkoutDashboard)
      *  and forwarded as-is to the phone panel (`PrevRidesCornerPanel` reports its own expanded
@@ -241,6 +244,7 @@ export const RideOverlay = (props: RideOverlayProps) => {
         onStopWorkout,
         onExpandPrevRides,
         onCollapsePrevRides,
+        prevRidesExpanded,
         onVisibleRowsChange,
         mapPrevRiders,
         currentAvatar,
@@ -390,7 +394,8 @@ export const RideOverlay = (props: RideOverlayProps) => {
                             graph={graph}
                             steps={steps}
                             compact={compact}
-                            controls={<StopWorkoutButton onPress={onStopWorkout} compact={compact} />}
+                            // a TV remote can't reach it while riding: there, it is in the Ride Menu
+                            controls={Platform.isTV ? undefined : <StopWorkoutButton onPress={onStopWorkout} compact={compact} />}
                         />
                     </Dynamic>
                 </View>
@@ -515,6 +520,7 @@ export const RideOverlay = (props: RideOverlayProps) => {
                             slotRect={cornerSlotRect as Rect}
                             screenHeight={inputs.screenHeight}
                             rows={prevRides}
+                            expanded={prevRidesExpanded}
                             onExpandPrevRides={onExpandPrevRides}
                             onCollapsePrevRides={onCollapsePrevRides}
                             onVisibleRowsChange={onVisibleRowsChange}
@@ -607,7 +613,7 @@ export const RideOverlay = (props: RideOverlayProps) => {
                     to host the reserved controls column (§6.2), so it gets its own slot mirroring
                     the corner widget's position on the right (§8.3). Workout attached only — a
                     plain route ride has no workout to stop. ------------------------------------ */}
-            {arrangement === 'fallback' && workoutAttached && (
+            {arrangement === 'fallback' && workoutAttached && !Platform.isTV && (
                 <View
                     testID="ride-overlay-stop-slot"
                     style={[styles.absolute, styles.fallbackStopSlot, { top: dashboardHeight + 26 }]}

@@ -19,6 +19,8 @@ export interface PrevRidesCornerPanelProps {
     /** Uncontrolled — defaults to expanded (showing the full list), matching the tablet ear's own
      *  always-shown-when-eligible default. */
     defaultExpanded?: boolean;
+    /** Controlled: open or closed by the caller, for a TV, where the chevron can't be reached. */
+    expanded?: boolean;
     /** Called when the chevron opens the panel — component-level callback; the real
      *  `RidePageService` wiring is session 3.1's job. */
     onExpandPrevRides?: () => void;
@@ -49,11 +51,13 @@ export const PrevRidesCornerPanel = (props: PrevRidesCornerPanelProps) => {
         screenHeight,
         rows,
         defaultExpanded = true,
+        expanded: controlledExpanded,
         onExpandPrevRides,
         onCollapsePrevRides,
         onVisibleRowsChange,
     } = props;
-    const [expanded, setExpanded] = useState(defaultExpanded);
+    const [ownExpanded, setExpanded] = useState(defaultExpanded);
+    const expanded = controlledExpanded ?? ownExpanded;
 
     const collapse = useCallback(() => {
         setExpanded(false);

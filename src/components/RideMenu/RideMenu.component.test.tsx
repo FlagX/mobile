@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, act, fireEvent } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 import { RideMenu } from './RideMenu';
 
 // Full end-to-end path (RidePageService -> RideMenu -> RideMenuView), unlike RideMenu.test.tsx
@@ -25,6 +26,7 @@ const mockService = {
     adjustLoad: jest.fn(),
     onVideoKeepInstead: jest.fn(),
     onToggleSwipeLock: jest.fn(),
+    onStopWorkout: jest.fn(),
 };
 
 jest.mock('incyclist-services', () => ({
@@ -129,6 +131,26 @@ describe('RideMenu (smart component)', () => {
             fireEvent.press(getByText('videoRemoval:{"pending":true,"kept":false}'));
 
             expect(mockService.onVideoKeepInstead).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('Stop Workout entry', () => {
+        const renderMenu = (isTV: boolean) => {
+            jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(isTV);
+            mockMenuProps = { ...mockMenuProps, canStepBack: true, canStepForward: true };
+            const onClose = jest.fn();
+            return { onClose, ...render(<RideMenu visible={true} onClose={onClose} />) };
+        };
+
+        it('stops the workout and closes the menu on a TV', () => {
+            const { getByText, onClose } = renderMenu(true);
+            fireEvent.press(getByText('Stop Workout'));
+            expect(mockService.onStopWorkout).toHaveBeenCalledTimes(1);
+            expect(onClose).toHaveBeenCalledTimes(1);
+        });
+
+        it('is not in the menu of a phone, which has the button on the ride screen', () => {
+            expect(renderMenu(false).queryByText('Stop Workout')).toBeNull();
         });
     });
 });
