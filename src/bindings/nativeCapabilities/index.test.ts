@@ -4,7 +4,7 @@ jest.mock('gd-eventlog', () => ({
 }));
 
 import { NativeModules, Platform } from 'react-native';
-import { getNativeCapabilities, hasNativeFeature, resetNativeCapabilitiesCache } from './index';
+import { getNativeCapabilities, hasNativeFeature, isDeviceFeatureAvailable, resetNativeCapabilitiesCache } from './index';
 
 describe('nativeCapabilities', () => {
     const modules = NativeModules as Record<string, unknown>;
@@ -52,6 +52,17 @@ describe('nativeCapabilities', () => {
         mockLogEvent.mockImplementation(() => { throw new Error('log down'); });
         expect(hasNativeFeature('local-link')).toBe(false);
         mockLogEvent.mockReset();
+    });
+
+    test('a device feature is available unless the device reports that it lacks it', () => {
+        modules.NativeCapabilities = { capabilities: [], unavailable: ['file-picker'] };
+        expect(isDeviceFeatureAvailable('file-picker')).toBe(false);
+        expect(isDeviceFeatureAvailable('web-browser')).toBe(true);
+    });
+
+    test('a binary that does not report missing device features has all of them', () => {
+        modules.NativeCapabilities = { capabilities: ['local-link'] };
+        expect(isDeviceFeatureAvailable('file-picker')).toBe(true);
     });
 
     test('the list is read once', () => {

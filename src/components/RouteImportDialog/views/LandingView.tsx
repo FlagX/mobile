@@ -7,9 +7,11 @@ import { useLogging } from '../../../hooks';
 
 interface LandingViewProps {
     compact: boolean;
-    onAddGpx: () => void;
+    /** The tile is only shown if provided. */
+    onAddGpx?: () => void;
     onAddVideoRoute: () => void;
-    onSelectFolder: () => void;
+    /** The tile is only shown if provided. */
+    onSelectFolder?: () => void;
     /** Opens the route server add view. The tile is only shown if provided. */
     onAddRouteServer?: () => void;
     /** Opens Route Sharing. The link is only shown if provided. */
@@ -61,7 +63,7 @@ export const LandingView = ({
 
     const handleAddGpx = useCallback(() => {
         logEvent({ message: 'button clicked', button: 'add-gpx', eventSource: 'user' });
-        onAddGpx();
+        onAddGpx?.();
     }, [logEvent, onAddGpx]);
 
     const handleAddVideoRoute = useCallback(() => {
@@ -71,7 +73,7 @@ export const LandingView = ({
 
     const handleSelectFolder = useCallback(() => {
         logEvent({ message: 'button clicked', button: 'import-library', eventSource: 'user' });
-        onSelectFolder();
+        onSelectFolder?.();
     }, [logEvent, onSelectFolder]);
 
     const handleAddRouteServer = useCallback(() => {
@@ -87,13 +89,15 @@ export const LandingView = ({
     return (
         <View style={[styles.container, compact && styles.containerCompact]}>
             <View style={styles.optionsContainer}>
-                <OptionTile 
-                    icon='plus' 
-                    title='Add GPX' 
-                    subtitle='Individual route file' 
-                    onPress={handleAddGpx} 
-                    compact={compact} 
-                />
+                {onAddGpx && (
+                    <OptionTile
+                        icon='plus'
+                        title='Add GPX'
+                        subtitle='Individual route file'
+                        onPress={handleAddGpx}
+                        compact={compact}
+                    />
+                )}
                 {showVideoRouteOption && (
                     <OptionTile
                         icon='plus'
@@ -103,13 +107,15 @@ export const LandingView = ({
                         compact={compact}
                     />
                 )}
-                <OptionTile 
-                    icon='import-route' 
-                    title='Import Video Library' 
-                    subtitle='Scan folder for videos' 
-                    onPress={handleSelectFolder} 
-                    compact={compact} 
-                />
+                {onSelectFolder && (
+                    <OptionTile
+                        icon='import-route'
+                        title='Import Video Library'
+                        subtitle='Scan folder for videos'
+                        onPress={handleSelectFolder}
+                        compact={compact}
+                    />
+                )}
                 {onAddRouteServer && (
                     <OptionTile
                         icon='plus'

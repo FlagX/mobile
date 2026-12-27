@@ -12,6 +12,7 @@ import { RouteImportDialogView } from './RouteImportDialogView';
 import { RouteImportDialogProps, ExtendedImportDisplayProps } from './types';
 import { useScreenLayout, useLogging, useUnmountEffect } from '../../hooks';
 import { useFilePicker } from '../../hooks/files/useFilePicker';
+import { isDeviceFeatureAvailable } from '../../bindings/nativeCapabilities';
 import { getUIBinding } from '../../bindings/ui';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { RouteServersDialog } from '../RouteServersDialog';
@@ -438,9 +439,9 @@ export const RouteImportDialog = ({ onClose }: RouteImportDialogProps) => {
                 showVideoRouteOption={showVideoRouteOption}
                 displayProps={displayProps}
                 selectedIds={selectedIds}
-                onAddGpx={onAddGpx}
+                onAddGpx={isDeviceFeatureAvailable('file-picker') ? onAddGpx : undefined}
                 onAddVideoRoute={onAddVideoRoute}
-                onSelectFolder={onSelectFolder}
+                onSelectFolder={isDeviceFeatureAvailable('folder-picker') ? onSelectFolder : undefined}
                 onAddRouteServer={onAddRouteServer}
                 onUseRouteSharing={routeSharingAvailable ? onUseRouteSharing : undefined}
                 onToggleRoute={onToggleRoute}

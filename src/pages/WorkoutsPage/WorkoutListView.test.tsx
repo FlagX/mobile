@@ -25,6 +25,11 @@ jest.mock('../../components/Icon', () => ({
     Icon: () => null,
 }));
 
+const mockIsAvailable = jest.fn((_name: string) => true);
+jest.mock('../../bindings/nativeCapabilities', () => ({
+    isDeviceFeatureAvailable: (name: string) => mockIsAvailable(name),
+}));
+
 const BASE_DATA: WorkoutListContentProps = {
     pageType: 'list',
     loading: false,
@@ -61,5 +66,12 @@ describe('WorkoutListView', () => {
         const { getByText } = render(<WorkoutListView {...BASE_PROPS} onImport={onImport} />);
         fireEvent.press(getByText('Import Workouts'));
         expect(onImport).toHaveBeenCalledTimes(1);
+    });
+
+    it('hides the import button on a device without a file picker', () => {
+        mockIsAvailable.mockImplementation((name) => name !== 'file-picker');
+        const { queryByText } = render(<WorkoutListView {...BASE_PROPS} />);
+        expect(queryByText('Import Workouts')).toBeNull();
+        mockIsAvailable.mockImplementation(() => true);
     });
 });

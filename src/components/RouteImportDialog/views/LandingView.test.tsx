@@ -76,3 +76,25 @@ describe('LandingView route server tile', () => {
         expect(onUseRouteSharing).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('LandingView on a device without file and folder picker', () => {
+    const props = {
+        compact: false,
+        onAddVideoRoute: jest.fn(),
+        onAddRouteServer: jest.fn(),
+        showVideoRouteOption: false,
+    };
+
+    it('offers files and folders if the device can pick them', () => {
+        const { getByText } = render(<LandingView {...props} onAddGpx={jest.fn()} onSelectFolder={jest.fn()} />);
+        expect(getByText('Add GPX')).toBeTruthy();
+        expect(getByText('Import Video Library')).toBeTruthy();
+    });
+
+    it('leaves only what works without a file and folder picker', () => {
+        const { queryByText, getByText } = render(<LandingView {...props} />);
+        expect(queryByText('Add GPX')).toBeNull();
+        expect(queryByText('Import Video Library')).toBeNull();
+        expect(getByText('Add Route Server')).toBeTruthy();
+    });
+});
