@@ -1,5 +1,5 @@
 import { renderHook, act } from '@testing-library/react-native';
-import { Platform } from 'react-native';
+import { BackHandler, Platform } from 'react-native';
 import { useLongPressDelete, DELETE_ACTION_TIMEOUT_MS } from './useLongPressDelete';
 
 const mockLogEvent = jest.fn();
@@ -92,5 +92,24 @@ describe('useLongPressDelete', () => {
             const { result } = renderHook(() => useLongPressDelete('routes', false));
             expect(result.current.tvRowProps).toEqual({});
         });
+    });
+
+    it('closes on Back on a TV, instead of leaving the page', () => {
+        const isTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        const remove = jest.fn();
+        const addEventListener = jest.spyOn(BackHandler, 'addEventListener').mockReturnValue({ remove } as any);
+        const { result } = renderHook(() => useLongPressDelete('routes'));
+        expect(addEventListener).not.toHaveBeenCalled();
+
+        act(() => result.current.onLongPress());
+        let handled: boolean | null | undefined;
+        act(() => { handled = addEventListener.mock.calls[0][1](); });
+
+        expect(handled).toBe(true);
+        expect(result.current.open).toBe(false);
+        expect(result.current.tvRowProps.hasTVPreferredFocus).toBe(true);
+        expect(remove).toHaveBeenCalledTimes(1);
+        addEventListener.mockRestore();
+        isTV.mockRestore();
     });
 });
