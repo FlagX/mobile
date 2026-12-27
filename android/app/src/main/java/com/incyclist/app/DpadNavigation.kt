@@ -473,7 +473,7 @@ class DpadNavigation(private val activity: Activity) {
         root.addFocusables(focusables, direction)
         val candidates = focusables
             .filter { it !== view && it.isShown && it.width > 0 && it.height > 0 && findNotNavigable(it) == null }
-            .map { it to rectIn(it) }
+            .map { it to visibleRectIn(it) }
             .filter { (_, r) -> distance(from, r, direction) >= 0 }
         if (candidates.isEmpty()) return view.focusSearch(direction)
 
@@ -504,12 +504,17 @@ class DpadNavigation(private val activity: Activity) {
         else -> view.nextFocusRightId
     }
 
-    // How far `to` is from `from` in the direction; negative if it isn't entirely on that side
-    private fun distance(from: Rect, to: Rect, direction: Int): Int = when (direction) {
-        View.FOCUS_UP -> from.top - to.bottom
-        View.FOCUS_DOWN -> to.top - from.bottom
-        View.FOCUS_LEFT -> from.left - to.right
-        else -> to.left - from.right
+    // How far `to` is from `from` in the direction; negative if it isn't entirely on that side.
+    // Rows without a gap can overlap by a pixel or two, as their positions are rounded to whole
+    // pixels - such a row counts as next to the focused one, or the focus would skip it.
+    private fun distance(from: Rect, to: Rect, direction: Int): Int {
+        val gap = when (direction) {
+            View.FOCUS_UP -> from.top - to.bottom
+            View.FOCUS_DOWN -> to.top - from.bottom
+            View.FOCUS_LEFT -> from.left - to.right
+            else -> to.left - from.right
+        }
+        return if (gap in -ROUNDING_PX..-1) 0 else gap
     }
 
     // The view's bounds in its window. Not offsetDescendantRectToMyCoords: that counts the view's
@@ -520,6 +525,15 @@ class DpadNavigation(private val activity: Activity) {
         val location = IntArray(2)
         view.getLocationInWindow(location)
         return Rect(location[0], location[1], location[0] + view.width, location[1] + view.height)
+    }
+
+    // The part of the view its ScrollView shows. The hidden part of a row cut off at the end of a
+    // list lies below the buttons under the list: up from there skipped the row.
+    private fun visibleRectIn(view: View): Rect {
+        val rect = rectIn(view)
+        val scroll = enclosingScrollView(view)?.takeIf { it !== view } ?: return rect
+        val visible = Rect(rect)
+        return if (visible.intersect(rectIn(scroll))) visible else rect
     }
 
     // White ring with a dark edge inside, visible on light and dark backgrounds and on the app's
@@ -548,6 +562,7 @@ class DpadNavigation(private val activity: Activity) {
         // how many frames to wait for rows scrolled into view (scrollToHiddenViews)
         const val REVEAL_FRAMES = 5
         const val SCROLL_SLACK_DP = 8f
+        const val ROUNDING_PX = 2
         // a key on a text field moves the focus right away; anything later took it otherwise
         const val KEY_TIMEOUT_MS = 500L
         const val FIND_WINDOW_INTERVAL = 200L
