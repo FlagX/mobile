@@ -58,6 +58,10 @@ const TABLET_MAX_PANEL_WIDTH = 420;
 const getPanelTopStyle = (isCompact: boolean, topInset?: number) =>
     isCompact && topInset ? { top: topInset } : undefined;
 
+// The tiles in rows of two; the last row has one if their number is odd
+const getTilePairs = (tiles: TileSpec[]) =>
+    tiles.filter((_tile, index) => index % 2 === 0).map((left, row) => [left, tiles[row * 2 + 1]] as const);
+
 export const RideMenuView = ({
     visible,
     topInset,
@@ -307,9 +311,8 @@ export const RideMenuView = ({
         );
     };
 
-    // Workout Settings and the entries only a TV has, in rows of two
-    const tiles: TileSpec[] = workout ? [{ label: 'Workout Settings', onPress: onWorkoutSettings }, ...extraActions] : extraActions;
-    const tilePairs = tiles.filter((_tile, index) => index % 2 === 0).map((left, row) => [left, tiles[row * 2 + 1]] as const);
+    // Workout Settings and the entries only a TV has
+    const tilePairs = getTilePairs(workout ? [{ label: 'Workout Settings', onPress: onWorkoutSettings }, ...extraActions] : extraActions);
 
     // On/Off chips: re-selecting the active one must not flip the lock (the service only toggles)
     const swipesLocked = swipeLock?.locked ?? false;
