@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, TextInput, TouchableWithoutFeedback, StyleSheet } from 'react-native';
+import { Platform, View, Text, TextInput, TouchableWithoutFeedback, StyleSheet } from 'react-native';
 import { colors, textSizes } from '../../theme';
 
 const CODE_LENGTH = 6;
@@ -26,7 +26,7 @@ export const CodeEntry = ({ compact, onSubmit }: CodeEntryProps) => {
     const digitStyle = compact ? styles.digitPhone : styles.digitTablet;
 
     return (
-        <TouchableWithoutFeedback onPress={handleFocus} accessible={false}>
+        <TouchableWithoutFeedback onPress={handleFocus} accessible={false} focusable={!Platform.isTV}>
             <View style={styles.row}>
                 {Array.from({ length: CODE_LENGTH }, (_, i) => (
                     <View key={`box-${i}`} style={[styles.box, boxStyle, i === value.length && styles.boxActive]}>
@@ -35,12 +35,14 @@ export const CodeEntry = ({ compact, onSubmit }: CodeEntryProps) => {
                 ))}
                 <TextInput
                     ref={refInput}
-                    style={styles.hidden}
+                    style={Platform.isTV ? styles.overlay : styles.hidden}
                     value={value}
                     onChangeText={handleChange}
                     keyboardType="number-pad"
                     maxLength={CODE_LENGTH}
                     autoFocus={true}
+                    // autoFocus alone has no effect on a TV: the focus stayed on the ScrollView around it
+                    onLayout={Platform.isTV ? handleFocus : undefined}
                     caretHidden={true}
                     accessibilityLabel="6-digit code"
                     textContentType="oneTimeCode"
@@ -82,6 +84,17 @@ const styles = StyleSheet.create({
     digitTablet: {
         color: colors.text,
         fontSize: textSizes.pageTitle,
+    },
+    // On a TV the input itself lies over the boxes, invisible but for the focus ring: the remote then
+    // shows where it is, and one OK opens the keyboard. With the input hidden, OK on the boxes only
+    // moved the focus to it, without a ring and without a keyboard.
+    overlay: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        color: 'transparent',
     },
     hidden: {
         position: 'absolute',
