@@ -56,16 +56,16 @@ export const PrevRidesCornerPanel = (props: PrevRidesCornerPanelProps) => {
         onCollapsePrevRides,
         onVisibleRowsChange,
     } = props;
-    const [ownExpanded, setExpanded] = useState(defaultExpanded);
+    const [ownExpanded, setOwnExpanded] = useState(defaultExpanded);
     const expanded = controlledExpanded ?? ownExpanded;
 
     const collapse = useCallback(() => {
-        setExpanded(false);
+        setOwnExpanded(false);
         onCollapsePrevRides?.();
     }, [onCollapsePrevRides]);
 
     const expand = useCallback(() => {
-        setExpanded(true);
+        setOwnExpanded(true);
         onExpandPrevRides?.();
     }, [onExpandPrevRides]);
 
