@@ -839,6 +839,8 @@ describe('RideOverlay — Stop-Workout button', () => {
         setDimensions(800, 450);
         const compact = render(<RideOverlay {...baseProps} compact cornerWidget="workout" />);
         expect(compact.queryByLabelText('Stop Workout')).toBeNull();
+        // the remote's focus passes over the corner, which is switched in the menu
+        expect(compact.getByTestId('ride-overlay-corner-toggle').props).toMatchObject({ focusable: false, accessible: false });
 
         setDimensions(1400, 900);
         const normal = render(<RideOverlay {...baseProps} />);
