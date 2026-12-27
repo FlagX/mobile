@@ -147,7 +147,7 @@ export const WorkoutRidePageView = (props: WorkoutRidePageViewProps) => {
             <View style={[styles.middleBand, midBandTopStyle]} onLayout={onMidBandLayout}>
                 <View style={isCompact ? styles.menuButtonCompact : styles.menuButtonTablet}>
                     <View style={styles.menuButtonRow}>
-                        <RideMenuButton onPress={onMenuOpen} />
+                        <RideMenuButton onPress={onMenuOpen} menuOpen={!!menuProps} />
                         {swipeLock?.locked && (
                             <SwipeLockChip compact={isCompact} detail={swipeLock.chipDetail} onPress={onMenuOpen} />
                         )}
