@@ -53,7 +53,7 @@ export const RideBottomBarAndMenu = ({
         <View style={bottomBarStyle}>
             <View style={menuButtonContainerStyle}>
                 <View style={styles.menuButtonRow}>
-                    <RideMenuButton onPress={onMenuOpen} />
+                    <RideMenuButton onPress={onMenuOpen} menuOpen={!!menuProps} />
                     {swipeLock?.locked && (
                         <SwipeLockChip compact={compact} detail={swipeLock.chipDetail} onPress={onMenuOpen} />
                     )}
