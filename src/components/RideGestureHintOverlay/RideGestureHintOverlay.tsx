@@ -70,7 +70,7 @@ export const RideGestureHintOverlay = (props: RideGestureHintOverlayProps) => {
                 />
 
                 <View style={styles.buttonRow}>
-                    <Button id="gesture-hint-close" label={closeLabel} primary={true} onClick={handleClose} />
+                    <Button id="gesture-hint-close" label={closeLabel} primary={true} preferredFocus onClick={handleClose} />
                 </View>
             </View>
         </View>

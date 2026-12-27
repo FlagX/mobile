@@ -9,7 +9,8 @@ import {
     useWindowDimensions,
     Pressable,
     ScrollView,
-    LayoutChangeEvent
+    LayoutChangeEvent,
+    Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RideMenuViewProps } from './types';
@@ -362,6 +363,8 @@ export const RideMenuView = ({
         >
             <TouchableWithoutFeedback
                 onPress={onClose}
+                focusable={false}
+                accessible={false}
                 disabled={!backdropPointerEvents}
             >
                 <View
@@ -441,12 +444,13 @@ export const RideMenuView = ({
                         {workout && renderTileRow('SettingsRow2',
                             { label: 'Workout Settings', onPress: onWorkoutSettings }
                         )}
-                        {swipeLock && renderSwipeLockRow(swipeLock.locked)}
+                        {/* a TV has no swipes, and the lock doesn't apply to the remote */}
+                        {swipeLock && !Platform.isTV && renderSwipeLockRow(swipeLock.locked)}
                     </ScrollView>
                 </View>
 
                 <View style={styles.footer}>
-                    <Button label={showResume ? 'Resume' : 'Pause'} primary onClick={showResume ? onResume : onPause} />
+                    <Button label={showResume ? 'Resume' : 'Pause'} primary preferredFocus onClick={showResume ? onResume : onPause} />
                     <View style={styles.buttonGap} />
                     <Button label='End Ride' attention onClick={onEndRide} />
                 </View>
