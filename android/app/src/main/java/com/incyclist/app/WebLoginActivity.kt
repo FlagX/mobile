@@ -61,10 +61,12 @@ class WebLoginActivity : AppCompatActivity() {
             }
         })
         markSessionOpen(this)
-        clearCookiesAndStorage()
         webView.clearCache(true)
-        webView.loadUrl(url)
         webView.requestFocus()
+        // the cookies are removed in the background: the page must not load with those of an earlier login
+        clearCookiesAndStorage {
+            if (!isFinishing && !isDestroyed) webView.loadUrl(url)
+        }
     }
 
     override fun onDestroy() {
