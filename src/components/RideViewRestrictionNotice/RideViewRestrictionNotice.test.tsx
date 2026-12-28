@@ -93,14 +93,29 @@ describe('RideViewRestrictionNotice', () => {
         expect(getByText(TEXT)).toBeTruthy();
     });
 
-    it('on a TV, tells where to find the details instead of showing links a remote can not reach', () => {
-        const isTV = jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(true);
-        const { getByText, queryByText, queryByLabelText } = render(<RideViewRestrictionNotice notice={message} onAction={jest.fn()} onClose={jest.fn()} />);
+    describe('on a TV', () => {
+        const remoteHint = 'Press OK for the menu.';
+        const show = (remoteKeysReported: boolean) => {
+            jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(remoteKeysReported);
+            return render(<RideViewRestrictionNotice notice={{ ...message, remoteHint }} onAction={jest.fn()} onClose={jest.fn()} />);
+        };
 
-        expect(getByText(TEXT)).toBeTruthy();
-        expect(getByText(/press OK for the menu, then Ride Settings/)).toBeTruthy();
-        expect(queryByText('How to get Street View')).toBeNull();
-        expect(queryByLabelText('Close')).toBeNull();
-        isTV.mockRestore();
+        afterEach(() => jest.restoreAllMocks());
+
+        it('shows the hint of the service instead of links a remote can not reach', () => {
+            const { getByText, queryByText, queryByLabelText } = show(true);
+
+            expect(getByText(TEXT)).toBeTruthy();
+            expect(getByText(remoteHint)).toBeTruthy();
+            expect(queryByText('How to get Street View')).toBeNull();
+            expect(queryByLabelText('Close')).toBeNull();
+        });
+
+        it('keeps the links if the installed app does not report the keys', () => {
+            const { getByText, queryByText } = show(false);
+
+            expect(getByText('How to get Street View')).toBeTruthy();
+            expect(queryByText(remoteHint)).toBeNull();
+        });
     });
 });

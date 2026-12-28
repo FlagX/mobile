@@ -14,7 +14,6 @@ import {
 import { isTV } from '../../bindings/appInfo/channel';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RideMenuAction, RideMenuViewProps } from './types';
-import { hasRemoteKeys } from '../../bindings/remoteKeys';
 import { colors, textSizes } from '../../theme';
 import { useScreenLayout, useIsTablet, useLogging } from '../../hooks';
 import { Icon } from '../Icon';
@@ -468,8 +467,7 @@ export const RideMenuView = ({
                             showRideSettings ? { label: 'Ride Settings', onPress: onRideSettings } : undefined
                         )}
                         {tilePairs.map(([left, right]) => renderTileRow(left.label, left, right))}
-                        {/* a TV has no swipes, and the lock doesn't apply to the remote */}
-                        {swipeLock && !hasRemoteKeys() && renderSwipeLockRow(swipeLock.locked)}
+                        {swipeLock && renderSwipeLockRow(swipeLock.locked)}
                         {extraActions.filter(action => action.final).map(renderFinalAction)}
                     </ScrollView>
                 </View>

@@ -35,6 +35,7 @@ export const useRideSwipeProtection = (
         workoutAttached: displayProps.workoutAttached || displayProps.rideType === 'Workout',
         loadButtonMode: displayProps.loadButtonMode,
         loadIncrementPct: loadIncrement,
+        remoteControls: displayProps.gestureHint.remoteControls,
     }) !== null;
     // the keys move the focus (in the menu, to the hint's "Got it") instead of adjusting the ride
     const keysMoveFocus = menuOpen || hintShown;

@@ -22,6 +22,8 @@ export interface GestureHintContentProps {
     /** Persisted swipe lock (display prop `swipeLock.locked`): the legend is replaced by the
      *  reminder that swipes are locked and how to unlock them. */
     swipesLocked?: boolean;
+    /** What the keys of a TV remote do (display prop `gestureHint.remoteControls`), shown instead. */
+    remoteControls?: GestureHintContent;
 }
 
 // getPowerRangeDeltaVal()'s convention (incyclist-services, WorkoutRideService) for the nominal
@@ -38,42 +40,19 @@ const nominalErgWatts = (magnitude: number) => (magnitude === 1 ? 5 : 50);
  *
  * Returns `null` when there's nothing useful to teach: `loadButtonMode==='hidden'` (SIM/Resistance
  * without virtual shifting) with no workout attached means up/down AND left/right both have no
- * effect at all - showing a hint would just be noise. On a TV, there are still the keys for the menu
- * and for pausing.
+ * effect at all - showing a hint would just be noise.
  */
 export const getGestureHintContent = (props: GestureHintContentProps): GestureHintContent | null => {
-    const content = getSwipeLegendContent(props);
-    // On a TV the remote's arrow keys do what the swipes do (useRideSwipeProtection), and the
-    // swipe lock doesn't apply to them
-    if (hasRemoteKeys()) {
-        return content ? toRemoteKeys(content) : REMOTE_KEYS_ONLY;
+    // an older binary on a TV doesn't report the keys, so it must not explain them
+    if (props.remoteControls && hasRemoteKeys()) {
+        return props.remoteControls;
     }
+    const content = getSwipeLegendContent(props);
     if (content && props.swipesLocked) {
         return { message: content.message, legendIntro: SWIPES_LOCKED_REMINDER, legend: [] };
     }
     return content;
 };
-
-// what only a remote has: on a phone, the menu button is there to be tapped
-const MENU_KEY: RideGestureHintLegendItem = { symbol: 'OK', label: 'Menu', description: 'Press OK to open the ride menu' };
-const UNDO_KEY: RideGestureHintLegendItem = { symbol: 'Back', label: 'Undo', description: 'Press Back to undo a change, while UNDO is shown' };
-const PAUSE_KEY: RideGestureHintLegendItem = { symbol: 'Play/Pause', label: 'Pause / resume', description: 'Press Play/Pause to pause or resume the ride' };
-
-// the arrow keys can't change anything, so there is nothing to undo either
-const REMOTE_KEYS_ONLY: GestureHintContent = {
-    message: 'Start pedalling to start your ride',
-    legendIntro: 'Use the keys of your remote:',
-    legend: [MENU_KEY, PAUSE_KEY],
-};
-
-const toRemoteKeys = (content: GestureHintContent): GestureHintContent => ({
-    ...content,
-    legendIntro: content.legendIntro.replace('Swipe the screen to', 'Use the arrow keys of your remote to'),
-    legend: [
-        ...content.legend.map(item => ({ ...item, description: item.description?.replace(/^Swipe /, 'Press ') })),
-        MENU_KEY, UNDO_KEY, PAUSE_KEY,
-    ],
-});
 
 const getSwipeLegendContent = ({ workoutAttached, loadButtonMode, loadIncrementPct }: GestureHintContentProps): GestureHintContent | null => {
     if (workoutAttached) {

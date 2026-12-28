@@ -3,7 +3,6 @@ import { render, fireEvent } from '@testing-library/react-native';
 import { StartRideDisplay } from './StartRideDisplay';
 import { StartRideDisplayProps } from './types';
 import { CurrentRideDeviceInfo } from 'incyclist-services';
-import * as remoteKeys from '../../bindings/remoteKeys';
 
 const noop = () => {};
 
@@ -145,14 +144,5 @@ describe('StartRideDisplay', () => {
 
             expect(queryByText('Start with Map')).toBeNull();
         });
-    });
-
-    it('does not mention locked swipes on a TV', () => {
-        const isTV = jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(true);
-        const { queryByTestId } = render(
-            <StartRideDisplay {...baseProps} rideState="Starting" readyToStart={false} gestureLegend="locked" />
-        );
-        expect(queryByTestId('swipes-locked-reminder')).toBeNull();
-        isTV.mockRestore();
     });
 });

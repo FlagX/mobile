@@ -1,7 +1,6 @@
 import React from 'react';
 import { render, act, fireEvent, within } from '@testing-library/react-native';
 import { RideMenu } from './RideMenu';
-import * as remoteKeys from '../../bindings/remoteKeys';
 
 // Full end-to-end path (RidePageService -> RideMenu -> RideMenuView), unlike RideMenu.test.tsx
 // which targets RideMenuView directly - this is the seam that actually needs to react to a
@@ -26,7 +25,7 @@ const mockService = {
     adjustLoad: jest.fn(),
     onVideoKeepInstead: jest.fn(),
     onToggleSwipeLock: jest.fn(),
-    onStopWorkout: jest.fn(),
+    onMenuAction: jest.fn(),
 };
 
 jest.mock('incyclist-services', () => ({
@@ -134,28 +133,33 @@ describe('RideMenu (smart component)', () => {
         });
     });
 
-    describe('Stop Workout entry', () => {
-        const renderMenu = (isTV: boolean) => {
-            jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(isTV);
-            mockMenuProps = { ...mockMenuProps, canStepBack: true, canStepForward: true };
+    describe('additional entries (menuProps.actions)', () => {
+        const actions = [
+            { id: 'toggle-corner-widget', label: 'Show Elevation' },
+            { id: 'stop-workout', label: 'Stop Workout', final: true },
+        ];
+        const renderMenu = (props: object) => {
+            mockMenuProps = { ...mockMenuProps, canStepBack: true, canStepForward: true, ...props };
             const onClose = jest.fn();
             return { onClose, ...render(<RideMenu visible={true} onClose={onClose} />) };
         };
 
-        it('stops the workout and closes the menu on a TV', () => {
-            const { getByText, onClose } = renderMenu(true);
-            fireEvent.press(getByText('Stop Workout'));
-            expect(mockService.onStopWorkout).toHaveBeenCalledTimes(1);
+        it.each(actions)('reports $id to the service and closes the menu', ({ id, label }) => {
+            const { getByText, onClose } = renderMenu({ actions });
+            fireEvent.press(getByText(label));
+            expect(mockService.onMenuAction).toHaveBeenCalledTimes(1);
+            expect(mockService.onMenuAction).toHaveBeenCalledWith(id);
             expect(onClose).toHaveBeenCalledTimes(1);
         });
 
-        it('stands apart from the other entries', () => {
-            const { getByTestId } = renderMenu(true);
-            expect(within(getByTestId('ride-menu-final-action')).getByText('Stop Workout')).toBeTruthy();
+        it('shows a final entry apart from the others', () => {
+            const final = within(renderMenu({ actions }).getByTestId('ride-menu-final-action'));
+            expect(final.getByText('Stop Workout')).toBeTruthy();
+            expect(final.queryByText('Show Elevation')).toBeNull();
         });
 
-        it('is not in the menu of a phone, which has the button on the ride screen', () => {
-            expect(renderMenu(false).queryByText('Stop Workout')).toBeNull();
+        it('has none if the service provides none, as on a phone', () => {
+            expect(renderMenu({}).queryByText('Stop Workout')).toBeNull();
         });
     });
 });
