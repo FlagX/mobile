@@ -10,6 +10,7 @@ import {
     ScrollView,
     Modal,
 } from 'react-native';
+import { useUnitConverter } from 'incyclist-services';
 import { FilterPanelProps, SearchFilter } from './types';
 import { ButtonProps } from '../ButtonBar/types';
 import { Dialog } from '../Dialog';
@@ -334,6 +335,9 @@ export const FilterPanel = (props: FilterPanelProps) => {
         maxDistance,
         maxElevation
     } = options??{};
+    const converter = useUnitConverter();
+    const distanceUnit = (isFormattedNumber(maxDistance) ? maxDistance.unit : undefined) ?? converter.getUnit('distance') ?? 'km';
+    const elevationUnit = (isFormattedNumber(maxElevation) ? maxElevation.unit : undefined) ?? converter.getUnit('elevation') ?? 'm';
 
     const [localFilters, setLocalFilters] = useState<SearchFilter|undefined>(undefined);
     const [localTitle, setLocalTitle] = useState('');
@@ -414,8 +418,8 @@ export const FilterPanel = (props: FilterPanelProps) => {
 
     const updateMinMax = (key: 'distance' | 'elevation', type: 'min' | 'max', val: number | undefined) => {
         const defaultUnit = key === 'distance'
-            ? (isFormattedNumber(maxDistance) ? maxDistance.unit : 'km') ?? 'km' // Applied type guard
-            : (isFormattedNumber(maxElevation) ? maxElevation.unit : 'm') ?? 'm'; // Applied type guard
+            ? distanceUnit
+            : elevationUnit;
         const current = localFiltersRef.current[key] || {};
 
         const unit = typeof current[type]==='number' ? defaultUnit : current[type]?.unit || defaultUnit;
@@ -492,7 +496,7 @@ export const FilterPanel = (props: FilterPanelProps) => {
 
                             <View style={styles.inlineFieldRow}>
                                 <Text style={[styles.label, styles.inlineLabel]} numberOfLines={1}>
-                                    Dist ({ (isFormattedNumber(maxDistance) ? maxDistance.unit : 'km') ?? 'km'})
+                                    Dist ({distanceUnit})
                                 </Text>
                                 <View style={[styles.minMaxRow, styles.inputFlex]}>
                                     <FilterInput
@@ -511,7 +515,7 @@ export const FilterPanel = (props: FilterPanelProps) => {
 
                             <View style={styles.inlineFieldRow}>
                                 <Text style={[styles.label, styles.inlineLabel]} numberOfLines={1}>
-                                    Elev ({ (isFormattedNumber(maxElevation) ? maxElevation.unit : 'm') ?? 'm'})
+                                    Elev ({elevationUnit})
                                 </Text>
                                 <View style={[styles.minMaxRow, styles.inputFlex]}>
                                     <FilterInput
@@ -547,18 +551,19 @@ export const FilterPanel = (props: FilterPanelProps) => {
                             </View>
                         </View>
                     </View>
+                    {/* inside the dialog: iOS doesn't show a second Modal beside an open one */}
+                    <CountryPickerDialog
+                        visible={countryPickerOpen}
+                        options={countries}
+                        value={localFilters.country}
+                        logEvent={logEvent}
+                        onClose={() => setCountryPickerOpen(false)}
+                        onSelect={(v) => {
+                            applyFilter({ ...localFiltersRef.current, country: v });
+                            setCountryPickerOpen(false);
+                        }}
+                    />
                 </Dialog>
-                <CountryPickerDialog
-                    visible={countryPickerOpen}
-                    options={countries}
-                    value={localFilters.country}
-                    logEvent={logEvent}
-                    onClose={() => setCountryPickerOpen(false)}
-                    onSelect={(v) => {
-                        applyFilter({ ...localFiltersRef.current, country: v });
-                        setCountryPickerOpen(false);
-                    }}
-                />
             </View>
         );
     }
@@ -586,7 +591,7 @@ export const FilterPanel = (props: FilterPanelProps) => {
                     <View style={styles.fullWidth}>
                         <View style={styles.row}>
                             <View style={styles.minMaxGroup}>
-                                <Text style={styles.groupLabel}>Dist ({ (isFormattedNumber(maxDistance) ? maxDistance.unit : 'km') ?? 'km'})</Text>
+                                <Text style={styles.groupLabel}>Dist ({distanceUnit})</Text>
                                 <View style={styles.minMaxRow}>
                                     <FilterInput
                                         max={isFormattedNumber(maxDistance) ? maxDistance.value : maxDistance} fieldName="distance_min"
@@ -604,7 +609,7 @@ export const FilterPanel = (props: FilterPanelProps) => {
                                 </View>
                             </View>
                             <View style={styles.minMaxGroup}>
-                                <Text style={styles.groupLabel}>Elev ({ (isFormattedNumber(maxElevation) ? maxElevation.unit : 'm') ?? 'm'})</Text>
+                                <Text style={styles.groupLabel}>Elev ({elevationUnit})</Text>
                                 <View style={styles.minMaxRow}>
                                     <FilterInput
                                         max={isFormattedNumber(maxElevation) ? maxElevation.value : maxElevation} fieldName="elevation_min"
@@ -658,7 +663,8 @@ export const FilterPanel = (props: FilterPanelProps) => {
 
 const styles = StyleSheet.create({
     container: {
-        width: '100%',
+        // in line with the page's header and the rows below
+        marginHorizontal: 12,
         backgroundColor: 'rgba(0, 0, 0, 0.6)',
         borderRadius: 8,
         overflow: 'visible',
@@ -668,6 +674,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         padding: 10,
+        borderRadius: 8,
         backgroundColor: 'rgba(255, 255, 255, 0.1)',
     },
     toggleLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -720,13 +727,14 @@ const styles = StyleSheet.create({
         borderRadius: 4,
         color: '#FFF',
         paddingHorizontal: 8,
-        height: 36,
+        minHeight: 36,
+        paddingVertical: 0, // a larger system font would be cut off
         fontSize: 14,
     },
     // Used only inside the phone filter dialog - 44pt minimum touch target, per the UX
     // consultation: compact mode's old 28px inputs had no reason to stay shrunk once the panel
     // became a full-screen dialog with room to spare.
-    inputLarge: { height: 44, fontSize: 16, paddingHorizontal: 10 },
+    inputLarge: { minHeight: 44, fontSize: 16, paddingHorizontal: 10 },
     inputError: { borderColor: colors.error },
     row: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
     minMaxGroup: { width: '49%' },
@@ -744,7 +752,7 @@ const styles = StyleSheet.create({
         borderColor: '#555',
         borderRadius: 4,
         paddingHorizontal: 8,
-        height: 36,
+        minHeight: 36,
     },
     // Used only by the phone dialog's Country field (the sole remaining caller of FilterSelect's
     // `compact` inline-list branch) - sized for the 44pt touch-target minimum, per the UX
@@ -758,7 +766,7 @@ const styles = StyleSheet.create({
         borderColor: '#555',
         borderRadius: 4,
         paddingHorizontal: 10,
-        height: 44,
+        minHeight: 44,
         // A small gutter on the trailing edge - without it the trigger (flex:1 within its row)
         // stretches flush to the dialog's own content edge, with no breathing room at all.
         marginRight: 8,
@@ -780,9 +788,9 @@ const styles = StyleSheet.create({
     optionSelected: { color: colors.buttonPrimary, fontWeight: 'bold' },
     // Country picker dialog: a grid rather than a single column, so most country lists fit this
     // dialog's own width without scrolling at all (~4 columns at this dialog's typical width).
-    countryGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+    countryGrid: { width: '100%', flexDirection: 'row', flexWrap: 'wrap' },
     countryGridItem: {
-        flexBasis: '25%',
+        width: '25%',
         minHeight: 44,
         justifyContent: 'center',
         paddingHorizontal: 8,

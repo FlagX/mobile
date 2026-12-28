@@ -37,7 +37,7 @@ const SettingsColumn = ({
 }: SettingsColumnProps) => (
     <View>
         <View style={styles.settingsField}>
-            <EditNumber label="FTP" labelWidth={180} unit="W" value={ftp} min={0} max={999} digits={0} onValueChange={onFtpChange} />
+            <EditNumber label="FTP" labelWidth={180} unit="W" value={ftp} min={1} max={999} digits={0} onValueChange={onFtpChange} />
         </View>
         <View style={styles.settingsField}>
             <BinarySelect
@@ -121,10 +121,10 @@ export const WorkoutDetailsView = (props: WorkoutDetailsViewProps) => {
     const dialogButtons = [
         { label: 'Close', onClick: onClose },
         ...(canDelete ? [{ label: 'Delete', onClick: onDeleteRequest }] : []),
-        ...(showAddRoute ? [{ label: 'Add Route', onClick: onAddRoute }] : []),
+        ...(showAddRoute ? [{ label: 'Add Route', needsValidInput: true, onClick: onAddRoute }] : []),
         // canStart (route attached, combo) and canStartWorkoutOnly (!canStart) are mutually
         // exclusive - either one means Start is available, onStart itself decides noRoute.
-        ...(canStart || canStartWorkoutOnly ? [{ label: 'Start', onClick: onStart, primary: true, preferredFocus: true }] : []),
+        ...(canStart || canStartWorkoutOnly ? [{ label: 'Start', needsValidInput: true, onClick: onStart, primary: true, preferredFocus: true }] : []),
     ];
 
     // Web/desktop also shows total duration — folded into the title bar (rather than a
