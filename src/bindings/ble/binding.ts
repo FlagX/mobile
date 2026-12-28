@@ -10,6 +10,7 @@ import {
 import { BlePeripheralRN } from './peripheral'
 import { EventLogger } from 'gd-eventlog'
 import { PermissionService } from '../../services'
+import type { BluetoothAccessInfo } from 'incyclist-services'
 
 // results already queued natively may still arrive shortly after a scan was stopped
 const LATE_RESULT_GRACE = 5000
@@ -17,6 +18,8 @@ const LATE_RESULT_LOG_INTERVAL = 60000
 // status of the native onStopScan event after a stopScan() call; a scan that ended on its own
 // reports 10 (timeout) or an error code
 const STOPPED_BY_CALL = 0
+// the library's answer if the user doesn't want to turn Bluetooth on
+const TURN_ON_REFUSED = 'User refused to enable'
 
 export class BleBindingRN extends EventEmitter implements BleBinding {
 
@@ -34,6 +37,7 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
     private lateResults = 0
     private lateResultsLoggedAt = 0
     private started = false
+    private _accessInfo: BluetoothAccessInfo | undefined
 
     private logger = new EventLogger('BLE')
     private permissionsService: PermissionService
@@ -47,14 +51,46 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
     }
 
     async initializeAuthorization(): Promise<void> {
-        if (Platform.OS==='android') {
+        // only before the first check: later, it would look as if the permission had been withdrawn
+        if (Platform.OS==='android' && this.authState==='unknown') {
             this._state ='unauthorized'
         }
         const authorized = await this.permissionsService.hasBlePermission()
+        this._accessInfo = await this.permissionsService.getBleAccessInfo()
         this.authState='known'
         this.setAuthorized(authorized)
+        this.emit('access-checked')
         await this.restartBlockedScan()
     }    
+
+    /** What the pairing page tells the user if Bluetooth finds nothing, besides the state (read by incyclist-services). */
+    get accessInfo(): BluetoothAccessInfo | undefined {
+        return this._accessInfo
+    }
+
+    /** Checks the access info again, emits 'access-checked', and restarts a scan that Location being off had blocked. */
+    async refreshAccess(): Promise<void> {
+        this._accessInfo = await this.permissionsService.getBleAccessInfo()
+        this.emit('access-checked')
+        await this.restartBlockedScan()
+    }
+
+    /**
+     * Asks the user to turn Bluetooth on (Android only).
+     *
+     * @returns `false` if the system couldn't ask; `true` whatever the user answered
+     */
+    async turnOn(): Promise<boolean> {
+        try {
+            await BleManager.enableBluetooth()
+            return true
+        }
+        catch(err:any) {
+            const error = err?.message ?? String(err)
+            this.logger.logEvent({message:'turning on Bluetooth failed', error})
+            return error === TURN_ON_REFUSED
+        }
+    }
 
     constructor() {
         super()

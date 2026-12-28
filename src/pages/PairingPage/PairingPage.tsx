@@ -4,12 +4,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { getDevicesPageService, MobilePairingPageService, PairingDisplayProps, IObserver } from 'incyclist-services'
 import { ErrorBoundary, MainBackground } from '../../components'
 import { useLogging,useUnmountEffect } from '../../hooks'
-import { useLocationOff } from '../../hooks/app/useLocationOff'
-import { PermissionService } from '../../services/PermissionsService'
 import { PairingPageView } from './View'
 import { Platform } from 'react-native'
 import { PairingPageProps } from './types'
 import { useBlePermissionRequest } from './useBlePermissionRequest'
+import { useBluetoothAccess } from './useBluetoothAccess'
 import { useCancelRideOnBack } from './useCancelRideOnBack'
 
 
@@ -67,13 +66,9 @@ export const PairingPage = ( {forRide}:PairingPageProps) => {
 
     }, [service, logError, logEvent, onUpdate, forRide])
 
-    useBlePermissionRequest(forRide)
+    const permission = useBlePermissionRequest(forRide)
+    const onBluetoothAction = useBluetoothAccess(service, permission.request)
     useCancelRideOnBack(forRide, props.buttons, props.helper)
-    const locationOff = useLocationOff(props.status?.id)
-
-    const onOpenLocationSettings = useCallback(() => {
-        new PermissionService().openLocationSettings().catch(err => logError(err, 'onOpenLocationSettings'))
-    }, [logError])
 
     useUnmountEffect( ()=> {
         service.closePage()        
@@ -89,8 +84,8 @@ export const PairingPage = ( {forRide}:PairingPageProps) => {
         <PairingPageView
             {...props}
             showExit={showExit}
-            locationOff={locationOff}
-            onOpenLocationSettings={onOpenLocationSettings}
+            onBluetoothAction={onBluetoothAction}
+            locationPermission={permission.explaining ? permission : undefined}
         />
     </ErrorBoundary>
     )

@@ -2,11 +2,13 @@ import React from 'react';
 import { StoryObj, Meta } from '@storybook/react-native-web-vite';
 import { View } from 'react-native';
 import { DeviceSelector } from './DeviceSelector';
-import { DeviceSelectionProps, TIncyclistCapability } from 'incyclist-services';
+import { TIncyclistCapability } from 'incyclist-services';
 import { fn } from 'storybook/test';
+import { DeviceSelectorProps } from './types';
+import { MOCK_ISSUE_LOCATION } from '../BluetoothIssueNotice/BluetoothIssueNotice.mock';
 import { buildManualConflict } from '../ConflictStepRows/ConflictStepRows.mock';
 
-export const defaultArgs: DeviceSelectionProps = {
+export const defaultArgs: DeviceSelectorProps = {
     capability: 'control' as TIncyclistCapability,
     devices: [
         {
@@ -29,7 +31,7 @@ export const defaultArgs: DeviceSelectionProps = {
     onClose: fn(),
 };
 
-const meta: Meta<DeviceSelectionProps> = {
+const meta: Meta<DeviceSelectorProps> = {
     title: 'Components/DeviceSelector',
     component: DeviceSelector,
     decorators: [
@@ -44,9 +46,13 @@ const meta: Meta<DeviceSelectionProps> = {
 
 export default meta;
 
-type Story = StoryObj<DeviceSelectionProps>;
+type Story = StoryObj<DeviceSelectorProps>;
 
 export const Default: Story = {};
+
+export const LocationOff: Story = {
+    args: { devices: [], isScanning: true, bluetoothIssue: MOCK_ISSUE_LOCATION, onBluetoothAction: fn() },
+};
 
 export const Scanning: Story = {
     args: {
