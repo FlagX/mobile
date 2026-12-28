@@ -7,6 +7,7 @@ import type { FilterPanelProps } from './types';
 // Mock incyclist-services
 jest.mock('incyclist-services', () => ({
     FormattedNumber: jest.fn(),
+    useUnitConverter: () => ({ getUnit: (dimension: string) => (dimension === 'distance' ? 'mi' : 'ft') }),
 }));
 
 // Mock custom hooks - Dialog (rendered by the compact/phone layout) also pulls in

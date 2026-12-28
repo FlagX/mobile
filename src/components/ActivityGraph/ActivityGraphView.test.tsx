@@ -113,6 +113,15 @@ describe('ActivityGraphView', () => {
         expect(toJSON()).not.toBeNull();
     });
 
+    it('draws no power bar beyond the plot', () => {
+        const { UNSAFE_root } = render(
+            <ActivityGraphView width={300} height={200} series={MOCK_SERIES} xMode="distance" xMin={0} xMax={1000} />
+        );
+        const bars = UNSAFE_root.findAll(node => node.props.fill === '#ff330c' && node.props.width !== undefined);
+        expect(bars.length).toBeGreaterThan(0);
+        bars.forEach(bar => expect(bar.props.x + bar.props.width).toBeLessThanOrEqual(300));
+    });
+
     describe('degenerate domain (Android Vitals OOM regression)', () => {
         // A NaN xMax (e.g. from a corrupt/partial activity log) must never reach a
         // <Path> "d" string: react-native-svg's native PathParser can throw a fatal

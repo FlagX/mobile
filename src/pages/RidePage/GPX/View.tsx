@@ -29,6 +29,7 @@ import { IPosition } from '../../../components/StreetView/types';
 import { SatelliteView } from '../../../components/SatelliteView';
 import { IPosition as ISatPosition, SatelliteViewErrorReason } from '../../../components/SatelliteView/types';
 import { RideViewActionProps } from '../types';
+import { useElevationGraphScales } from '../../../hooks/render/useElevationGraphScales';
 import { useRouteOnlyRideGeometry } from '../hooks/useRouteOnlyRideGeometry';
 import { RideBottomBarAndMenu } from '../components/RideBottomBarAndMenu';
 import { getGestureHintContent } from '../gestureHintContent';
@@ -67,6 +68,7 @@ try {
 }
 
 export const GPXTourPageView = (props: GPXTourPageViewProps) => {
+    const { xScale, yScale } = useElevationGraphScales();
     const {
         displayProps,
         rideObserver,
@@ -367,6 +369,8 @@ export const GPXTourPageView = (props: GPXTourPageViewProps) => {
                             showColors={true}
                             showXAxis={!isCompact}
                             showYAxis={!isCompact}
+                            xScale={xScale}
+                            yScale={yScale}
                             style={[
                                 isCompact ? styles.elevationPreviewCompact : styles.elevationPreviewTablet,
                                 elevationPreviewDynamicStyle,

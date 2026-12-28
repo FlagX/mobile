@@ -87,7 +87,7 @@ export const SingleSelect = ({
         <View style={styles.container}>
             <View style={styles.row}>
                 <Text style={[styles.label, labelStyle]}>{label}</Text>
-                <View style={[styles.dropdownContainer, triggerWidthStyle]}> {/* Apply dynamic width here */}
+                <View style={[styles.dropdownContainer, triggerWidthStyle]}>
                     <TouchableOpacity
                         ref={triggerRef}
                         style={[
