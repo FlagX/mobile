@@ -101,6 +101,15 @@ describe('getGestureHintContent', () => {
             expect(content?.legend).toHaveLength(5);
         });
 
+        test('no workout, load can not be changed: still names the keys for the menu and for pausing', () => {
+            for (const loadButtonMode of ['hidden', undefined] as const) {
+                const content = getGestureHintContent({ workoutAttached: false, loadButtonMode, loadIncrementPct: 1 });
+
+                expect(content?.message).toBe('Start pedalling to start your ride');
+                expect(content?.legend.map(item => item.symbol)).toEqual(['OK', 'Play/Pause']);
+            }
+        });
+
         test('names the keys for the menu, for undo and for pausing', () => {
             const content = getGestureHintContent({ workoutAttached: false, loadButtonMode: 'power', loadIncrementPct: 1 });
 

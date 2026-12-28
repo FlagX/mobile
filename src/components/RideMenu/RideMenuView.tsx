@@ -13,7 +13,7 @@ import {
     Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { RideMenuViewProps } from './types';
+import { RideMenuAction, RideMenuViewProps } from './types';
 import { colors, textSizes } from '../../theme';
 import { useScreenLayout, useIsTablet, useLogging } from '../../hooks';
 import { Icon } from '../Icon';
@@ -59,8 +59,9 @@ const getPanelTopStyle = (isCompact: boolean, topInset?: number) =>
     isCompact && topInset ? { top: topInset } : undefined;
 
 // The tiles in rows of two; the last row has one if their number is odd
-const getTilePairs = (workout: boolean, onWorkoutSettings: () => void, extraActions: TileSpec[]) => {
-    const tiles = workout ? [{ label: 'Workout Settings', onPress: onWorkoutSettings }, ...extraActions] : extraActions;
+const getTilePairs = (workout: boolean, onWorkoutSettings: () => void, extraActions: RideMenuAction[]) => {
+    const actions: TileSpec[] = extraActions.filter(action => !action.final);
+    const tiles = workout ? [{ label: 'Workout Settings', onPress: onWorkoutSettings }, ...actions] : actions;
     return tiles.filter((_tile, index) => index % 2 === 0).map((left, row) => [left, tiles[row * 2 + 1]] as const);
 };
 
@@ -316,6 +317,12 @@ export const RideMenuView = ({
     // Workout Settings and the entries only a TV has
     const tilePairs = getTilePairs(workout, onWorkoutSettings, extraActions);
 
+    const renderFinalAction = (action: RideMenuAction) => (
+        <View style={styles.finalAction} key={action.label} testID="ride-menu-final-action">
+            {renderTileRow(action.label, action)}
+        </View>
+    );
+
     // On/Off chips: re-selecting the active one must not flip the lock (the service only toggles)
     const swipesLocked = swipeLock?.locked ?? false;
     const handleSwipeLockChange = useCallback((value: boolean) => {
@@ -374,8 +381,8 @@ export const RideMenuView = ({
         >
             <TouchableWithoutFeedback
                 onPress={onClose}
-                focusable={false}
-                accessible={false}
+                focusable={!Platform.isTV}
+                accessible={!Platform.isTV}
                 disabled={!backdropPointerEvents}
             >
                 <View
@@ -455,6 +462,7 @@ export const RideMenuView = ({
                         {tilePairs.map(([left, right]) => renderTileRow(left.label, left, right))}
                         {/* a TV has no swipes, and the lock doesn't apply to the remote */}
                         {swipeLock && !Platform.isTV && renderSwipeLockRow(swipeLock.locked)}
+                        {extraActions.filter(action => action.final).map(renderFinalAction)}
                     </ScrollView>
                 </View>
 
@@ -590,6 +598,12 @@ const styles = StyleSheet.create({
     menuTileTv: {
         marginLeft: -8,
         paddingLeft: 8,
+    },
+    finalAction: {
+        marginTop: 12,
+        paddingTop: 4,
+        borderTopWidth: 1,
+        borderTopColor: 'rgba(255,255,255,0.15)',
     },
     menuTileSpacer: {
         flex: 1,

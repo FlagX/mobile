@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, act, fireEvent } from '@testing-library/react-native';
+import { render, act, fireEvent, within } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 import { RideMenu } from './RideMenu';
 
@@ -147,6 +147,11 @@ describe('RideMenu (smart component)', () => {
             fireEvent.press(getByText('Stop Workout'));
             expect(mockService.onStopWorkout).toHaveBeenCalledTimes(1);
             expect(onClose).toHaveBeenCalledTimes(1);
+        });
+
+        it('stands apart from the other entries', () => {
+            const { getByTestId } = renderMenu(true);
+            expect(within(getByTestId('ride-menu-final-action')).getByText('Stop Workout')).toBeTruthy();
         });
 
         it('is not in the menu of a phone, which has the button on the ride screen', () => {

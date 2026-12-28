@@ -12,10 +12,6 @@ export const getTvActions = (displayProps: OverlayDisplayProps | null | undefine
     const { cornerWidget, prevRides, menuProps } = displayProps ?? {};
     const actions: RideMenuAction[] = [];
 
-    // A workout-only ride (no route, so no Ride Settings) ends with its workout: that is End Ride
-    if (menuProps?.canStepBack !== undefined && menuProps.showRideSettings) {
-        actions.push({ label: 'Stop Workout', onPress: () => service.onStopWorkout() });
-    }
     if (cornerWidget) {
         actions.push({
             label: cornerWidget === 'workout' ? 'Show Elevation' : 'Show Steps',
@@ -28,6 +24,10 @@ export const getTvActions = (displayProps: OverlayDisplayProps | null | undefine
             label: collapsed ? 'Show Previous Rides' : 'Hide Previous Rides',
             onPress: () => (collapsed ? service.onExpandPrevRides?.() : service.onCollapsePrevRides?.()),
         });
+    }
+    // A workout-only ride (no route, so no Ride Settings) ends with its workout: that is End Ride
+    if (menuProps?.canStepBack !== undefined && menuProps.showRideSettings) {
+        actions.push({ label: 'Stop Workout', onPress: () => service.onStopWorkout(), final: true });
     }
     return actions;
 };
