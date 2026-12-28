@@ -1,5 +1,6 @@
 import { renderHook } from '@testing-library/react-native';
 import { BackHandler, Platform } from 'react-native';
+import type { PairingDisplayProps } from 'incyclist-services';
 import { useCancelRideOnBack } from './useCancelRideOnBack';
 
 const mockNavigate = jest.fn();
@@ -46,6 +47,25 @@ describe('useCancelRideOnBack', () => {
 
         expect(pressBack?.()).toBe(true);
         expect(mockNavigate).toHaveBeenCalledWith('workouts');
+    });
+
+    it('closes the open helper panel first, and cancels once it is closed', () => {
+        const onClick = jest.fn();
+        const onDismiss = jest.fn();
+        const helper = (phase: string) => ({ phase, onDismiss }) as unknown as PairingDisplayProps['helper'];
+        const { rerender } = renderHook(
+            ({ phase }: { phase: string }) => useCancelRideOnBack(true, [{ label: 'Cancel', primary: false, onClick }], helper(phase)),
+            { initialProps: { phase: 'open' } }
+        );
+
+        expect(pressBack?.()).toBe(true);
+        expect(onDismiss).toHaveBeenCalledTimes(1);
+        expect(onClick).not.toHaveBeenCalled();
+
+        rerender({ phase: 'hidden' });
+        expect(pressBack?.()).toBe(true);
+        expect(onDismiss).toHaveBeenCalledTimes(1);
+        expect(onClick).toHaveBeenCalledTimes(1);
     });
 
     it('leaves Back to the app on the normal Devices page, and stops when the page is closed', () => {

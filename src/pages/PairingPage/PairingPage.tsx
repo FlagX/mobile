@@ -66,7 +66,7 @@ export const PairingPage = ( {forRide}:PairingPageProps) => {
     }, [service, logError, logEvent, onUpdate, forRide])
 
     useBlePermissionRequest(forRide)
-    useCancelRideOnBack(forRide, props.buttons)
+    useCancelRideOnBack(forRide, props.buttons, props.helper)
 
     useUnmountEffect( ()=> {
         service.closePage()        
