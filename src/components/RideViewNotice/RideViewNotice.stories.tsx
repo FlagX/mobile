@@ -36,6 +36,16 @@ export const CoverageGap: Story = {
     },
 };
 
+/** Larger text above the elevation profile, readable from the bike. */
+export const Prominent: Story = {
+    args: {
+        notice: { ts: Date.now() },
+        message: 'Slow connection: the video is behind you and may skip ahead. Your ride data is correct.',
+        prominent: true,
+        dismissAfter: 12000,
+    },
+};
+
 export const Hidden: Story = {
     args: { notice: undefined, message: '' },
 };

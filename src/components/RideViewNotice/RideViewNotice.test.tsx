@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, waitFor } from '@testing-library/react-native';
+import { act, render, waitFor } from '@testing-library/react-native';
 import { RideViewNotice } from './RideViewNotice';
 
 const MESSAGE = "Street View isn't available right now. Showing the Map instead.";
@@ -22,6 +22,20 @@ describe('RideViewNotice', () => {
         jest.advanceTimersByTime(8000);
 
         await waitFor(() => expect(queryByText(MESSAGE)).toBeNull());
+        jest.useRealTimers();
+    });
+
+    it('stays as long as requested', async () => {
+        jest.useFakeTimers();
+        const { queryByText } = render(
+            <RideViewNotice notice={{ ts: 1 }} message={MESSAGE} prominent dismissAfter={12000} />
+        );
+
+        act(() => { jest.advanceTimersByTime(11900); });
+        expect(queryByText(MESSAGE)).toBeTruthy();
+
+        act(() => { jest.advanceTimersByTime(100); });
+        expect(queryByText(MESSAGE)).toBeNull();
         jest.useRealTimers();
     });
 
