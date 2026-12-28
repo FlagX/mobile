@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import type { UIRouteSettings, RoutePoint } from 'incyclist-services';
 import { useUnitConverter, getPosition } from 'incyclist-services';
+import { useElevationGraphScales } from '../../hooks/render/useElevationGraphScales';
 import { RouteDetailsViewProps, Segment, SmoothingPreviewProps } from './types';
 import { Dialog } from '../Dialog';
 import { FreeMap } from '../FreeMap';
@@ -461,6 +462,7 @@ export const RouteDetailsView = (props: RouteDetailsViewProps) => {
     useUnmountEffect(() => { refMounted.current = false; });
 
     const converter = useUnitConverter();
+    const { xScale } = useElevationGraphScales();
     const { width: screenWidth, height: screenHeight } = useWindowDimensions();
 
     useEffect(() => {
@@ -631,6 +633,7 @@ export const RouteDetailsView = (props: RouteDetailsViewProps) => {
                 showColors={true}
                 showXAxis={showXAxis}
                 showYAxis={false}
+                xScale={xScale}
                 style={smoothingBusy ? styles.recomputing : undefined}
             />
         </View>
