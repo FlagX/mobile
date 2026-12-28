@@ -47,10 +47,11 @@ export const EditNumber = ({
         refLastCommitted.current = value;
     }, [value, formatValue]);
 
-    const handleCommit = useCallback(() => {
+    /** @returns false if the value is refused, the error is shown then */
+    const handleCommit = useCallback((): boolean => {
         setError(null);
         if (internalValue === formatValue(refLastCommitted.current)) {
-            return;
+            return true;
         }
 
 
@@ -61,24 +62,24 @@ export const EditNumber = ({
             } else {
                 setInternalValue(formatValue(refLastCommitted.current));
             }
-            return;
+            return true;
         }
 
         // handleChangeText only lets a number into the field, so this is just a safeguard
         const numericValue = Number(internalValue);
 
         if (Number.isNaN(numericValue)) {
-            return;
+            return false;
         }
 
         if (isSet(min) && numericValue < min) {
             setError(`Minimum value is ${min}`);
-            return;
+            return false;
         }
 
         if (isSet(max) && numericValue > max) {
             setError(`Maximum value is ${max}`);
-            return;
+            return false;
         }
 
         refLastCommitted.current = numericValue;
@@ -87,6 +88,7 @@ export const EditNumber = ({
         onValueChange?.(numericValue);
         // Sync display to precision
         setInternalValue(formatValue(numericValue));
+        return true;
     }, [internalValue, formatValue, min, max, logEvent, label, onValueChange, allowEmpty]);
 
     // While the field has the focus, a dialog's button takes over its value first (see Button)
@@ -97,8 +99,8 @@ export const EditNumber = ({
 
     const handleFocus = useCallback(() => setPendingInput(commitPending), [commitPending]);
     const handleBlur = useCallback(() => {
-        clearPendingInput(commitPending);
-        handleCommit();
+        // a refused value stays pending: the dialog's buttons have to know about it
+        if (handleCommit()) clearPendingInput(commitPending);
     }, [commitPending, handleCommit]);
 
     // A keystroke that leaves no number (e.g. a second decimal separator) is refused

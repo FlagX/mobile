@@ -68,12 +68,12 @@ export const PairingPage = ( {forRide}:PairingPageProps) => {
     }, [service, logError, logEvent, onUpdate, forRide])
 
     useBlePermissionRequest(forRide)
-    useCancelRideOnBack(forRide, props.buttons)
     const locationOff = useLocationOff(props.status?.id)
 
     const onOpenLocationSettings = useCallback(() => {
         new PermissionService().openLocationSettings().catch(err => logError(err, 'onOpenLocationSettings'))
     }, [logError])
+    useCancelRideOnBack(forRide, props.buttons, props.helper)
 
     useUnmountEffect( ()=> {
         service.closePage()        

@@ -13,7 +13,7 @@ import { commitPendingInput } from '../../utils/pendingInput'
 // overlap and turn near-misses into taps on the wrong button.
 const COMPACT_HIT_SLOP = { top: 8, bottom: 8, left: 6, right: 6 }
 
-export const Button = ({ id,label, primary,attention, disabled, onClick, preferredFocus, focusable }:ButtonProps) => {
+export const Button = ({ id,label, primary,attention, disabled, needsValidInput, onClick, preferredFocus, focusable }:ButtonProps) => {
     const {logEvent} = useLogging('Incyclist')
     const layout  = useScreenLayout()
     const isCompact = layout === 'compact'
@@ -25,10 +25,13 @@ export const Button = ({ id,label, primary,attention, disabled, onClick, preferr
         logEvent( {message:'button clicked', button:label??id, eventSource:'user'  })
         // a number that is still being edited is taken over first. The handler may use it from the
         // state, so it has to be the one of the next render
-        if (commitPendingInput())
-            setTimeout(() => refOnClick.current(), 0)
-        else
+        const input = commitPendingInput()
+        if (input === 'invalid' && needsValidInput)
+            return
+        if (input === 'none')
             onClick()
+        else
+            setTimeout(() => refOnClick.current(), 0)
     }
 
     let bgStyle = primary ? styles.primary : styles.secondary
