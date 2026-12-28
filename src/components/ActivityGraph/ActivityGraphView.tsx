@@ -6,7 +6,7 @@ import type {
     ActivityGraphSeries, 
     ActivityGraphPoint 
 } from './types';
-import { domainToPixel } from './utils';
+import { domainToPixel, formatDistanceTick } from './utils';
 import { colors } from '../../theme';
 
 export const ActivityGraphView = React.memo( ({
@@ -80,7 +80,7 @@ export const ActivityGraphView = React.memo( ({
                         key={`power-bar-${i}`}
                         x={x}
                         y={y}
-                        width={barWidth}
+                        width={Math.max(0, Math.min(barWidth, plotWidth - x))}
                         height={barHeight}
                         fill={p.color ?? s.color}
                     />
@@ -125,7 +125,7 @@ export const ActivityGraphView = React.memo( ({
 
             let label = '';
             if (xMode === 'distance') {
-                label = `${(val / 1000).toFixed(1)} ${units?.distance ?? 'km'}`;
+                label = formatDistanceTick(val, xMax, units?.distance);
             } else {
                 const mins = Math.floor(val / 60);
                 const secs = Math.floor(val % 60);

@@ -9,4 +9,6 @@ export interface ButtonProps {
     attention?: boolean
     onClick: () => void
     disabled?: boolean
+    /** the button does nothing while a number field shows an error, e.g. Start (but not Cancel) */
+    needsValidInput?: boolean
 }

@@ -147,10 +147,13 @@ export const FreeMapView = ({
                     />
                 </GeoJSONSource>
 
+                {/* The keys must not contain the position: a new marker adds a new image to the map style,
+                    and MapLibre then processes all visible tiles again. They contain the avatar,
+                    because the image is only captured when the marker is created. */}
                 {riderMarkerCoordinates?.map((rider) => (
                     <ViewAnnotation
                         id={`rider-${rider.key}`}
-                        key={`rider-${rider.key}-${rider.coordinate[0].toFixed(5)}-${rider.coordinate[1].toFixed(5)}`}
+                        key={`rider-${rider.key}-${JSON.stringify(rider.avatar)}`}
                         lngLat={rider.coordinate}
                     >
                         <View style={styles.riderTouchTarget}>
@@ -162,7 +165,7 @@ export const FreeMapView = ({
                 {markerCoordinate && (
                     <ViewAnnotation
                         id='marker'
-                        key={`marker-${markerCoordinate[0].toFixed(5)}-${markerCoordinate[1].toFixed(5)}`}
+                        key={`marker-${JSON.stringify(markerAvatar)}`}
                         lngLat={markerCoordinate}
                         draggable={draggable}
                         onDragEnd={handleDragEnd}

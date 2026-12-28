@@ -282,6 +282,92 @@ describe('Video load retry (iOS, server not correctly configured)', () => {
     });
 });
 
+describe('Video reload requested by the ride', () => {
+
+    const seek = jest.fn();
+    const onLoaded = jest.fn();
+    const onPlaybackUpdate = jest.fn();
+    const handlers: Record<string, (value: number) => void> = {};
+    const observer: any = {
+        on: (event: string, fn: (value: number) => void) => { handlers[event] = fn; return observer; },
+        off: (event: string) => { delete handlers[event]; return observer; },
+    };
+
+    const lastViewProps = () => {
+        const calls = (VideoView as unknown as jest.Mock).mock.calls;
+        return calls[calls.length - 1][0];
+    };
+
+    const emit = (event: string, value: number) => { act(() => { handlers[event](value); }); };
+    const progress = (currentTime: number) => {
+        act(() => { lastViewProps().onProgress({ currentTime, playableDuration: currentTime + 5 }); });
+    };
+
+    const mountLoaded = () => {
+        const view = render(<Video src={SRC} width={100} height={100} observer={observer}
+            onLoaded={onLoaded} onPlaybackUpdate={onPlaybackUpdate} />);
+        lastViewProps().videoRef.current = { seek };
+        act(() => { lastViewProps().onLoad({}); });
+        act(() => { lastViewProps().onSeek({ currentTime: 0.1 }); });
+        emit('rate-update', 1);
+        seek.mockClear();
+        onLoaded.mockClear();
+        onPlaybackUpdate.mockClear();
+        return view;
+    };
+
+    beforeEach(() => {
+        jest.useFakeTimers();
+        jest.clearAllMocks();
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    test('mounts a new player which keeps playing and seeks to the requested position', () => {
+        mountLoaded();
+        const keyBefore = lastViewProps().reloadKey;
+
+        emit('reload', 120);
+        expect(lastViewProps().reloadKey).toBe(keyBefore + 1);
+        expect(lastViewProps().rate).toBe(1);
+        expect(lastViewProps().paused).toBe(false);
+
+        act(() => { lastViewProps().onLoad({}); });
+        expect(seek).toHaveBeenCalledWith(120);
+        expect(onLoaded).not.toHaveBeenCalled();
+    });
+
+    test('does not report the start of the video while the new player has not reached the position', () => {
+        mountLoaded();
+        emit('reload', 120);
+
+        progress(0);
+        expect(onPlaybackUpdate).not.toHaveBeenCalled();
+
+        progress(120.2);
+        expect(onPlaybackUpdate).toHaveBeenCalledWith(120.2, 1, { bufferedTime: 5 });
+    });
+
+    test('uses a position which is requested while reloading', () => {
+        mountLoaded();
+        emit('reload', 120);
+        emit('time-update', 125);
+        seek.mockClear();
+
+        act(() => { lastViewProps().onLoad({}); });
+        expect(seek).toHaveBeenCalledWith(125);
+    });
+
+    test('stops listening after unmount', () => {
+        const { unmount } = mountLoaded();
+        unmount();
+
+        expect(handlers.reload).toBeUndefined();
+    });
+});
+
 describe('Video without a src', () => {
 
     const originalOS = Platform.OS;

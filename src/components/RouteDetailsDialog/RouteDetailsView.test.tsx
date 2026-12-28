@@ -11,7 +11,7 @@ import {
 import type { UIRouteSettings, UIStartSettings } from 'incyclist-services';
 
 jest.mock('incyclist-services', () => ({
-    useUnitConverter: () => ({ convert: (v: number) => v }),
+    useUnitConverter: () => ({ convert: (v: number) => v, getUnit: () => 'km' }),
     useRouteList: jest.fn(),
     useActivityList: jest.fn(),
     getPosition: jest.fn(() => undefined),

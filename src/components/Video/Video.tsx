@@ -68,6 +68,8 @@ export const Video = (props: VideoProps) => {
     const refBootstrapSeek = useRef(false);
     const refHasGrant = useRef(false)
     const refSeekTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    // target position while the player is being remounted on request of the ride
+    const refReloadTime = useRef<number | undefined>(undefined);
     const {logEvent} = useLogging('Video')
 
     const refInfo = useRef({
@@ -109,8 +111,20 @@ export const Video = (props: VideoProps) => {
         if (time === null || time === undefined || Number.isNaN(time) || !Number.isFinite(time)) {
             return;
         }
+        if (refReloadTime.current !== undefined) {
+            refReloadTime.current = time;
+        }
         refVideo.current?.seek(time);
     }, [logEvent]);
+
+    // The player is stuck: mount a new one, which continues at the given position with the current rate
+    const reload = useCallback((time: number) => {
+        if (!refInfo.current.loaded || !Number.isFinite(time)) {
+            return;
+        }
+        refReloadTime.current = time;
+        setReloadKey(key => key + 1);
+    }, []);
 
     const handleLoadStart = useCallback((data: OnLoadStartData) => {
         // Diagnostic only: tells us whether the native player ever attempted to load the source
@@ -159,6 +173,12 @@ export const Video = (props: VideoProps) => {
             logEvent({message:'load event'})
         }
 
+
+        // a reload is not a new start: only return to the position of the ride
+        if (refReloadTime.current !== undefined) {
+            seekTo(refReloadTime.current);
+            return;
+        }
 
         if (!startTime) {
             refBootstrapSeek.current = true;
@@ -228,6 +248,14 @@ export const Video = (props: VideoProps) => {
 
         if (!refInfo.current.loaded) {
             return;
+        }
+
+        // a remounted player reports the start of the video until its seek is done
+        if (refReloadTime.current !== undefined) {
+            if (time < refReloadTime.current - 1) {
+                return;
+            }
+            refReloadTime.current = undefined;
         }
 
         refInfo.current.currentTime = time;
@@ -363,7 +391,8 @@ export const Video = (props: VideoProps) => {
 
         observer
             ?.on('rate-update', handleRateChangeRequest)
-            ?.on('time-update', seekTo);
+            ?.on('time-update', seekTo)
+            ?.on('reload', reload);
 
 
         if (!hasAccess)  {
@@ -379,7 +408,7 @@ export const Video = (props: VideoProps) => {
                     }
                 })
         }
-    }, [observer, handleRateChangeRequest, seekTo, hasAccess, src, isRemote]);
+    }, [observer, handleRateChangeRequest, seekTo, reload, hasAccess, src, isRemote]);
 
     useEffect(() => {
         if (!refInfo.current.loaded) {
@@ -404,7 +433,8 @@ export const Video = (props: VideoProps) => {
         clearTimeout(refRetryTimeout.current);
         observer
             ?.off('rate-update', handleRateChangeRequest)
-            ?.off('time-update', seekTo);
+            ?.off('time-update', seekTo)
+            ?.off('reload', reload);
         refInfo.current.currentRate = 0;
         setPaused(true);
 

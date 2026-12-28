@@ -89,6 +89,31 @@ describe('FreeMapView.android', () => {
         });
     });
 
+    it('moves the markers instead of recreating them when only the position changes', async () => {
+        const avatar = { shirt: '#ABCDEF' };
+        const at = (lng: number, lat: number, shirt = avatar.shirt) => (
+            <FreeMapView
+                {...baseProps}
+                markerCoordinate={[lng, lat]}
+                markerAvatar={{ shirt }}
+                riderMarkerCoordinates={[{ key: 'rider-1', coordinate: [lng + 0.01, lat], avatar: { shirt } }]}
+            />
+        );
+        const { UNSAFE_root, rerender } = render(at(13.40, 52.52));
+        await waitForAnnotationCount(UNSAFE_root, 2);
+        // React keeps the instance (same fiber / native view) only if the key doesn't change
+        const avatars = () => UNSAFE_root.findAllByType(RiderAvatarMarker);
+        const before = avatars();
+
+        rerender(at(13.41, 52.53));
+        expect(findAnnotations(UNSAFE_root).find(a => a.props.id === 'marker')?.props.lngLat).toEqual([13.41, 52.53]);
+        avatars().forEach((a, i) => expect(a).toBe(before[i]));
+
+        // the marker's image is only captured once, so a different avatar needs a new marker
+        rerender(at(13.41, 52.53, '#123456'));
+        avatars().forEach((a, i) => expect(a).not.toBe(before[i]));
+    });
+
     it('renders no previous-rider markers when the list is empty/undefined', async () => {
         const { UNSAFE_root } = render(
             <FreeMapView {...baseProps} markerCoordinate={[13.405, 52.52]} riderMarkerCoordinates={[]} />

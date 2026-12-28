@@ -23,6 +23,7 @@ import {
     SLOT_GAP,
     type Rect,
 } from '../../hooks/render/useRideOverlayLayout';
+import { useElevationGraphScales } from '../../hooks/render/useElevationGraphScales';
 import { colors, textSizes } from '../../theme';
 import type { WorkoutDashboardLine, WorkoutGraphPlan, WorkoutUpcomingSteps } from '../WorkoutDashboard/types';
 
@@ -220,6 +221,7 @@ const rectStyle = (rect: Rect) => ({
 });
 
 export const RideOverlay = (props: RideOverlayProps) => {
+    const { xScale, yScale } = useElevationGraphScales();
     const {
         itemCount,
         mapVisible,
@@ -483,6 +485,8 @@ export const RideOverlay = (props: RideOverlayProps) => {
                                     showColors
                                     showXAxis={!compact}
                                     showYAxis={!compact}
+                                    xScale={xScale}
+                                    yScale={yScale}
                                     currentAvatar={currentAvatar}
                                 />
                             )}
@@ -497,6 +501,8 @@ export const RideOverlay = (props: RideOverlayProps) => {
                             showColors
                             showXAxis={!compact}
                             showYAxis={!compact}
+                            xScale={xScale}
+                            yScale={yScale}
                             currentAvatar={currentAvatar}
                         />
                     )}

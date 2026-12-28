@@ -5,6 +5,7 @@ import { IObserver } from 'incyclist-services';
 
 const mockDownloadModalView = jest.fn((_props: any) => null);
 const mockExplainer = jest.fn((_props: any) => null);
+const mockFilterPanel = jest.fn((_props: any) => null);
 
 jest.mock('../../components', () => {
     const { View, Text } = require('react-native');
@@ -12,7 +13,7 @@ jest.mock('../../components', () => {
         NavigationBar: () => null,
         MainBackground: ({ children }: any) => children,
         RoutesTable: () => null,
-        FilterPanel: () => null,
+        FilterPanel: (props: any) => mockFilterPanel(props),
         Icon: () => null,
         DownloadModalView: (props: any) => mockDownloadModalView(props),
         DownloadPill: () => null,
@@ -64,6 +65,7 @@ describe('RoutesPageView', () => {
     beforeEach(() => {
         mockDownloadModalView.mockClear();
         mockExplainer.mockClear();
+        mockFilterPanel.mockClear();
     });
 
     it('renders correctly in normal layout', () => {
@@ -79,6 +81,16 @@ describe('RoutesPageView', () => {
 
     it('renders correctly in compact layout', () => {
         render(<RoutesPageView {...BASE_PROPS} compact={true} />);
+    });
+
+    it('mounts the filter panel with the saved filters only, not while initializing', () => {
+        const { rerender, getByText } = render(<RoutesPageView {...BASE_PROPS} loading initializing />);
+        expect(getByText('ROUTES')).toBeTruthy();
+        expect(mockFilterPanel).not.toHaveBeenCalled();
+
+        const filters = { contentType: 'GPX' };
+        rerender(<RoutesPageView {...BASE_PROPS} filters={filters} />);
+        expect(mockFilterPanel).toHaveBeenCalledWith(expect.objectContaining({ filters }));
     });
 
     it('renders import button with correct label', () => {

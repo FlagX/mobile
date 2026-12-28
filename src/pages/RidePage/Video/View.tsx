@@ -20,6 +20,7 @@ import { LatLng } from '../../../components/FreeMap/types';
 import { colors } from '../../../theme';
 import { useScreenLayout  } from '../../../hooks';
 import { RideViewActionProps } from '../types';
+import { useElevationGraphScales } from '../../../hooks/render/useElevationGraphScales';
 import { useRouteOnlyRideGeometry } from '../hooks/useRouteOnlyRideGeometry';
 import { RideBottomBarAndMenu } from '../components/RideBottomBarAndMenu';
 import { AutosaveNotice } from '../components/AutosaveNotice';
@@ -47,6 +48,7 @@ try {
 }
 
 export const VideoRidePageView = (props: VideoRidePageViewProps) => {
+    const { xScale, yScale } = useElevationGraphScales();
     const {
         displayProps,
         rideObserver,
@@ -211,6 +213,8 @@ export const VideoRidePageView = (props: VideoRidePageViewProps) => {
                         showColors={true}
                         showXAxis={!isCompact}
                         showYAxis={!isCompact}
+                        xScale={xScale}
+                        yScale={yScale}
                         style={[
                             isCompact ? shared.elevationPreviewCompact : shared.elevationPreviewTablet,
                             elevationPreviewDynamicStyle,
