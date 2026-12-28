@@ -1,4 +1,4 @@
-import { Platform } from 'react-native'
+import { Linking, Platform } from 'react-native'
 import {
     check,
     request,
@@ -51,6 +51,16 @@ export class PermissionService {
         if (Number(Platform.Version) >= 31) return true
         return await DeviceInfo.isLocationEnabled()
     }    
+
+    /** Opens the device's Location settings, or its general settings where there are none (Fire TV). */
+    async openLocationSettings(): Promise<void> {
+        if (Platform.OS !== 'android') return
+        try {
+            await Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS')
+        } catch {
+            await Linking.sendIntent('android.settings.SETTINGS')
+        }
+    }
 
     async requestStoragePermission() {
         if (Platform.OS === 'android') {

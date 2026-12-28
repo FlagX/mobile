@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useCallback, useRef, memo, useMemo } from 'react';
-import { Platform, Linking } from 'react-native';
 import { getDevicesPageService, MobilePairingPageService, Observer } from 'incyclist-services';
 import { BleInterfaceSettingsView } from './BleInterfaceSettingsView';
 import { PermissionService } from '../../services/PermissionsService';
 import { getBleBinding } from '../../bindings/ble';
+import { useLocationOff } from '../../hooks/app/useLocationOff';
+import { useLogging } from '../../hooks';
 
 export const BleInterfaceSettings = memo(() => {
     // getDevicesPageService() dispatches by platform and so is typed as the union of both
@@ -15,7 +16,8 @@ export const BleInterfaceSettings = memo(() => {
 
     const [displayProps, setDisplayProps] = useState(pairingService.getInterfaceSettingsDisplayProps());
     const [hasPermissions, setHasPermissions] = useState<boolean | undefined>(undefined);
-    const [locationServicesEnabled, setLocationServicesEnabled] = useState<boolean | undefined>(undefined);
+    const locationOff = useLocationOff();
+    const { logError } = useLogging('BleInterfaceSettings');
     const refObserver = useRef<Observer | undefined | null>(null);
 
     const updateState = useCallback(() => {
@@ -24,13 +26,11 @@ export const BleInterfaceSettings = memo(() => {
 
     const checkPermissions = useCallback(async () => {
         const bleGranted = await permissionService.hasBlePermission();
-        const locEnabled = await permissionService.hasLocationServicesEnabled();
         setHasPermissions(bleGranted);
-        setLocationServicesEnabled(locEnabled);
     }, [permissionService]);
 
     useEffect(() => {
-        if (hasPermissions !== undefined && locationServicesEnabled !== undefined) {
+        if (hasPermissions !== undefined) {
             return;
         }
 
@@ -45,7 +45,7 @@ export const BleInterfaceSettings = memo(() => {
             observer.on('update', updateState);
             refObserver.current = observer;
         }
-    }, [pairingService, updateState, checkPermissions, hasPermissions, locationServicesEnabled]);
+    }, [pairingService, updateState, checkPermissions, hasPermissions]);
 
     const handleRequestPermissions = async () => {
         const granted = await permissionService.requestBlePermission();
@@ -58,10 +58,8 @@ export const BleInterfaceSettings = memo(() => {
     };
 
     const handleOpenLocationSettings = useCallback(() => {
-        if (Platform.OS === 'android') {
-            Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS');
-        }
-    }, []);
+        permissionService.openLocationSettings().catch(err => logError(err, 'handleOpenLocationSettings'));
+    }, [permissionService, logError]);
 
     let needsPermission = !hasPermissions;
 
@@ -70,8 +68,7 @@ export const BleInterfaceSettings = memo(() => {
         needsPermission = getBleBinding().state === 'unauthorized';
     }
 
-    const locationServicesDisabled = locationServicesEnabled === false && Number(Platform.Version) < 31;
-    const isLoading = hasPermissions === undefined || locationServicesEnabled === undefined;
+    const isLoading = hasPermissions === undefined || locationOff === undefined;
 
     return (
         <BleInterfaceSettingsView
@@ -83,7 +80,7 @@ export const BleInterfaceSettings = memo(() => {
             onRequestPermissions={handleRequestPermissions}
             onOpenLocationSettings={handleOpenLocationSettings}
             needsPermissions={needsPermission}
-            locationServicesDisabled={locationServicesDisabled}
+            locationServicesDisabled={locationOff}
             loading={isLoading}
         />
     );
