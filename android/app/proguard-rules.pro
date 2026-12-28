@@ -8,3 +8,7 @@
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
 # Add any project specific keep options here:
+
+# DpadNavigation finds these views by their class name (see findNotNavigable)
+-keepnames class androidx.media3.ui.PlayerView
+-keepnames class **MapView

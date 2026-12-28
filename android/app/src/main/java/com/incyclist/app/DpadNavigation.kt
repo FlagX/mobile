@@ -283,7 +283,7 @@ class DpadNavigation(private val activity: Activity) {
      * whose content would be blocked with it.
      *
      * Matched by class name, as react-native-video and the map libraries are separate packages;
-     * this relies on release builds not being minified (enableProguardInReleaseBuilds = false).
+     * proguard-rules.pro keeps these names if release builds are minified.
      *
      * @return the view, or the map that contains it (e.g. its attribution button), if it is one
      */
@@ -457,69 +457,28 @@ class DpadNavigation(private val activity: Activity) {
     }
 
     /**
-     * The nearest view in the key's direction, among the views entirely on that side of the focused
-     * one. Android's own search weighs a sideways offset so heavily that from a row as wide as the
-     * page, up went past a button just above it at the side ("Import Routes" above the filter bar)
-     * to a tab in the middle of the top bar. And a view that only ends further in that direction
-     * counted as being there: down from the last of three buttons went to a link in the column
-     * next to them, not to the dialog's buttons, and right from that button went up to a link
-     * above it instead of to the column next to it.
-     *
-     * Views level with the focused one (overlapping it across the direction) come first, the
-     * nearest of them; otherwise the one Android's weighting picks. An explicit nextFocus... id,
-     * or no view entirely on that side, leaves it to Android's search.
+     * The view the key moves the focus to, see FocusTarget. An explicit nextFocus... id, or no view
+     * entirely on that side, leaves it to Android's search.
      */
     private fun search(view: View, direction: Int): View? {
         val root = view.rootView as? ViewGroup
         if (explicitNextFocusId(view, direction) != View.NO_ID || root == null) return view.focusSearch(direction)
 
-        val from = rectIn(view)
         val focusables = ArrayList<View>()
         root.addFocusables(focusables, direction)
         val candidates = focusables
             .filter { it !== view && it.isShown && it.width > 0 && it.height > 0 && findNotNavigable(it) == null }
-            .map { it to visibleRectIn(it) }
-            .filter { (_, r) -> distance(from, r, direction) >= 0 }
-        if (candidates.isEmpty()) return view.focusSearch(direction)
-
-        val vertical = direction == View.FOCUS_UP || direction == View.FOCUS_DOWN
-        // how far a view is off the focused one's line, and from where the focused view starts
-        val offset = { r: Rect -> if (vertical) abs(r.centerX() - from.centerX()) else abs(r.centerY() - from.centerY()) }
-        val startOffset = { r: Rect -> if (vertical) abs(r.left - from.left) else abs(r.top - from.top) }
-        val level = candidates.filter { (_, r) ->
-            if (vertical) r.left < from.right && r.right > from.left else r.top < from.bottom && r.bottom > from.top
-        }
-        val best = if (level.isNotEmpty()) {
-            // of a row at the same distance, the one that starts nearest to where the focused view starts
-            level.minWithOrNull(compareBy({ distance(from, it.second, direction) }, { startOffset(it.second) }, { offset(it.second) }))
-        } else {
-            // Android's FocusFinder weighting
-            candidates.minByOrNull { (_, r) ->
-                val d = distance(from, r, direction).toLong()
-                13L * d * d + offset(r).toLong() * offset(r)
-            }
-        }
-        return best?.first
+            .map { it to visibleRectIn(it).toBounds() }
+        return FocusTarget.nearest(rectIn(view).toBounds(), candidates, direction) ?: view.focusSearch(direction)
     }
+
+    private fun Rect.toBounds() = Bounds(left, top, right, bottom)
 
     private fun explicitNextFocusId(view: View, direction: Int): Int = when (direction) {
         View.FOCUS_UP -> view.nextFocusUpId
         View.FOCUS_DOWN -> view.nextFocusDownId
         View.FOCUS_LEFT -> view.nextFocusLeftId
         else -> view.nextFocusRightId
-    }
-
-    // How far `to` is from `from` in the direction; negative if it isn't entirely on that side.
-    // Rows without a gap can overlap by a pixel or two, as their positions are rounded to whole
-    // pixels - such a row counts as next to the focused one, or the focus would skip it.
-    private fun distance(from: Rect, to: Rect, direction: Int): Int {
-        val gap = when (direction) {
-            View.FOCUS_UP -> from.top - to.bottom
-            View.FOCUS_DOWN -> to.top - from.bottom
-            View.FOCUS_LEFT -> from.left - to.right
-            else -> to.left - from.right
-        }
-        return if (gap in -ROUNDING_PX..-1) 0 else gap
     }
 
     // The view's bounds in its window. Not offsetDescendantRectToMyCoords: that counts the view's
@@ -567,7 +526,6 @@ class DpadNavigation(private val activity: Activity) {
         // how many frames to wait for rows scrolled into view (scrollToHiddenViews)
         const val REVEAL_FRAMES = 5
         const val SCROLL_SLACK_DP = 8f
-        const val ROUNDING_PX = 2
         // a key on a text field moves the focus right away; anything later took it otherwise
         const val KEY_TIMEOUT_MS = 500L
         const val FIND_WINDOW_INTERVAL = 200L
