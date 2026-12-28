@@ -723,13 +723,14 @@ const styles = StyleSheet.create({
         borderRadius: 4,
         color: '#FFF',
         paddingHorizontal: 8,
-        height: 36,
+        minHeight: 36,
+        paddingVertical: 0, // a larger system font would be cut off
         fontSize: 14,
     },
     // Used only inside the phone filter dialog - 44pt minimum touch target, per the UX
     // consultation: compact mode's old 28px inputs had no reason to stay shrunk once the panel
     // became a full-screen dialog with room to spare.
-    inputLarge: { height: 44, fontSize: 16, paddingHorizontal: 10 },
+    inputLarge: { minHeight: 44, fontSize: 16, paddingHorizontal: 10 },
     inputError: { borderColor: colors.error },
     row: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
     minMaxGroup: { width: '49%' },
@@ -747,7 +748,7 @@ const styles = StyleSheet.create({
         borderColor: '#555',
         borderRadius: 4,
         paddingHorizontal: 8,
-        height: 36,
+        minHeight: 36,
     },
     // Used only by the phone dialog's Country field (the sole remaining caller of FilterSelect's
     // `compact` inline-list branch) - sized for the 44pt touch-target minimum, per the UX
@@ -761,7 +762,7 @@ const styles = StyleSheet.create({
         borderColor: '#555',
         borderRadius: 4,
         paddingHorizontal: 10,
-        height: 44,
+        minHeight: 44,
         // A small gutter on the trailing edge - without it the trigger (flex:1 within its row)
         // stretches flush to the dialog's own content edge, with no breathing room at all.
         marginRight: 8,
