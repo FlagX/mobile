@@ -1,6 +1,6 @@
 import { EventEmitter } from 'events'
 import { Platform } from 'react-native'
-import BleManager, { BleManagerDidUpdateStateEvent, BleState, Peripheral } from 'react-native-ble-manager'
+import BleManager, { BleManagerDidUpdateStateEvent, BleState, Peripheral, ScanOptions } from 'react-native-ble-manager'
 import {
     BleBinding,
     BleInterfaceState,
@@ -14,6 +14,9 @@ import { PermissionService } from '../../services'
 // results already queued natively may still arrive shortly after a scan was stopped
 const LATE_RESULT_GRACE = 5000
 const LATE_RESULT_LOG_INTERVAL = 60000
+// status of the native onStopScan event after a stopScan() call; a scan that ended on its own
+// reports 10 (timeout) or an error code
+const STOPPED_BY_CALL = 0
 
 export class BleBindingRN extends EventEmitter implements BleBinding {
 
@@ -22,6 +25,11 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
     private _state: BleInterfaceState | undefined
     private authState: 'unknown' | 'known' = 'unknown'
     private scanning = false
+    private scanOptions: ScanOptions | undefined
+    // stopScanning() was called, the native stop is still pending
+    private stopping = false
+    // a scan was started while Location was off, also if it has been stopped since
+    private scanBlocked = false
     private scanStoppedAt = 0
     private lateResults = 0
     private lateResultsLoggedAt = 0
@@ -45,6 +53,7 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
         const authorized = await this.permissionsService.hasBlePermission()
         this.authState='known'
         this.setAuthorized(authorized)
+        await this.restartBlockedScan()
     }    
 
     constructor() {
@@ -150,7 +159,11 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
     }
 
 
-    onScanStopped() {
+    onScanStopped(event?: { status?: number }) {
+        // stopScanning() marks the scan as stopped itself. restartBlockedScan() stops the native scan
+        // as well, but the consumer's scan goes on: marked as stopped, it could never be stopped again
+        if (event?.status === STOPPED_BY_CALL)
+            return
         this.setScanStopped()
     }
 
@@ -182,12 +195,16 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
 
         this.logger.logEvent({message:'starting BLE peripheral scan ...'})
 
-        BleManager.scan( { 
+        this.scanOptions = {
             serviceUUIDs:serviceUUIDs ?? [],
             seconds: 0,
             allowDuplicates
-        })
-            .then(() => callback?.())
+        }
+        BleManager.scan(this.scanOptions)
+            .then(() => {
+                callback?.()
+                void this.restartBlockedScan()
+            })
             .catch((err) => {
                 // This singleton persists for the app's lifetime, and consumers open windows
                 // where they briefly hold no 'error' listener (e.g. interface.ts's disconnect()
@@ -206,6 +223,7 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
             callback?.()
             return
         }
+        this.stopping = true
         this.logger.logEvent({message:'stopping BLE peripheral scan'})
 
         BleManager.stopScan()
@@ -219,8 +237,52 @@ export class BleBindingRN extends EventEmitter implements BleBinding {
             })
     }
 
+    // Up to Android 11, a scan finds nothing while the device's Location is off
+    private async isLocationOff(): Promise<boolean> {
+        try {
+            return !(await this.permissionsService.hasLocationServicesEnabled())
+        }
+        catch {
+            return false
+        }
+    }
+
+    /**
+     * Android suspends a scan that is started with Location off, and resumes it once Location is
+     * on. Android 11 (seen on a Philips TV) also resumes it if it was stopped in the meantime, as
+     * it is while the app is in the background: the next scan is then refused natively ("Scan
+     * already started") without an error, and never finds anything. Stopping that scan clears the
+     * leftover one, so the scan after it works.
+     *
+     * The consumer's scan isn't affected by this, it is only restarted natively.
+     */
+    private async restartBlockedScan(): Promise<void> {
+        const locationOff = await this.isLocationOff()
+        if (!this.scanning)
+            return
+        if (locationOff) {
+            this.scanBlocked = true
+            return
+        }
+        if (!this.scanBlocked || this.stopping)
+            return
+
+        this.scanBlocked = false
+        this.logger.logEvent({message:'restarting BLE peripheral scan', reason:'location is on again'})
+        try {
+            await BleManager.stopScan()
+            // may have been stopped in the meantime
+            if (this.scanning && !this.stopping && this.scanOptions)
+                await BleManager.scan(this.scanOptions)
+        }
+        catch(err:any) {
+            this.logger.logEvent({message:'restarting BLE peripheral scan failed', error:err?.message ?? String(err)})
+        }
+    }
+
     private setScanStopped() {
         this.scanning = false
+        this.stopping = false
         this.scanStoppedAt = Date.now()
     }
 

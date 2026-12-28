@@ -51,7 +51,7 @@ export const PermissionError: StoryObj<typeof BleInterfaceSettingsView> = {
 
 export const LocationServicesDisabled: StoryObj<typeof BleInterfaceSettingsView> = {
     args: {
-        state: 'error',
+        state: 'idle',
         needsPermissions: false,
         locationServicesDisabled: true,
         enabled: true,

@@ -23,8 +23,11 @@ jest.mock('react-native-ble-manager', () => ({
 jest.mock('../../services', () => ({
     PermissionService: jest.fn().mockImplementation(() => ({
         hasBlePermission: jest.fn().mockResolvedValue(true),
+        hasLocationServicesEnabled: () => mockLocation(),
     })),
 }))
+
+const mockLocation = jest.fn().mockResolvedValue(true)
 
 const bleManager = BleManager as jest.Mocked<typeof BleManager>
 
@@ -196,5 +199,146 @@ describe('BleBindingRN scan diagnostics', () => {
         result()
 
         expect(onDiscover).toHaveBeenCalledTimes(1)
+    })
+})
+
+describe('BleBindingRN scan started with Location off', () => {
+
+    let binding: BleBindingRN
+    const flush = () => new Promise<void>(resolve => setImmediate(resolve))
+
+    beforeEach(() => {
+        jest.clearAllMocks()
+        bleManager.scan.mockResolvedValue(undefined as any)
+        bleManager.stopScan.mockResolvedValue(undefined as any)
+        bleManager.start.mockResolvedValue(undefined as any)
+        bleManager.checkState.mockResolvedValue('on' as any)
+        binding = new BleBindingRN()
+    })
+
+    afterAll(() => { mockLocation.mockResolvedValue(true) })
+
+    const startWithLocation = async (on: boolean) => {
+        mockLocation.mockResolvedValue(on)
+        binding.startScanning(['1826'], true)
+        await flush()
+        bleManager.scan.mockClear()
+    }
+
+    test('is restarted with the same options when the app returns with Location on', async () => {
+        await startWithLocation(false)
+        mockLocation.mockResolvedValue(true)
+
+        await binding.initializeAuthorization()
+
+        expect(bleManager.stopScan).toHaveBeenCalledTimes(1)
+        expect(bleManager.scan).toHaveBeenCalledTimes(1)
+        expect(bleManager.scan).toHaveBeenCalledWith({ serviceUUIDs: ['1826'], seconds: 0, allowDuplicates: true })
+
+        // only once
+        await binding.initializeAuthorization()
+        expect(bleManager.scan).toHaveBeenCalledTimes(1)
+    })
+
+    test('keeps waiting while Location is still off', async () => {
+        await startWithLocation(false)
+        await binding.initializeAuthorization()
+        expect(bleManager.stopScan).not.toHaveBeenCalled()
+    })
+
+    test('a scan that was started with Location on is left alone', async () => {
+        await startWithLocation(true)
+        await binding.initializeAuthorization()
+        expect(bleManager.stopScan).not.toHaveBeenCalled()
+    })
+
+    test('stopped in the background: the next scan is restarted, and only that one', async () => {
+        await startWithLocation(false)
+        binding.stopScanning()
+        await flush()
+        mockLocation.mockResolvedValue(true)
+
+        await binding.initializeAuthorization()
+        expect(bleManager.scan).not.toHaveBeenCalled()
+
+        bleManager.stopScan.mockClear()
+        binding.startScanning(['1826'], true)
+        await flush()
+        expect(bleManager.stopScan).toHaveBeenCalledTimes(1)
+        expect(bleManager.scan).toHaveBeenCalledTimes(2)
+
+        binding.stopScanning()
+        await flush()
+        bleManager.scan.mockClear()
+        binding.startScanning(['1826'], true)
+        await flush()
+        expect(bleManager.scan).toHaveBeenCalledTimes(1)
+    })
+
+    test('the stop event of the restart does not mark the scan as stopped', async () => {
+        const onStop = bleManager.onStopScan.mock.calls.at(-1)![0] as (event: { status: number }) => void
+        const events = { early: () => onStop({ status: 0 }), late: () => { setImmediate(() => onStop({ status: 0 })) } }
+
+        // the event arrives before the new scan is started, or after it
+        for (const fire of [events.early, events.late]) {
+            bleManager.stopScan.mockImplementation(async () => { fire() })
+            await startWithLocation(false)
+            mockLocation.mockResolvedValue(true)
+
+            await binding.initializeAuthorization()
+            await flush()
+            await flush()
+            expect(bleManager.scan).toHaveBeenCalledTimes(1)
+
+            // still known as running, so it can be stopped
+            bleManager.stopScan.mockClear()
+            binding.stopScanning()
+            expect(bleManager.stopScan).toHaveBeenCalledTimes(1)
+            await flush()
+            await flush()
+        }
+    })
+
+    test('a scan that ended on its own is marked as stopped', async () => {
+        await startWithLocation(true)
+        const onStop = bleManager.onStopScan.mock.calls.at(-1)![0] as (event: { status: number }) => void
+        onStop({ status: 10 })
+
+        binding.stopScanning()
+        expect(bleManager.stopScan).not.toHaveBeenCalled()
+        binding.startScanning(['1826'], true)
+        expect(bleManager.scan).toHaveBeenCalledTimes(1)
+    })
+
+    test('stopped during the restart: no scan is started after the stop', async () => {
+        await startWithLocation(false)
+        mockLocation.mockResolvedValue(true)
+        const pending: Array<() => void> = []
+        bleManager.stopScan.mockImplementation(() => new Promise<void>(resolve => { pending.push(resolve) }))
+
+        const restarted = binding.initializeAuthorization()
+        await flush()
+        expect(pending).toHaveLength(1)
+
+        const onStopped = jest.fn()
+        binding.stopScanning(onStopped)
+        pending.forEach(resolve => resolve())
+        await restarted
+        await flush()
+
+        expect(bleManager.scan).not.toHaveBeenCalled()
+        expect(onStopped).toHaveBeenCalledTimes(1)
+
+        // the next scan works as usual
+        bleManager.stopScan.mockResolvedValue(undefined as any)
+        binding.startScanning(['1826'], true)
+        expect(bleManager.scan).toHaveBeenCalledTimes(1)
+    })
+
+    test('a failing restart is only logged', async () => {
+        await startWithLocation(false)
+        mockLocation.mockResolvedValue(true)
+        bleManager.scan.mockRejectedValue(new Error('scan failed'))
+        await expect(binding.initializeAuthorization()).resolves.toBeUndefined()
     })
 })

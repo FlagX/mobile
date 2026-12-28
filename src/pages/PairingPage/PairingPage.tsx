@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { getDevicesPageService, MobilePairingPageService, PairingDisplayProps, IObserver } from 'incyclist-services'
 import { ErrorBoundary, MainBackground } from '../../components'
 import { useLogging,useUnmountEffect } from '../../hooks'
+import { useLocationOff } from '../../hooks/app/useLocationOff'
+import { PermissionService } from '../../services/PermissionsService'
 import { PairingPageView } from './View'
 import { Platform } from 'react-native'
 import { PairingPageProps } from './types'
@@ -67,6 +69,11 @@ export const PairingPage = ( {forRide}:PairingPageProps) => {
 
     useBlePermissionRequest(forRide)
     useCancelRideOnBack(forRide, props.buttons, props.helper)
+    const locationOff = useLocationOff(props.status?.id)
+
+    const onOpenLocationSettings = useCallback(() => {
+        new PermissionService().openLocationSettings().catch(err => logError(err, 'onOpenLocationSettings'))
+    }, [logError])
 
     useUnmountEffect( ()=> {
         service.closePage()        
@@ -79,7 +86,12 @@ export const PairingPage = ( {forRide}:PairingPageProps) => {
     const showExit = Platform.OS==='android'
     return  (
     <ErrorBoundary>
-        <PairingPageView {...props} showExit={showExit} />
+        <PairingPageView
+            {...props}
+            showExit={showExit}
+            locationOff={locationOff}
+            onOpenLocationSettings={onOpenLocationSettings}
+        />
     </ErrorBoundary>
     )
 

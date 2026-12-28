@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity, Platform, ScrollView } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import type { PairingDisplayProps, InterfaceDisplayProps } from 'incyclist-services'
+import type { InterfaceDisplayProps } from 'incyclist-services'
 
 import { colors, textSizes } from '../../theme'
 import {
@@ -11,7 +11,8 @@ import {
 import { BleInterfaceSettings } from '../../components/BleInterfaceSettings'
 import { useScreenLayout } from '../../hooks'
 import ExitIcon from '../../assets/icons/exit.svg'
-import { getStatusLinkHandler } from './utils'
+import type { PairingPageViewProps } from './types'
+import { getLocationOffStatus, getStatusLinkHandler } from './utils'
 
 // the helper panel's width beside the tiles
 const PANEL_WIDTH_PHONE = 300
@@ -20,13 +21,16 @@ const PANEL_WIDTH_TABLET = 320
 // below them, so they never cover its close button.
 const PANEL_TOP_CLEARANCE = 56
 
-export const PairingPageView = (props: PairingDisplayProps) => {
-    const { deviceSelection, onExit, helper, status, interfaces, capabilities, pendingConflict } = props
+export const PairingPageView = (props: PairingPageViewProps) => {
+    const { deviceSelection, onExit, helper, interfaces, capabilities, pendingConflict, locationOff, onOpenLocationSettings } = props
+    const locationStatus = locationOff ? getLocationOffStatus(props.status, interfaces) : undefined
+    const status = locationStatus ?? props.status
     const compact = useScreenLayout() === 'compact'
     const panelLayout = compact ? 'phone' : 'tablet'
     const { left, right } = useSafeAreaInsets()
 
-    const onStatusLink = useMemo(() => getStatusLinkHandler(status, helper, interfaces), [status, helper, interfaces])
+    const statusLink = useMemo(() => getStatusLinkHandler(status, helper, interfaces), [status, helper, interfaces])
+    const onStatusLink = locationStatus ? onOpenLocationSettings : statusLink
 
     const helperOpen = helper !== undefined && helper.phase !== 'hidden'
     // on a phone, the helper's panel leaves too little room for tiles: the required row becomes status bars
@@ -68,7 +72,8 @@ export const PairingPageView = (props: PairingDisplayProps) => {
                                 <PairingStatusLine
                                     status={status}
                                     variant={compact ? 'short' : 'full'}
-                                    stateOnly={showBars}
+                                    // the helper beside it doesn't know about Location, so the link stays
+                                    stateOnly={showBars && !locationStatus}
                                     onLinkPress={onStatusLink}
                                 />
                             </View>
