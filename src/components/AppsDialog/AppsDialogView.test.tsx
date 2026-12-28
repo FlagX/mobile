@@ -137,8 +137,8 @@ describe('AppsDialogView', () => {
             const { queryAllByText } = render(<AppsDialogView {...MOCK_PROPS} />);
 
             // one chevron per entry, none of them is visible to screen readers
-            expect(queryAllByText('>', { includeHiddenElements: false })).toHaveLength(0);
-            expect(queryAllByText('>', { includeHiddenElements: true })).toHaveLength(MOCK_APPS.length);
+            expect(queryAllByText('›', { includeHiddenElements: false })).toHaveLength(0);
+            expect(queryAllByText('›', { includeHiddenElements: true })).toHaveLength(MOCK_APPS.length);
         });
     });
 });

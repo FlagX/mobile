@@ -12,4 +12,6 @@ export interface ButtonProps {
     /** On a TV (Android TV, Fire TV), the button gets the focus when it is shown, so the remote
      * starts there - for the main action of a menu or dialog. No effect on phones and tablets. */
     preferredFocus?: boolean
+    /** the button does nothing while a number field shows an error, e.g. Start (but not Cancel) */
+    needsValidInput?: boolean
 }

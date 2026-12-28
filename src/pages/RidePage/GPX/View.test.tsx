@@ -13,6 +13,7 @@ jest.mock('react-native-device-info', () => ({
 const mockAvatarGet = jest.fn((_id: string) => ({ helmet: 'blue', shirt: 'red' }));
 jest.mock('incyclist-services', () => ({
     useAvatars: () => ({ get: (id: string) => mockAvatarGet(id) }),
+    useUnitConverter: () => ({ convert: (v: number) => v / 1609.344, getUnit: () => 'mi' }),
 }));
 
 const mockStartRideDisplay = jest.fn();

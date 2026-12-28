@@ -13,6 +13,7 @@ jest.mock('react-native-device-info', () => ({
 const mockAvatarGet = jest.fn((_id: string) => ({ helmet: 'blue', shirt: 'red' }));
 jest.mock('incyclist-services', () => ({
     useAvatars: () => ({ get: (id: string) => mockAvatarGet(id) }),
+    useUnitConverter: () => ({ convert: (v: number) => v / 1609.344, getUnit: () => 'mi' }),
 }));
 
 const mockVideoMount = jest.fn();
@@ -469,6 +470,9 @@ describe('VideoRidePageView — route-only avatar consistency', () => {
         const expected = avatarToConfig({ helmet: 'blue', shirt: 'red' });
         const preview = mockElevationGraph.mock.calls.find(c => c[0].range === 2000)?.[0];
         expect(preview.currentAvatar).toEqual(expected);
+        // the axes in the user's units
+        expect(preview.xScale).toEqual({ value: 1 / 1609.344, unit: 'mi' });
+        expect(preview.yScale.unit).toBe('mi');
         expect(mockFreeMap.mock.calls.at(-1)?.[0].markerAvatar).toEqual(expected);
     });
 });
