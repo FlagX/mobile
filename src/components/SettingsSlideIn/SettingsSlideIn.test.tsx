@@ -72,6 +72,27 @@ describe('SettingsSlideIn', () => {
         expect(onClose).toHaveBeenCalled();
     });
 
+    describe('closing with a screen reader', () => {
+        const renderPanel = (onClose = jest.fn()) => render(
+            <SettingsSlideIn visible={true} sections={MOCK_SECTIONS} onClose={onClose} onSectionPress={jest.fn()} />
+        );
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        it('offers a labelled button on phones and tablets', () => {
+            const onClose = jest.fn();
+            fireEvent.press(renderPanel(onClose).getByRole('button', { name: 'Close settings' }));
+            expect(onClose).toHaveBeenCalledTimes(1);
+        });
+
+        it('keeps the remote of a TV away from it, which has Back', () => {
+            jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+            expect(renderPanel().getByTestId('settings-slide-in-tap-zone').props).toMatchObject({ accessible: false, focusable: false });
+        });
+    });
+
     describe('Android Back', () => {
         let backListeners: Array<() => boolean>;
 

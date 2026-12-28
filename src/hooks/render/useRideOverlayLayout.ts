@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useWindowDimensions } from 'react-native'
 import { useScreenLayout, ScreenLayout } from './useScreenLayout'
+import { getTvInsets } from '../../utils/tvInsets'
 
 // Ride-screen-scoped, width-based overlay layout hook.
 //
@@ -354,7 +355,7 @@ const buildFallback = (
         map: null, // no corner map in compact (§1.3), and 'fallback' collapses the "nothing fits" case the same way
         elevation: {
             top: dashboardHeight,
-            right: 0,
+            right: getTvInsets().right,
             width: FALLBACK_ELEVATION_WIDTH_RATIO * screenWidth,
             height: FALLBACK_ELEVATION_HEIGHT_RATIO * screenHeight,
         },

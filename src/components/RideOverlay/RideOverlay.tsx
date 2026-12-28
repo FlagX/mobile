@@ -600,7 +600,7 @@ export const RideOverlay = (props: RideOverlayProps) => {
                     style={[
                         styles.absolute,
                         styles.fallbackShoutout,
-                        { top: dashboardHeight, right: cornerSlotIsToggle && cornerSlotWidth ? cornerSlotWidth + SLOT_GAP : 0 },
+                        { top: dashboardHeight, right: cornerSlotIsToggle && cornerSlotWidth ? (elevation?.right ?? 0) + cornerSlotWidth + SLOT_GAP : 0 },
                     ]}
                 >
                     <Text style={styles.fallbackShoutoutText} numberOfLines={1}>

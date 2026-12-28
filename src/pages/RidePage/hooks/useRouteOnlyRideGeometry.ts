@@ -7,6 +7,7 @@ import {
     chooseDashboardLayout,
     DEFAULT_ROUTE_RIDE_TILE_COUNT,
 } from '../../../hooks/render/useRideOverlayLayout';
+import { getTvInsets } from '../../../utils/tvInsets';
 
 interface UseRouteOnlyRideGeometryParams {
     /** Both callers already compute this themselves (`useScreenLayout()`) for other, page-specific
@@ -74,6 +75,8 @@ export function useRouteOnlyRideGeometry({ isCompact, mapVisible, workoutAttache
         ? buildSideRects(screenWidth, screenHeight, rideDashboardWidthEffective, 0, mapVisible)
         : null;
 
+    const tvInsets = getTvInsets();
+
     // Stacked-below fallback - compact, or the side widgets don't fit beside the dashboard.
     const reservedRight = screenWidth * (isCompact ? 0.20 : 0.15);
     const cornerTopOffset = dashboardHeight + 2;
@@ -82,6 +85,7 @@ export function useRouteOnlyRideGeometry({ isCompact, mapVisible, workoutAttache
         : {
             height: isCompact ? ELEVATION_FULL_HEIGHT : ELEVATION_PREVIEW_HEIGHT,
             top: isCompact ? dashboardHeight : cornerTopOffset,
+            right: tvInsets.right,
             width: reservedRight,
         };
     const dashboardDynamicStyle = { height: DASHBOARD_HEIGHT };
@@ -92,14 +96,19 @@ export function useRouteOnlyRideGeometry({ isCompact, mapVisible, workoutAttache
             width: screenWidth * 0.15,
             height: ELEVATION_PREVIEW_HEIGHT,
             top: cornerTopOffset,
+            left: tvInsets.left,
         };
 
+    // The bar keeps its height, so nothing above it has to move: on a TV, only its content is smaller
     const bottomBarStyle = {
         position: 'absolute' as const,
         bottom: 0,
         left: 0,
         right: 0,
         height: ELEVATION_FULL_HEIGHT,
+        paddingLeft: tvInsets.left,
+        paddingRight: tvInsets.right,
+        paddingBottom: tvInsets.bottom,
         flexDirection: 'row' as const,
         alignItems: 'center' as const,
     };

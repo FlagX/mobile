@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, Dimensions, Platform } from 'react-native';
 import { Icon, IconName } from '../Icon';
 import { colors, textSizes } from '../../theme';
+import { getTvInsets } from '../../utils/tvInsets';
 import { METRIC_ICON, RideDashboardViewProps, getValueColor, ActivityDashboardItem, WorkoutDashboardLine } from './types';
 
 const SEPARATOR_WIDTH = 1; // styles.separator's own width, below
@@ -24,6 +25,7 @@ const TV_COLUMN_WIDTH: Record<string, number> = {
 const TV_DEFAULT_COLUMN_WIDTH = 122;
 const getTvColumnWidth = (item: ActivityDashboardItem) => TV_COLUMN_WIDTH[item.title] ?? TV_DEFAULT_COLUMN_WIDTH;
 const CONTAINER_H_PADDING = 8; // styles.container's own paddingHorizontal, below — applies on both sides
+const CONTAINER_V_PADDING = 4;
 
 // The columns have fixed widths, so the values can only grow a little with the system's font size
 const MAX_FONT_SCALE = 1.15;
@@ -37,7 +39,14 @@ export const RideDashboardView = ({ items, layout = 'icon-top', compact = false,
     const visibleItems = compact ? items.slice(0, maxCols) : items;
 
     const isTvBar = compact && Platform.isTV;
-    const tvBarWidth = width - CONTAINER_H_PADDING * 2 - Math.max(0, visibleItems.length - 1) * SEPARATOR_WIDTH;
+    // the bar itself reaches the TV's edges, its values keep clear of them
+    const tvInsets = getTvInsets();
+    const tvPadding = {
+        paddingTop: CONTAINER_V_PADDING + tvInsets.top,
+        paddingLeft: CONTAINER_H_PADDING + (compact ? tvInsets.left : 0),
+        paddingRight: CONTAINER_H_PADDING + (compact ? tvInsets.right : 0),
+    };
+    const tvBarWidth = width - tvPadding.paddingLeft - tvPadding.paddingRight - Math.max(0, visibleItems.length - 1) * SEPARATOR_WIDTH;
     const tvNeededWidth = visibleItems.reduce((sum, item) => sum + getTvColumnWidth(item), 0);
     const getCompactColWidth = (item: ActivityDashboardItem) =>
         isTvBar ? tvBarWidth * getTvColumnWidth(item) / tvNeededWidth : width / visibleItems.length;
@@ -195,7 +204,7 @@ export const RideDashboardView = ({ items, layout = 'icon-top', compact = false,
 
     return (
         <View style={styles.wrapper}>
-            <View style={[styles.container, { alignSelf: compact ? 'stretch' : 'center' }]}>
+            <View testID="ride-dashboard-bar" style={[styles.container, { alignSelf: compact ? 'stretch' : 'center' }, Platform.isTV && tvPadding]}>
                 {visibleItems.map((item, index) => renderMetric(item, index))}
             </View>
             {showWorkoutShoutout && (
@@ -250,7 +259,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         backgroundColor: BAR_COLOR,
         paddingHorizontal: CONTAINER_H_PADDING,
-        paddingVertical: 4,
+        paddingVertical: CONTAINER_V_PADDING,
         alignItems: 'center',
     },
     shoutout: {

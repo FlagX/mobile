@@ -2,7 +2,8 @@ import React, { useContext } from 'react';
 import { Platform, Text } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { TV_INSETS, TvSafeArea } from './TvSafeArea';
+import { TvSafeArea } from './TvSafeArea';
+import { TV_INSETS } from '../../utils/tvInsets';
 
 const Insets = () => <Text testID="insets">{JSON.stringify(useContext(SafeAreaInsetsContext))}</Text>;
 
