@@ -6,7 +6,7 @@ import { IconName } from '../../Icon/types';
 import { useLogging } from '../../../hooks';
 
 const NO_FILES_HINT = "Files can't be opened on this device. ";
-const SHARING_HINT = 'Videos on your computer? ';
+const SHARING_HINT = 'Videos on your computer?';
 // Route Sharing offers the video routes of the desktop app, no other files
 const SHARING_INSTEAD_HINT = 'Add your video routes to Incyclist on your computer and ride them here.';
 
@@ -142,7 +142,7 @@ export const LandingView = ({
                         </Text>
                         {/* not a link inside the text: a TV remote can't reach that */}
                         {onUseRouteSharing && (
-                            <TouchableOpacity onPress={handleUseRouteSharing} hitSlop={LINK_HIT_SLOP} accessibilityRole="link" style={!canImportFiles && styles.linkButton}>
+                            <TouchableOpacity onPress={handleUseRouteSharing} hitSlop={LINK_HIT_SLOP} accessibilityRole="link" style={[styles.linkButton, !canImportFiles && styles.linkButtonBelow]}>
                                 <Text style={styles.link}>Use Route Sharing</Text>
                             </TouchableOpacity>
                         )}
@@ -213,10 +213,13 @@ const styles = StyleSheet.create({
         flexDirection: 'column',
         flexWrap: 'nowrap',
     },
+    // room for the focus ring of a TV
     linkButton: {
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+    },
+    linkButtonBelow: {
         marginTop: 4,
-        paddingHorizontal: 10,
-        paddingVertical: 6,
     },
     linkHint: {
         fontSize: textSizes.smallText,
