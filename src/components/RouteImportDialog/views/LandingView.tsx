@@ -5,9 +5,12 @@ import { Icon } from '../../Icon';
 import { IconName } from '../../Icon/types';
 import { useLogging } from '../../../hooks';
 
+const NO_FILES_HINT = "Files can't be opened on this device. ";
 const SHARING_HINT = 'Videos on your computer? ';
 // Route Sharing offers the video routes of the desktop app, no other files
-const NO_FILES_HINT = "Files can't be opened on this device. Add your video routes to Incyclist on your computer and ride them here: ";
+const SHARING_INSTEAD_HINT = 'Add your video routes to Incyclist on your computer and ride them here.';
+
+const LINK_HIT_SLOP = { top: 12, bottom: 12, left: 8, right: 8 };
 
 interface LandingViewProps {
     compact: boolean;
@@ -91,7 +94,6 @@ export const LandingView = ({
     }, [logEvent, onUseRouteSharing]);
 
     const canImportFiles = !!onAddGpx || !!onSelectFolder;
-    const sharingHint = canImportFiles ? SHARING_HINT : NO_FILES_HINT;
 
     return (
         <View style={[styles.container, compact && styles.containerCompact]}>
@@ -132,17 +134,19 @@ export const LandingView = ({
                         compact={compact}
                     />
                 )}
-                {onUseRouteSharing && (
-                    <Text style={styles.linkLine}>
-                        {sharingHint}
-                        <Text
-                            style={styles.link}
-                            onPress={handleUseRouteSharing}
-                            accessibilityRole="link"
-                        >
-                            Use Route Sharing
+                {(onUseRouteSharing || !canImportFiles) && (
+                    <View style={[styles.linkLine, !canImportFiles && styles.linkBelow]}>
+                        <Text style={styles.linkHint}>
+                            {!canImportFiles && NO_FILES_HINT}
+                            {onUseRouteSharing && (canImportFiles ? SHARING_HINT : SHARING_INSTEAD_HINT)}
                         </Text>
-                    </Text>
+                        {/* not a link inside the text: a TV remote can't reach that */}
+                        {onUseRouteSharing && (
+                            <TouchableOpacity onPress={handleUseRouteSharing} hitSlop={LINK_HIT_SLOP} accessibilityRole="link" style={!canImportFiles && styles.linkButton}>
+                                <Text style={styles.link}>Use Route Sharing</Text>
+                            </TouchableOpacity>
+                        )}
+                    </View>
                 )}
             </View>
         </View>
@@ -198,12 +202,29 @@ const styles = StyleSheet.create({
         fontSize: textSizes.smallText,
     },
     linkLine: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginTop: 12,
+    },
+    // centred below the text, where Up from the Close button finds it as well
+    linkBelow: {
+        flexDirection: 'column',
+        flexWrap: 'nowrap',
+    },
+    linkButton: {
+        marginTop: 4,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+    },
+    linkHint: {
         fontSize: textSizes.smallText,
         color: colors.disabled,
         textAlign: 'center',
-        marginTop: 12,
     },
     link: {
+        fontSize: textSizes.smallText,
         color: colors.link,
         fontWeight: '700',
     },

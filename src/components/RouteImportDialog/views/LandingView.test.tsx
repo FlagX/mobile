@@ -106,6 +106,12 @@ describe('LandingView on a device without file and folder picker', () => {
         expect(onUseRouteSharing).toHaveBeenCalledTimes(1);
     });
 
+    it('says why the imports are missing without mentioning Route Sharing, if that is not available', () => {
+        const { getByText, queryByText } = render(<LandingView {...props} />);
+        expect(getByText(/Files can't be opened on this device/)).toBeTruthy();
+        expect(queryByText(/computer|Route Sharing/)).toBeNull();
+    });
+
     it('keeps the short question where files can be opened', () => {
         const { getByText, queryByText } = render(<LandingView {...props} onAddGpx={jest.fn()} onUseRouteSharing={jest.fn()} />);
         expect(getByText(/Videos on your computer\?/)).toBeTruthy();
