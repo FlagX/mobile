@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { RideViewNoticeActionId } from 'incyclist-services';
+import { hasRemoteKeys } from '../../bindings/remoteKeys';
 import { colors } from '../../theme';
 import { textSizes } from '../../theme/textSizes';
 import { useIsTablet, useLogging } from '../../hooks';
@@ -82,7 +83,7 @@ export const RideViewRestrictionNotice = ({ notice, onAction, onClose }: RideVie
             <View style={[styles.toast, toastStyle]}>
                 <View style={styles.content}>
                     {notice.text ? <Text style={styles.text}>{notice.text}</Text> : null}
-                    {Platform.isTV ? <Text style={styles.tvHint}>{TV_HINT}</Text> : (
+                    {hasRemoteKeys() ? <Text style={styles.tvHint}>{TV_HINT}</Text> : (
                         <View style={styles.actions}>
                             {notice.actions.map((action) => (
                                 <NoticeAction key={action.id} id={action.id} label={action.label} onAction={onAction} />
@@ -90,7 +91,7 @@ export const RideViewRestrictionNotice = ({ notice, onAction, onClose }: RideVie
                         </View>
                     )}
                 </View>
-                {!Platform.isTV && (
+                {!hasRemoteKeys() && (
                     <Pressable
                         accessibilityRole="button"
                         accessibilityLabel="Close"

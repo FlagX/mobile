@@ -1,6 +1,6 @@
-import { Platform } from 'react-native';
 import type { LoadButtonMode } from 'incyclist-services';
 import type { RideGestureHintLegendItem } from '../../components/RideGestureHintOverlay/types';
+import { hasRemoteKeys } from '../../bindings/remoteKeys';
 import { LARGE_LOAD_INCREMENT } from '../../hooks/ride/useRideGestures';
 import { SWIPES_LOCKED_REMINDER } from '../../components/SwipeLockChip/utils';
 
@@ -45,7 +45,7 @@ export const getGestureHintContent = (props: GestureHintContentProps): GestureHi
     const content = getSwipeLegendContent(props);
     // On a TV the remote's arrow keys do what the swipes do (useRideSwipeProtection), and the
     // swipe lock doesn't apply to them
-    if (Platform.isTV) {
+    if (hasRemoteKeys()) {
         return content ? toRemoteKeys(content) : REMOTE_KEYS_ONLY;
     }
     if (content && props.swipesLocked) {

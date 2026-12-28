@@ -1,7 +1,8 @@
 import React, { useCallback } from 'react';
-import { Platform, Pressable, Text, StyleSheet } from 'react-native';
+import { Pressable, Text, StyleSheet } from 'react-native';
 import { SwipeLockChipProps } from './types';
 import { getChipLabel } from './utils';
+import { hasRemoteKeys } from '../../bindings/remoteKeys';
 import { colors, textSizes } from '../../theme';
 import { useLogging } from '../../hooks';
 
@@ -19,7 +20,7 @@ export const SwipeLockChip = ({ compact, detail, onPress }: SwipeLockChipProps) 
         onPress();
     }, [logEvent, onPress]);
 
-    if (Platform.isTV) {
+    if (hasRemoteKeys()) {
         return null;
     }
 

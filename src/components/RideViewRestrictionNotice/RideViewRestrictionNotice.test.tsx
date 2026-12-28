@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, fireEvent, act } from '@testing-library/react-native';
-import { Platform } from 'react-native';
 import { RideViewRestrictionNotice } from './RideViewRestrictionNotice';
+import * as remoteKeys from '../../bindings/remoteKeys';
 
 const TEXT = "Street View isn't available in simulated rides. Showing the Map instead.";
 const message = {
@@ -94,7 +94,7 @@ describe('RideViewRestrictionNotice', () => {
     });
 
     it('on a TV, tells where to find the details instead of showing links a remote can not reach', () => {
-        const isTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        const isTV = jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(true);
         const { getByText, queryByText, queryByLabelText } = render(<RideViewRestrictionNotice notice={message} onAction={jest.fn()} onClose={jest.fn()} />);
 
         expect(getByText(TEXT)).toBeTruthy();

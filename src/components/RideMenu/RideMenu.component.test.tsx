@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, act, fireEvent, within } from '@testing-library/react-native';
-import { Platform } from 'react-native';
 import { RideMenu } from './RideMenu';
+import * as remoteKeys from '../../bindings/remoteKeys';
 
 // Full end-to-end path (RidePageService -> RideMenu -> RideMenuView), unlike RideMenu.test.tsx
 // which targets RideMenuView directly - this is the seam that actually needs to react to a
@@ -136,7 +136,7 @@ describe('RideMenu (smart component)', () => {
 
     describe('Stop Workout entry', () => {
         const renderMenu = (isTV: boolean) => {
-            jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(isTV);
+            jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(isTV);
             mockMenuProps = { ...mockMenuProps, canStepBack: true, canStepForward: true };
             const onClose = jest.fn();
             return { onClose, ...render(<RideMenu visible={true} onClose={onClose} />) };
