@@ -1,25 +1,29 @@
 import { renderHook } from '@testing-library/react-native';
 import { useElevationGraphScales } from './useElevationGraphScales';
 
-let mockUnits: Record<string, string>;
+let mockScales: Record<string, { value: number; unit: string }>;
 jest.mock('incyclist-services', () => ({
-    useUnitConverter: () => ({ getUnit: (dimension: string) => mockUnits[dimension] }),
+    useUnitConverter: () => ({
+        convert: (value: number, dimension: string) => value * mockScales[dimension].value,
+        getUnit: (dimension: string) => mockScales[dimension].unit,
+    }),
 }));
 
 describe('useElevationGraphScales', () => {
-    it('metric', () => {
-        mockUnits = { distance: 'km', elevation: 'm' };
+    it.each([
+        ['metric', { distance: { value: 1 / 1000, unit: 'km' }, elevation: { value: 1, unit: 'm' } }],
+        ['imperial', { distance: { value: 1 / 1609.344, unit: 'mi' }, elevation: { value: 3.280839895, unit: 'ft' } }],
+    ])('%s: the scales of the unit converter', (_name, scales) => {
+        mockScales = scales;
         const { result } = renderHook(() => useElevationGraphScales());
-        expect(result.current.xScale).toEqual({ value: 0.001, unit: 'km' });
-        expect(result.current.yScale).toEqual({ value: 1, unit: 'm' });
+        expect(result.current).toEqual({ xScale: scales.distance, yScale: scales.elevation });
     });
 
-    it('imperial', () => {
-        mockUnits = { distance: 'mi', elevation: 'ft' };
-        const { result } = renderHook(() => useElevationGraphScales());
-        expect(16093.44 * result.current.xScale.value).toBeCloseTo(10);
-        expect(result.current.xScale.unit).toBe('mi');
-        expect(304.8 * result.current.yScale.value).toBeCloseTo(1000);
-        expect(result.current.yScale.unit).toBe('ft');
+    it('keeps the same scales while the units stay the same', () => {
+        mockScales = { distance: { value: 1 / 1000, unit: 'km' }, elevation: { value: 1, unit: 'm' } };
+        const { result, rerender } = renderHook(() => useElevationGraphScales());
+        const first = result.current;
+        rerender({});
+        expect(result.current).toBe(first);
     });
 });
