@@ -1,8 +1,9 @@
-import React from 'react'
+import React, { useRef } from 'react'
 import { View, TouchableOpacity, Text, StyleSheet } from 'react-native'
 import { colors } from '../../theme'
 import { ButtonBarProps, ButtonProps } from './types'
 import { useLogging, useScreenLayout } from '../../hooks'
+import { commitPendingInput } from '../../utils/pendingInput'
 
 // Compact mode's ~34px visible button is under the 48dp touch-target guideline, but its small
 // footprint is intentional (saves vertical space in landscape on phones as short as ~320px tall)
@@ -12,14 +13,25 @@ import { useLogging, useScreenLayout } from '../../hooks'
 // overlap and turn near-misses into taps on the wrong button.
 const COMPACT_HIT_SLOP = { top: 8, bottom: 8, left: 6, right: 6 }
 
-export const Button = ({ id,label, primary,attention, disabled, onClick }:ButtonProps) => {
+export const Button = ({ id,label, primary,attention, disabled, needsValidInput, onClick }:ButtonProps) => {
     const {logEvent} = useLogging('Incyclist')
     const layout  = useScreenLayout()
     const isCompact = layout === 'compact'
 
+    const refOnClick = useRef(onClick)
+    refOnClick.current = onClick
+
     const onPress=()=> {
         logEvent( {message:'button clicked', button:label??id, eventSource:'user'  })
-        onClick()
+        // a number that is still being edited is taken over first. The handler may use it from the
+        // state, so it has to be the one of the next render
+        const input = commitPendingInput()
+        if (input === 'invalid' && needsValidInput)
+            return
+        if (input === 'none')
+            onClick()
+        else
+            setTimeout(() => refOnClick.current(), 0)
     }
 
     let bgStyle = primary ? styles.primary : styles.secondary

@@ -41,7 +41,7 @@ export const UserSettingsView = ({ displayProps, onClose }: UserSettingsViewProp
                         <EditNumber
                             label="FTP"
                             labelWidth={LABEL_WIDTH}
-                            min={0}
+                            min={1}
                             max={999}
                             value={displayProps.ftp}
                             unit="W"
