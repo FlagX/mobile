@@ -1,6 +1,6 @@
-import { Platform } from 'react-native';
 import { getGestureHintContent } from './gestureHintContent';
 import { LARGE_LOAD_INCREMENT } from '../../hooks/ride/useRideGestures';
+import * as remoteKeys from '../../bindings/remoteKeys';
 
 describe('getGestureHintContent', () => {
 
@@ -80,7 +80,7 @@ describe('getGestureHintContent', () => {
 
     describe('on a TV', () => {
         beforeEach(() => {
-            jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+            jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(true);
         });
 
         afterEach(() => {

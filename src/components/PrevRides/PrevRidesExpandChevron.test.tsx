@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
-import { Platform } from 'react-native';
 import { PrevRidesExpandChevron } from './PrevRidesExpandChevron';
+import * as remoteKeys from '../../bindings/remoteKeys';
 
 describe('PrevRidesExpandChevron', () => {
     it('renders a chevron pointing down when collapsed', () => {
@@ -35,7 +35,7 @@ describe('PrevRidesExpandChevron', () => {
     });
 
     it('is not shown on a TV, where a remote can not reach it', () => {
-        const isTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        const isTV = jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(true);
         const { toJSON } = render(<PrevRidesExpandChevron expanded={true} onPress={jest.fn()} />);
         expect(toJSON()).toBeNull();
         isTV.mockRestore();

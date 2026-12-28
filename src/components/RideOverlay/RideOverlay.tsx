@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { LayoutChangeEvent, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { IObserver, RouteApiDetail, RoutePoint, WorkoutGraphActuals } from 'incyclist-services';
 import { WorkoutDashboard } from '../WorkoutDashboard/WorkoutDashboard';
 import { StopWorkoutButton } from '../WorkoutDashboard/StopWorkoutButton';
@@ -24,6 +24,7 @@ import {
     type Rect,
 } from '../../hooks/render/useRideOverlayLayout';
 import { useElevationGraphScales } from '../../hooks/render/useElevationGraphScales';
+import { hasRemoteKeys } from '../../bindings/remoteKeys';
 import { colors, textSizes } from '../../theme';
 import type { WorkoutDashboardLine, WorkoutGraphPlan, WorkoutUpcomingSteps } from '../WorkoutDashboard/types';
 
@@ -397,7 +398,7 @@ export const RideOverlay = (props: RideOverlayProps) => {
                             steps={steps}
                             compact={compact}
                             // a TV remote can't reach it while riding: there, it is in the Ride Menu
-                            controls={Platform.isTV ? undefined : <StopWorkoutButton onPress={onStopWorkout} compact={compact} />}
+                            controls={hasRemoteKeys() ? undefined : <StopWorkoutButton onPress={onStopWorkout} compact={compact} />}
                         />
                     </Dynamic>
                 </View>
@@ -476,8 +477,8 @@ export const RideOverlay = (props: RideOverlayProps) => {
                             style={isWorkoutToggleActive ? undefined : styles.flexFill}
                             onPress={onToggleCornerWidget}
                             // on a TV, the ride menu has it: the remote's focus stays off the page
-                            focusable={!Platform.isTV}
-                            accessible={!Platform.isTV}
+                            focusable={!hasRemoteKeys()}
+                            accessible={!hasRemoteKeys()}
                             accessibilityRole="button"
                             accessibilityLabel={cornerWidget === 'workout' ? 'Show elevation' : 'Show steps'}
                         >
@@ -622,7 +623,7 @@ export const RideOverlay = (props: RideOverlayProps) => {
                     to host the reserved controls column (§6.2), so it gets its own slot mirroring
                     the corner widget's position on the right (§8.3). Workout attached only — a
                     plain route ride has no workout to stop. ------------------------------------ */}
-            {arrangement === 'fallback' && workoutAttached && !Platform.isTV && (
+            {arrangement === 'fallback' && workoutAttached && !hasRemoteKeys() && (
                 <View
                     testID="ride-overlay-stop-slot"
                     style={[styles.absolute, styles.fallbackStopSlot, { top: dashboardHeight + 26 }]}

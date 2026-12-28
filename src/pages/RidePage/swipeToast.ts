@@ -1,5 +1,5 @@
-import { Platform } from 'react-native';
 import type { LoadBurstProps, StepBurstProps } from 'incyclist-services';
+import { hasRemoteKeys } from '../../bindings/remoteKeys';
 import type { RideGestureFeedback } from '../../hooks';
 
 export interface SwipeToast {
@@ -32,7 +32,7 @@ export interface SwipeToastParams {
  */
 export const getSwipeToast = ({ feedback, stepBurst, loadBurst, menuOpen, onUndoStepBurst, onUndoLoadBurst }: SwipeToastParams): SwipeToast => {
     // with the menu open, Back closes the menu (useRideBackHandler)
-    const undoKey = Platform.isTV && !menuOpen ? 'Back' : undefined;
+    const undoKey = hasRemoteKeys() && !menuOpen ? 'Back' : undefined;
     if (stepBurst) {
         return { visible: true, message: stepBurst.label, onUndo: stepBurst.canUndo ? onUndoStepBurst : undefined, undoKey };
     }

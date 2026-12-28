@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { NativeEventEmitter, NativeModules } from 'react-native';
+import { getRemoteKeysModule } from '../../bindings/remoteKeys';
 
 /** Sent by the native RemoteKeys module (Android) for every key press of a TV remote or D-pad. */
 export const REMOTE_KEY_EVENT = 'remoteKeyDown';
@@ -12,10 +13,6 @@ export interface RemoteKeyEvent {
     repeatCount: number;
 }
 
-interface RemoteKeysModule {
-    setCaptureDirectionKeys: (enabled: boolean) => void;
-}
-
 export interface UseRemoteKeysOptions {
     /** default true - while false, no keys are reported and nothing is captured */
     enabled?: boolean;
@@ -23,11 +20,6 @@ export interface UseRemoteKeysOptions {
      *  press the focused view. */
     captureDirectionKeys?: boolean;
 }
-
-const getRemoteKeysModule = (): RemoteKeysModule | undefined => {
-    const module = NativeModules.RemoteKeys as RemoteKeysModule | undefined;
-    return module?.setCaptureDirectionKeys ? module : undefined;
-};
 
 /**
  * Reports the keys of a TV remote or D-pad (Android TV, Fire TV) to `onKey`.

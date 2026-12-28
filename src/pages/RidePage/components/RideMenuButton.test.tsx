@@ -1,7 +1,7 @@
 import React from 'react';
-import { Platform } from 'react-native';
 import { render } from '@testing-library/react-native';
 import { RideMenuButton } from './RideMenuButton';
+import * as remoteKeys from '../../../bindings/remoteKeys';
 
 const mockButton = jest.fn();
 jest.mock('../../../components', () => ({
@@ -13,7 +13,7 @@ jest.mock('../../../components', () => ({
 
 describe('RideMenuButton', () => {
     const show = (isTV: boolean, menuOpen: boolean) => {
-        jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(isTV);
+        jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(isTV);
         render(<RideMenuButton onPress={jest.fn()} menuOpen={menuOpen} />);
         return mockButton.mock.lastCall[0];
     };

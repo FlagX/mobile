@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Platform } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 import { RideOverlay, RideOverlayProps, PREV_RIDES_TABLET_WIDTH } from './RideOverlay';
 import { MOCK_DASHBOARD_MID_INTERVAL } from '../WorkoutDashboard/WorkoutDashboard.mock';
@@ -7,6 +7,7 @@ import { MOCK_ROWS } from '../PrevRides/PrevRidesRow.mock';
 import { MOCK_ROWS as MOCK_NEARBY_ROWS, MOCK_ROW_AHEAD, MOCK_ROW_USER } from '../NearbyRiders/NearbyRiderRow.mock';
 import { SLOT_GAP } from '../../hooks/render/useRideOverlayLayout';
 import { ROW_MARGIN_BOTTOM } from '../PrevRides';
+import * as remoteKeys from '../../bindings/remoteKeys';
 
 // Same pattern useRideOverlayLayout.test.ts (session 3.2) uses — the hook reads the real browser
 // window via useWindowDimensions(), so tests drive it by mocking that module directly rather than
@@ -835,7 +836,7 @@ describe('RideOverlay — Stop-Workout button', () => {
     });
 
     it('on a TV: no Stop Workout button, in either arrangement (it is in the Ride Menu)', () => {
-        const isTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        const isTV = jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(true);
         setDimensions(800, 450);
         const compact = render(<RideOverlay {...baseProps} compact cornerWidget="workout" />);
         expect(compact.queryByLabelText('Stop Workout')).toBeNull();

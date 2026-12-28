@@ -1,6 +1,7 @@
 import React from 'react';
-import { Platform, Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { Icon } from '../Icon';
+import { hasRemoteKeys } from '../../bindings/remoteKeys';
 import { colors } from '../../theme';
 
 export interface PrevRidesExpandChevronProps {
@@ -34,14 +35,14 @@ export interface PrevRidesExpandChevronProps {
  * block for why). `label`/`testID` let each feature keep its own accessible wording/test hook
  * without duplicating this component.
  *
- * Not shown on a TV: a remote can't reach it while riding (the Ride Menu has an entry instead).
+ * Not shown on a TV: a remote can't reach it while riding (the Ride Menu has an entry instead), see hasRemoteKeys.
  */
 export const PrevRidesExpandChevron = ({
     expanded,
     onPress,
     label = 'previous rides',
     testID = 'prev-rides-expand-chevron',
-}: PrevRidesExpandChevronProps) => Platform.isTV ? null : (
+}: PrevRidesExpandChevronProps) => hasRemoteKeys() ? null : (
     <Pressable
         testID={testID}
         onPress={onPress}
