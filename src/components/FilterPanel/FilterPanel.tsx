@@ -547,18 +547,19 @@ export const FilterPanel = (props: FilterPanelProps) => {
                             </View>
                         </View>
                     </View>
+                    {/* inside the dialog: iOS doesn't show a second Modal beside an open one */}
+                    <CountryPickerDialog
+                        visible={countryPickerOpen}
+                        options={countries}
+                        value={localFilters.country}
+                        logEvent={logEvent}
+                        onClose={() => setCountryPickerOpen(false)}
+                        onSelect={(v) => {
+                            applyFilter({ ...localFiltersRef.current, country: v });
+                            setCountryPickerOpen(false);
+                        }}
+                    />
                 </Dialog>
-                <CountryPickerDialog
-                    visible={countryPickerOpen}
-                    options={countries}
-                    value={localFilters.country}
-                    logEvent={logEvent}
-                    onClose={() => setCountryPickerOpen(false)}
-                    onSelect={(v) => {
-                        applyFilter({ ...localFiltersRef.current, country: v });
-                        setCountryPickerOpen(false);
-                    }}
-                />
             </View>
         );
     }
@@ -782,9 +783,9 @@ const styles = StyleSheet.create({
     optionSelected: { color: colors.buttonPrimary, fontWeight: 'bold' },
     // Country picker dialog: a grid rather than a single column, so most country lists fit this
     // dialog's own width without scrolling at all (~4 columns at this dialog's typical width).
-    countryGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+    countryGrid: { width: '100%', flexDirection: 'row', flexWrap: 'wrap' },
     countryGridItem: {
-        flexBasis: '25%',
+        width: '25%',
         minHeight: 44,
         justifyContent: 'center',
         paddingHorizontal: 8,
