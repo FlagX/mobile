@@ -73,11 +73,18 @@ export const App = ({ secretsStatus }: AppProps) => {
     useLocalLinkNetworkChange();
 
     useEffect(() => {
+        const onResume = () => {
+            ble.initializeAuthorization();
+            service.onAppResume();
+        };
+
         // Android can recreate the activity without a new process: this mounts again after the app
         // went to the background, and no event says that it is active
         if (mountedBefore && lastState !== 'active' && AppState.currentState === 'active') {
+            logEvent({ message: 'AppState changed', from: lastState, to: 'active', reason: 'activity recreated' });
             lastState = 'active';
-            service.onAppResume();
+            notifySessionAppState('active');
+            onResume();
         }
         mountedBefore = true;
 
@@ -96,8 +103,7 @@ export const App = ({ secretsStatus }: AppProps) => {
             }
 
             if (lastState !== 'active' && nextState === 'active') {
-                ble.initializeAuthorization();
-                service.onAppResume();
+                onResume();
             }
 
             lastState = nextState;
