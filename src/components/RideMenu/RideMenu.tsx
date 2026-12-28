@@ -92,7 +92,7 @@ export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{}, t
     // they change what the ride screen shows: close the menu, which covers a part of it
     const extraActions = useMemo(() => {
         const actions = Platform.isTV ? getTvActions(displayProps, service) : [];
-        return actions.map(({ label, onPress }) => ({ label, onPress: () => { onPress(); onClose(); } }));
+        return actions.map(({ onPress, ...action }) => ({ ...action, onPress: () => { onPress(); onClose(); } }));
     }, [displayProps, service, onClose]);
 
     const handlePauseResume = useCallback(() => {

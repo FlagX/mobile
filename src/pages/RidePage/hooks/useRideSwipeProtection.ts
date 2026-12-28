@@ -30,8 +30,7 @@ export const useRideSwipeProtection = (
     // start overlay or the gesture hint is shown, the keys move the focus as usual.
     const riding = !!displayProps && enabled;
     const menuOpen = !!displayProps?.menuProps;
-    // the service offers the hint in every ride, but the pages have nothing to show in it when the
-    // load can't be changed (a trainer in SIM mode, without a workout)
+    // the service offers the hint in every ride, but the pages may have nothing to show in it
     const hintShown = !!displayProps?.gestureHint?.visible && getGestureHintContent({
         workoutAttached: displayProps.workoutAttached || displayProps.rideType === 'Workout',
         loadButtonMode: displayProps.loadButtonMode,

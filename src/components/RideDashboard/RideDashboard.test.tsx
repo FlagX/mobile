@@ -5,6 +5,7 @@ import { RideDashboardView } from './RideDashboardView';
 import { RideDashboard } from './RideDashboard';
 import { ActivityDashboardItem, WorkoutDashboardLine } from './types';
 import { getRideDashboardWidth } from '../../hooks/render/useRideOverlayLayout';
+import { TV_INSETS } from '../../utils/tvInsets';
 
 test('renders without crashing', () => {
     render(
@@ -202,7 +203,7 @@ describe('RideDashboardView — compact column widths', () => {
         const [time, distance, power] = columnWidths();
         expect(distance).toBeGreaterThan(time);
         expect(distance).toBeGreaterThan(power);
-        expect(time + distance + power).toBeCloseTo(screenWidth - 2 * 8 - 2 * 1);
+        expect(time + distance + power).toBeCloseTo(screenWidth - 2 * (8 + TV_INSETS.left) - 2 * 1);
     });
 
     it('shrinks the values on a TV when the metrics need more than the bar has, but not on a phone', () => {
@@ -220,5 +221,20 @@ describe('RideDashboardView — compact column widths', () => {
         jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
         expect(phone).toBeCloseTo(28.8);
         expect(valueSize()).toBeLessThan(phone);
+    });
+
+    it('keeps the values clear of the edges of a TV, and changes nothing on a phone', () => {
+        const barStyle = () => {
+            const { getByTestId, unmount } = render(<RideDashboardView items={[]} layout="icon-left" compact />);
+            const style = StyleSheet.flatten(getByTestId('ride-dashboard-bar').props.style);
+            unmount();
+            return style;
+        };
+
+        expect(barStyle()).toMatchObject({ paddingHorizontal: 8, paddingVertical: 4 });
+        expect(barStyle().paddingTop).toBeUndefined();
+
+        jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        expect(barStyle()).toMatchObject({ paddingTop: 4 + TV_INSETS.top, paddingLeft: 8 + TV_INSETS.left, paddingRight: 8 + TV_INSETS.right });
     });
 });

@@ -1,5 +1,7 @@
+import { Platform } from 'react-native';
 import { renderHook, act } from '@testing-library/react-native';
 import { useRouteOnlyRideGeometry } from './useRouteOnlyRideGeometry';
+import { TV_INSETS } from '../../../utils/tvInsets';
 
 const mockDimensions = { width: 1000, height: 800 };
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -59,5 +61,20 @@ describe('useRouteOnlyRideGeometry', () => {
         });
 
         expect(result.current.dashboardItemCount).toBe(8);
+    });
+
+    it('keeps the bottom bar and the elevation preview clear of the edges of a TV, not of a phone', () => {
+        setDimensions(800, 450);
+        const geometry = () => renderHook(() => useRouteOnlyRideGeometry({ isCompact: true, mapVisible: false, workoutAttached: false })).result.current;
+
+        expect(geometry().bottomBarStyle).toMatchObject({ paddingLeft: 0, paddingRight: 0, paddingBottom: 0, height: 450 * 0.12 });
+        expect(geometry().elevationPreviewDynamicStyle).toMatchObject({ right: 0 });
+
+        const isTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        expect(geometry().bottomBarStyle).toMatchObject({
+            paddingLeft: TV_INSETS.left, paddingRight: TV_INSETS.right, paddingBottom: TV_INSETS.bottom, height: 450 * 0.12,
+        });
+        expect(geometry().elevationPreviewDynamicStyle).toMatchObject({ right: TV_INSETS.right });
+        isTV.mockRestore();
     });
 });

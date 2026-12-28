@@ -43,4 +43,11 @@ describe('getTvActions', () => {
         press({ prevRides: { mode: 'condensed' } });
         expect(service.onExpandPrevRides).toHaveBeenCalledTimes(1);
     });
+
+    it('puts Stop Workout last and marks it as final, as it cannot be undone', () => {
+        const actions = getTvActions({ menuProps: workoutMenu, cornerWidget: 'workout', prevRides: { mode: 'list' } } as any, service);
+
+        expect(actions.map(a => a.label)).toEqual(['Show Elevation', 'Hide Previous Rides', 'Stop Workout']);
+        expect(actions.map(a => !!a.final)).toEqual([false, false, true]);
+    });
 });

@@ -17,6 +17,8 @@ export interface VideoRemovalNotice {
 export interface RideMenuAction {
     label: string;
     onPress: () => void;
+    /** Can't be undone: shown last, in a row of its own apart from the other entries */
+    final?: boolean;
 }
 
 export type ActiveDialog = 'gearSettings' | 'rideSettings' | 'activitySummary' | 'workoutSettings' | null;
