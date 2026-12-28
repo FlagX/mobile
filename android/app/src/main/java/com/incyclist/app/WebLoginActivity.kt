@@ -20,6 +20,9 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.webkit.ProfileStore
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 
 /**
  * Shows the login page of a connected app (Strava, ...) inside Incyclist. Only for a TV without a
@@ -86,6 +89,8 @@ class WebLoginActivity : AppCompatActivity() {
             setPadding(32, 12, 32, 12)
         }
         webView = WebView(this).apply {
+            // has to come before anything else is done with the WebView
+            if (hasOwnProfile()) WebViewCompat.setProfile(this, PROFILE)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
@@ -139,6 +144,7 @@ class WebLoginActivity : AppCompatActivity() {
         private const val TAG = "WebLogin"
         private const val PREFS = "web_login"
         private const val SESSION_OPEN = "session_open"
+        private const val PROFILE = "web_login"
 
         /** Clears what a login left behind if the app was ended while its page was open. */
         fun clearInterruptedSession(context: Context) {
@@ -164,10 +170,15 @@ class WebLoginActivity : AppCompatActivity() {
             clearCookiesAndStorage { prefs(context).edit().remove(SESSION_OPEN).apply() }
         }
 
+        // The login has cookies and storage of its own, apart from the app's: React Native's requests use
+        // the default CookieManager as well. An old WebView can't separate them: there, all cookies are cleared.
+        private fun hasOwnProfile() = WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
+
         // so that the next login starts clean and can use another account
         private fun clearCookiesAndStorage(onCleared: () -> Unit = {}) {
-            WebStorage.getInstance().deleteAllData()
-            val cookies = CookieManager.getInstance()
+            val profile = if (hasOwnProfile()) ProfileStore.getInstance().getOrCreateProfile(PROFILE) else null
+            (profile?.webStorage ?: WebStorage.getInstance()).deleteAllData()
+            val cookies = profile?.cookieManager ?: CookieManager.getInstance()
             cookies.removeAllCookies {
                 cookies.flush()
                 onCleared()

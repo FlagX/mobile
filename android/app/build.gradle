@@ -173,6 +173,9 @@ dependencies {
     // and other version pins in the project.
     implementation "com.google.android.gms:play-services-maps:18.2.0"
 
+    // WebLoginActivity: a WebView profile keeps the login's cookies apart from the app's
+    implementation "androidx.webkit:webkit:1.14.0"
+
     testImplementation "junit:junit:4.13.2"
 
 }
