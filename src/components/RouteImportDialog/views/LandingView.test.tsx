@@ -97,4 +97,18 @@ describe('LandingView on a device without file and folder picker', () => {
         expect(queryByText('Import Video Library')).toBeNull();
         expect(getByText('Add Route Server')).toBeTruthy();
     });
+
+    it('explains how video routes get there, if Route Sharing is available', () => {
+        const onUseRouteSharing = jest.fn();
+        const { getByText } = render(<LandingView {...props} onUseRouteSharing={onUseRouteSharing} />);
+        expect(getByText(/Files can't be opened on this device\. Add your video routes to Incyclist on your computer/)).toBeTruthy();
+        fireEvent.press(getByText('Use Route Sharing'));
+        expect(onUseRouteSharing).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the short question where files can be opened', () => {
+        const { getByText, queryByText } = render(<LandingView {...props} onAddGpx={jest.fn()} onUseRouteSharing={jest.fn()} />);
+        expect(getByText(/Videos on your computer\?/)).toBeTruthy();
+        expect(queryByText(/Files can't be opened/)).toBeNull();
+    });
 });

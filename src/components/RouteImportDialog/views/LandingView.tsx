@@ -5,6 +5,10 @@ import { Icon } from '../../Icon';
 import { IconName } from '../../Icon/types';
 import { useLogging } from '../../../hooks';
 
+const SHARING_HINT = 'Videos on your computer? ';
+// Route Sharing offers the video routes of the desktop app, no other files
+const NO_FILES_HINT = "Files can't be opened on this device. Add your video routes to Incyclist on your computer and ride them here: ";
+
 interface LandingViewProps {
     compact: boolean;
     /** The tile is only shown if provided. */
@@ -86,6 +90,9 @@ export const LandingView = ({
         onUseRouteSharing?.();
     }, [logEvent, onUseRouteSharing]);
 
+    const canImportFiles = !!onAddGpx || !!onSelectFolder;
+    const sharingHint = canImportFiles ? SHARING_HINT : NO_FILES_HINT;
+
     return (
         <View style={[styles.container, compact && styles.containerCompact]}>
             <View style={styles.optionsContainer}>
@@ -127,7 +134,7 @@ export const LandingView = ({
                 )}
                 {onUseRouteSharing && (
                     <Text style={styles.linkLine}>
-                        {'Videos on your computer? '}
+                        {sharingHint}
                         <Text
                             style={styles.link}
                             onPress={handleUseRouteSharing}
