@@ -16,6 +16,7 @@ import {
 } from '../../../components';
 import { colors } from '../../../theme';
 import { useScreenLayout, RideGestureFeedback } from '../../../hooks';
+import { getTvInsets } from '../../../utils/tvInsets';
 import { getGestureHintContent } from '../gestureHintContent';
 import { getSwipeToast } from '../swipeToast';
 import { AutosaveNotice } from '../components/AutosaveNotice';
@@ -132,8 +133,14 @@ export const WorkoutRidePageView = (props: WorkoutRidePageViewProps) => {
         setMidBandHeight(e.nativeEvent.layout.height);
     }, []);
 
-    const midBandTopStyle = { top: dashboardHeight };
-    const graphTopStyle = { top: dashboardHeight + midBandHeight };
+    const tvInsets = getTvInsets();
+    const midBandTopStyle = { top: dashboardHeight, left: tvInsets.left, right: tvInsets.right };
+    const graphTopStyle = {
+        top: dashboardHeight + midBandHeight,
+        left: tvInsets.left,
+        right: tvInsets.right,
+        bottom: tvInsets.bottom,
+    };
 
     const content = (
         <View style={StyleSheet.absoluteFill}>

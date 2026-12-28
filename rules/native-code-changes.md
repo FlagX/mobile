@@ -10,6 +10,9 @@ in `src/specs`), adding or upgrading any native library (a package with iOS/Andr
 not pure-JS), or any other edit under `ios/` or `android/` — including `project.pbxproj`,
 `Podfile`, `build.gradle`, `settings.gradle`.
 
+A React Native update, or a change to the TV focus handling, also needs the check in
+[tv-remote-checklist.md](tv-remote-checklist.md).
+
 Check which machine you're actually running on before doing anything below — the required
 workflow differs.
 

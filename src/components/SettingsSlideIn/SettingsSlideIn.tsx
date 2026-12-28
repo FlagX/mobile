@@ -169,7 +169,7 @@ export const SettingsSlideIn = ({
             testID="settings-slide-in"
         >
             {/* Backdrop */}
-            <TouchableWithoutFeedback onPress={onClose} focusable={false} accessible={false}>
+            <TouchableWithoutFeedback onPress={onClose} focusable={!Platform.isTV} accessible={!Platform.isTV}>
                 <View 
                     style={[styles.backdrop, { opacity: backdropOpacity }]} 
                     pointerEvents={backdropPointerEvents} 
@@ -188,8 +188,12 @@ export const SettingsSlideIn = ({
                 {/* Transparent Tap Zone */}
                 <TouchableOpacity 
                     onPress={onClose} 
-                    focusable={false}
-                    accessible={false}
+                    // the remote closes the panel with Back; elsewhere this is the way to close it
+                    // with a screen reader
+                    focusable={!Platform.isTV}
+                    accessible={!Platform.isTV}
+                    accessibilityRole="button"
+                    accessibilityLabel="Close settings"
                     style={[styles.stripZone, dynamicStripStyle]} 
                     testID="settings-slide-in-tap-zone"
                 />

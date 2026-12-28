@@ -68,6 +68,8 @@ react {
 
 /**
  * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
+ * Then check the app with a TV remote (rules/tv-remote-checklist.md): DpadNavigation finds some views
+ * by their class name, which proguard-rules.pro has to keep.
  */
 def enableProguardInReleaseBuilds = false
 
@@ -170,5 +172,7 @@ dependencies {
     // Pinned to 18.2.0 for deterministic builds, consistent with kotlinVersion
     // and other version pins in the project.
     implementation "com.google.android.gms:play-services-maps:18.2.0"
+
+    testImplementation "junit:junit:4.13.2"
 
 }
