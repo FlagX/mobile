@@ -404,6 +404,7 @@ export const RideOverlay = (props: RideOverlayProps) => {
                     <ErrorBoundary>
                         <Dynamic observer={rideObserver ?? undefined} event="position-update" prop="position" transform={transformPosition}>
                             <FreeMap
+                                overlay
                                 points={mapPoints}
                                 draggable={false}
                                 followPosition

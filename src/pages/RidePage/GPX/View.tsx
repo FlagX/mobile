@@ -334,6 +334,7 @@ export const GPXTourPageView = (props: GPXTourPageViewProps) => {
                                     transform={transformPosition}
                                 >
                                     <FreeMap
+                                        overlay
                                         points={routeData.points as RoutePoint[]}
                                         draggable={false}
                                         followPosition={true}
