@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react-native';
 import { BackHandler, Platform } from 'react-native';
 import { useRideBackHandler } from './useRideBackHandler';
+import * as remoteKeys from '../../../bindings/remoteKeys';
 
 jest.mock('../../../hooks/logging', () => ({
     useLogging: () => ({ logEvent: jest.fn() }),
@@ -54,7 +55,7 @@ describe('useRideBackHandler', () => {
         const stepBurst = { label: 'Skipped 1 step', netSteps: 1, canUndo: true };
         const loadBurst = { label: '+5 W', canUndo: true };
         const back = (props: any, isTV = true) => {
-            jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(isTV);
+            jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(isTV);
             renderHook(() => useRideBackHandler(props, refService));
             expect(handler?.()).toBe(true);
         };

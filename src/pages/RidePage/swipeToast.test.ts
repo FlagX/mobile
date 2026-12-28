@@ -1,5 +1,5 @@
-import { Platform } from 'react-native';
 import { getSwipeToast } from './swipeToast';
+import * as remoteKeys from '../../bindings/remoteKeys';
 
 const feedback = { visible: true, message: '+1%' };
 const noFeedback = { visible: false, message: '' };
@@ -46,7 +46,7 @@ describe('getSwipeToast', () => {
     });
 
     describe('on a TV', () => {
-        const isTV = () => jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        const isTV = () => jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(true);
         afterEach(() => jest.restoreAllMocks());
 
         it('names Back as the key for UNDO while riding', () => {

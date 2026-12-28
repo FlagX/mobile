@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type { RefObject } from 'react';
 import { BackHandler, Platform } from 'react-native';
 import type { AnyRidePageDisplayProps, IRidePageService } from 'incyclist-services';
+import { hasRemoteKeys } from '../../../bindings/remoteKeys';
 import { useLogging } from '../../../hooks/logging';
 
 /** Which burst the swipe toast offers to undo - a step burst wins, like in getSwipeToast() */
@@ -31,7 +32,7 @@ export const useRideBackHandler = (
     const { logEvent } = useLogging('RideBackHandler');
     const riding = !!displayProps && !displayProps.startOverlayProps;
     const menuOpen = !!displayProps?.menuProps;
-    const undo = Platform.isTV && !menuOpen ? getOpenUndo(displayProps) : undefined;
+    const undo = hasRemoteKeys() && !menuOpen ? getOpenUndo(displayProps) : undefined;
 
     useEffect(() => {
         if (Platform.OS !== 'android' || !riding) {

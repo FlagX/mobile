@@ -1,9 +1,9 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
-import { Platform } from 'react-native';
 import { StartRideDisplay } from './StartRideDisplay';
 import { StartRideDisplayProps } from './types';
 import { CurrentRideDeviceInfo } from 'incyclist-services';
+import * as remoteKeys from '../../bindings/remoteKeys';
 
 const noop = () => {};
 
@@ -148,7 +148,7 @@ describe('StartRideDisplay', () => {
     });
 
     it('does not mention locked swipes on a TV', () => {
-        const isTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        const isTV = jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(true);
         const { queryByTestId } = render(
             <StartRideDisplay {...baseProps} rideState="Starting" readyToStart={false} gestureLegend="locked" />
         );

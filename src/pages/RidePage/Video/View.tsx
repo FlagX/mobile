@@ -17,6 +17,7 @@ import {
 } from '../../../components';
 import { getSourceLostText, SOURCE_LOST_TIMEOUT_MS } from '../../../components/RouteSource/utils';
 import { LatLng } from '../../../components/FreeMap/types';
+import { hasRemoteKeys } from '../../../bindings/remoteKeys';
 import { colors } from '../../../theme';
 import { useScreenLayout  } from '../../../hooks';
 import { RideViewActionProps } from '../types';
@@ -270,7 +271,7 @@ export const VideoRidePageView = (props: VideoRidePageViewProps) => {
                         mapPoints={routeData?.points}
                         transformPosition={transformPosition}
                         onStopWorkout={onStopWorkout}
-                        prevRidesExpanded={Platform.isTV ? prevRides?.mode !== 'condensed' : undefined}
+                        prevRidesExpanded={hasRemoteKeys() ? prevRides?.mode !== 'condensed' : undefined}
                         onExpandPrevRides={onExpandPrevRides}
                         onCollapsePrevRides={onCollapsePrevRides}
                         onVisibleRowsChange={onSetPrevRidesVisibleRows}

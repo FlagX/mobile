@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform } from 'react-native';
+import { hasRemoteKeys } from '../../../bindings/remoteKeys';
 import { Button } from '../../../components';
 
 interface RideMenuButtonProps {
@@ -12,9 +12,9 @@ interface RideMenuButtonProps {
 export const RideMenuButton = React.memo(({ onPress, menuOpen }: RideMenuButtonProps) => (
     <Button
         id="menu"
-        label={Platform.isTV ? 'Menu (OK)' : 'Menu'}
+        label={hasRemoteKeys() ? 'Menu (OK)' : 'Menu'}
         primary={true}
         onClick={onPress}
-        focusable={Platform.isTV && menuOpen ? false : undefined}
+        focusable={hasRemoteKeys() && menuOpen ? false : undefined}
     />
 ));

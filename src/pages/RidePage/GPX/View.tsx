@@ -22,6 +22,7 @@ import {
     ErrorBoundary,
 } from '../../../components';
 import { LatLng } from '../../../components/FreeMap/types';
+import { hasRemoteKeys } from '../../../bindings/remoteKeys';
 import { colors, textSizes } from '../../../theme';
 import { useScreenLayout } from '../../../hooks';
 import { StreetView } from '../../../components/StreetView';
@@ -403,7 +404,7 @@ export const GPXTourPageView = (props: GPXTourPageViewProps) => {
                             mapPoints={routeData?.points as RoutePoint[]}
                             transformPosition={transformPosition}
                             onStopWorkout={onStopWorkout}
-                            prevRidesExpanded={Platform.isTV ? prevRides?.mode !== 'condensed' : undefined}
+                            prevRidesExpanded={hasRemoteKeys() ? prevRides?.mode !== 'condensed' : undefined}
                             onExpandPrevRides={onExpandPrevRides}
                             onCollapsePrevRides={onCollapsePrevRides}
                             onVisibleRowsChange={onSetPrevRidesVisibleRows}
