@@ -67,6 +67,22 @@ react {
 }
 
 /**
+ * Dev and debug builds bundle the local builds of services and devices (see metro.config.js). They are
+ * outside of this project, so Gradle would not notice their changes and would package the previous bundle.
+ */
+def appVariant = System.getenv("APP_VARIANT")
+tasks.withType(com.facebook.react.tasks.BundleHermesCTask).configureEach {
+    inputs.property("appVariant", appVariant ?: "")
+    if (appVariant in ["dev", "debug"]) {
+        ["services", "devices"].each { library ->
+            inputs.files(fileTree("$rootDir/../../$library/lib/esm") { include "**/*.js" })
+                .withPropertyName("${library}Library")
+                .withPathSensitivity(PathSensitivity.RELATIVE)
+        }
+    }
+}
+
+/**
  * Runs R8 (shrink, optimize, obfuscate) on release and dev builds. The keep rules are in
  * proguard-rules.pro - read the note on UI bundle updates there before changing them.
  */
