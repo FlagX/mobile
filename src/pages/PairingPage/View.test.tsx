@@ -16,6 +16,7 @@ import {
     MOCK_CAPABILITIES_TRAINER_UNAVAILABLE,
 } from '../../components/CapabilityStatusBars/CapabilityStatusBars.mock'
 import { MOCK_STATUS_STILL_SEARCHING } from '../../components/PairingStatusLine/PairingStatusLine.mock'
+import { MOCK_ISSUE_LOCATION } from '../../components/BluetoothIssueNotice/BluetoothIssueNotice.mock'
 import {
     buildDetectionConflict, buildManualConflict, buildQueuedDetectionConflict,
 } from '../../components/ConflictStepRows/ConflictStepRows.mock'
@@ -311,5 +312,37 @@ describe('PairingPageView never shows a "try again" button', () => {
         BUTTON_SETS.forEach(([, buttons]) => {
             buttons.forEach(b => expect(b.label).not.toMatch(TRY_AGAIN))
         })
+    })
+})
+
+describe('PairingPageView with a Bluetooth issue', () => {
+    const status = {
+        ...MOCK_STATUS_STILL_SEARCHING, id: 'S1b', text: MOCK_ISSUE_LOCATION.text, stateOnlyText: MOCK_ISSUE_LOCATION.text,
+        shortText: MOCK_ISSUE_LOCATION.shortText, shortStateOnlyText: MOCK_ISSUE_LOCATION.shortText,
+        link: 'Open settings', shortLink: 'Open settings', action: 'open-location-settings',
+    }
+    const props = {
+        title: 'Devices', capabilities: MOCK_CAPABILITIES_SEARCHING, interfaces: [], buttons: [], status, helper: buildNoTrainerHelper(),
+    } as unknown as PairingDisplayProps
+
+    it('shows the status as given and keeps its link, also beside the open helper', () => {
+        const onAction = jest.fn()
+        const { getByText, getByLabelText } = render(<PairingPageView {...props} onBluetoothAction={onAction} />)
+
+        expect(getByText('Turn on Location to find devices.')).toBeTruthy()
+        fireEvent.press(getByLabelText('Open settings'))
+        expect(onAction).toHaveBeenCalledWith('open-location-settings')
+    })
+
+    it('explains the location permission while asked to', () => {
+        const permission = { onContinue: jest.fn(), onNotNow: jest.fn() }
+        const { getByText, queryByText, rerender } = render(<PairingPageView {...props} />)
+        expect(queryByText('Continue')).toBeNull()
+
+        rerender(<PairingPageView {...props} locationPermission={permission} />)
+        fireEvent.press(getByText('Continue'))
+        expect(permission.onContinue).toHaveBeenCalledTimes(1)
+        fireEvent.press(getByText('Not now'))
+        expect(permission.onNotNow).toHaveBeenCalledTimes(1)
     })
 })

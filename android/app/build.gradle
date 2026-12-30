@@ -67,9 +67,10 @@ react {
 }
 
 /**
- * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
+ * Runs R8 (shrink, optimize, obfuscate) on release and dev builds. The keep rules are in
+ * proguard-rules.pro - read the note on UI bundle updates there before changing them.
  */
-def enableProguardInReleaseBuilds = false
+def enableProguardInReleaseBuilds = true
 
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
@@ -117,7 +118,19 @@ android {
                 MAPS_API_KEY: getEnv("MAPS_API_KEY") ?: ""
             ]            
         }
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled enableProguardInReleaseBuilds
+            // Not proguard-android.txt: that one contains -dontoptimize.
+            // Resource shrinking stays off: UI bundles look up drawables and raw files by name.
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+            manifestPlaceholders = [
+                usesCleartextTraffic:"false",
+                MAPS_API_KEY: getEnv("MAPS_API_KEY") ?: ""                
+            ]
+        }
         // NEW: Test build type (Release-like but allowing local HTTP)
+        // Must stay below release: initWith copies the settings release has at this point.
         dev {
             initWith release // Inherits minification and Hermes settings
             signingConfig signingConfigs.debug 
@@ -126,15 +139,6 @@ android {
             manifestPlaceholders = [
                 usesCleartextTraffic:"true",
                 MAPS_API_KEY: getEnv("MAPS_API_KEY") ?: ""
-            ]
-        }        
-        release {
-            signingConfig signingConfigs.release
-            minifyEnabled enableProguardInReleaseBuilds
-            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
-            manifestPlaceholders = [
-                usesCleartextTraffic:"false",
-                MAPS_API_KEY: getEnv("MAPS_API_KEY") ?: ""                
             ]
         }
     }
