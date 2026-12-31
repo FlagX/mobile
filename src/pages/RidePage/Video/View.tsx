@@ -20,9 +20,11 @@ import { LatLng } from '../../../components/FreeMap/types';
 import { colors } from '../../../theme';
 import { useScreenLayout  } from '../../../hooks';
 import { RideViewActionProps } from '../types';
+import { useElevationGraphScales } from '../../../hooks/render/useElevationGraphScales';
 import { useRouteOnlyRideGeometry } from '../hooks/useRouteOnlyRideGeometry';
 import { RideBottomBarAndMenu } from '../components/RideBottomBarAndMenu';
 import { AutosaveNotice } from '../components/AutosaveNotice';
+import { SlowConnectionNotice } from '../components/SlowConnectionNotice';
 import { createSharedRideViewStyles } from './sharedRideViewStyles';
 import { getGestureHintContent } from '../gestureHintContent';
 import { getSwipeToast } from '../swipeToast';
@@ -47,6 +49,7 @@ try {
 }
 
 export const VideoRidePageView = (props: VideoRidePageViewProps) => {
+    const { xScale, yScale } = useElevationGraphScales();
     const {
         displayProps,
         rideObserver,
@@ -211,6 +214,8 @@ export const VideoRidePageView = (props: VideoRidePageViewProps) => {
                         showColors={true}
                         showXAxis={!isCompact}
                         showYAxis={!isCompact}
+                        xScale={xScale}
+                        yScale={yScale}
                         style={[
                             isCompact ? shared.elevationPreviewCompact : shared.elevationPreviewTablet,
                             elevationPreviewDynamicStyle,
@@ -328,6 +333,7 @@ export const VideoRidePageView = (props: VideoRidePageViewProps) => {
             {!startOverlayProps && <RideSwipeFeedback visible={swipeToast.visible} message={swipeToast.message} onUndo={swipeToast.onUndo} />}
 
             {!startOverlayProps && <AutosaveNotice displayProps={displayProps} />}
+            {!startOverlayProps && <SlowConnectionNotice displayProps={displayProps} />}
 
             {/* Sequenced strictly after StartRideDisplay clears, never alongside it - matches
                 Workout/View.tsx. Visibility is entirely owned by RidePageService's gestureHint

@@ -37,6 +37,7 @@ export const FreeMapView = ({
     followPosition,
     riderMarkerCoordinates,
     markerAvatar,
+    overlay = false,
 }: FreeMapViewProps) => {
     const [mapStyle, setMapStyle] = useState<any>(null);
     const refBoundsApplied = useRef(false);
@@ -119,6 +120,7 @@ export const FreeMapView = ({
         <View style={[styles.container, dynamicStyle, style]}>
             <Map
                 style={styles.map}
+                androidView={overlay ? 'texture' : 'surface'}
                 mapStyle={JSON.stringify(mapStyle)} // Replaced styleJSON with mapStyle
                 dragPan={scrollWheelZoom}
                 logo={false}

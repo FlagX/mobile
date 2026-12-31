@@ -33,6 +33,7 @@ import { getSystemVersion, getTotalMemory, isEmulator } from 'react-native-devic
 
 LogBox.ignoreLogs(['new NativeEventEmitter()']);
 let lastState = AppState.currentState;
+let mountedBefore = false;
 
 interface AppProps {
     secretsStatus?: SecretsStatus;
@@ -72,6 +73,21 @@ export const App = ({ secretsStatus }: AppProps) => {
     useLocalLinkNetworkChange();
 
     useEffect(() => {
+        const onResume = () => {
+            ble.initializeAuthorization();
+            service.onAppResume();
+        };
+
+        // Android can recreate the activity without a new process: this mounts again after the app
+        // went to the background, and no event says that it is active
+        if (mountedBefore && lastState !== 'active' && AppState.currentState === 'active') {
+            logEvent({ message: 'AppState changed', from: lastState, to: 'active', reason: 'activity recreated' });
+            lastState = 'active';
+            notifySessionAppState('active');
+            onResume();
+        }
+        mountedBefore = true;
+
         const sub = AppState.addEventListener('change', nextState => {
             // raw transition, logged unconditionally (unlike onAppPause/onAppResume below,
             // which only fire on a boundary crossing to/from 'active') — kept for diagnosing
@@ -87,8 +103,7 @@ export const App = ({ secretsStatus }: AppProps) => {
             }
 
             if (lastState !== 'active' && nextState === 'active') {
-                ble.initializeAuthorization();
-                service.onAppResume();
+                onResume();
             }
 
             lastState = nextState;

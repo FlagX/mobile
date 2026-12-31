@@ -1,18 +1,11 @@
-import { InterfaceSettingsDisplayProps } from 'incyclist-services';
+import type { BluetoothAction, InterfaceSettingsDisplayProps } from 'incyclist-services';
 
-export type BleInterfaceSettingsProps = {
-    visible: boolean;
-    onClose: () => void;
-};
+export interface BleInterfaceSettingsProps {
+    /** carries out what solves a Bluetooth issue */
+    onAction: (action: BluetoothAction) => void;
+}
 
-export interface BleInterfaceSettingsViewProps extends InterfaceSettingsDisplayProps {
+export interface BleInterfaceSettingsViewProps extends InterfaceSettingsDisplayProps, BleInterfaceSettingsProps {
     onClose: () => void;
-    onEnable: () => void;
     onDisable: () => void;
-    onReconnect: () => void;
-    onRequestPermissions: () => void;
-    onOpenLocationSettings?: () => void;
-    needsPermissions: boolean;
-    locationServicesDisabled?: boolean;
-    loading?: boolean;
 }

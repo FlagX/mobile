@@ -2,12 +2,14 @@ import React, { FC, useCallback, useMemo } from 'react';
 import { View, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DeviceEntry from '../DeviceEntry';
-import { DeviceSelectionItemProps, DeviceSelectionProps } from 'incyclist-services';
+import { DeviceSelectionItemProps } from 'incyclist-services';
 import { textSizes } from '../../theme';
 import { useScreenLayout } from '../../hooks';
 import { Dialog } from '../Dialog';
 import { ButtonProps } from '../ButtonBar/types';
 import { ConflictStepBody } from '../ConflictStepRows';
+import { BluetoothIssueNotice } from '../BluetoothIssueNotice';
+import { DeviceSelectorProps } from './types';
 import { getConflictDialogStyle, getDeviceDialogWidth } from './utils';
 
 const DONE_LABEL = 'Done';
@@ -18,10 +20,12 @@ const DONE_LABEL = 'Done';
  * dialog until Done, or a tap outside / the back button, which both apply the choices made so far.
  * On a phone, the dialog fills the screen while it shows the step.
  */
-export const DeviceSelector: FC<DeviceSelectionProps> = ({
+export const DeviceSelector: FC<DeviceSelectorProps> = ({
   devices,
   isScanning,
   conflictStep,
+  bluetoothIssue,
+  onBluetoothAction,
   onClose,
 }) => {
     const { width: screenWidth, height: screenHeight } = useWindowDimensions();
@@ -69,6 +73,7 @@ export const DeviceSelector: FC<DeviceSelectionProps> = ({
                 <ConflictStepBody step={conflictStep} compact={compact} onChoice={conflictStep.onChoice} />
             ) : (
                 <View style={styles.modalView}>
+                    {bluetoothIssue && <BluetoothIssueNotice issue={bluetoothIssue} onAction={onBluetoothAction} />}
                     <ScrollView style={deviceListStyle}>
                         {devices.map((device) => (
                             <DeviceEntry

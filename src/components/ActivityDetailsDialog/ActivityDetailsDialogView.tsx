@@ -142,10 +142,11 @@ export const ActivityDetailsDialogView = (props: ActivityDetailsDialogViewProps)
             const max = safeNum(stats.max);
 
             if (label === 'Speed') {
+                // the service has converted the values to this unit already
                 currentDisplayUnit = converter.getUnit('speed');
-                avgValue = avg !== undefined ? (converter.convert(avg, 'speed', { from: 'km/h' })??avg).toFixed(1) : '--';
-                minValue = min !== undefined ? (converter.convert(min, 'speed', { from: 'km/h' })??min).toFixed(1) : '--';
-                maxValue = max !== undefined ? (converter.convert(max, 'speed', { from: 'km/h' })??max).toFixed(1) : '--';
+                avgValue = avg !== undefined ? avg.toFixed(1) : '--';
+                minValue = min !== undefined ? min.toFixed(1) : '--';
+                maxValue = max !== undefined ? max.toFixed(1) : '--';
             } else {
                 avgValue = avg !== undefined ? avg.toFixed(1) : '--';
                 minValue = min !== undefined ? min.toFixed(0) : '--';

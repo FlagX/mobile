@@ -98,7 +98,7 @@ export const ComputerRow = ({ row, expanded, onToggle, ...bodyProps }: ComputerR
                     <Text style={styles.name} numberOfLines={1}>{row.name}</Text>
                     <Text style={styles.subLine} numberOfLines={1}>{subLine}</Text>
                 </View>
-                <Text style={[styles.chevron, expanded && styles.chevronExpanded]}>{'>'}</Text>
+                <Text style={[styles.chevron, expanded && styles.chevronExpanded]}>›</Text>
             </TouchableOpacity>
             {expanded && <Body row={row} {...bodyProps} />}
         </View>
@@ -136,8 +136,7 @@ const styles = StyleSheet.create({
     },
     chevron: {
         color: colors.text,
-        fontSize: textSizes.normalText,
-        fontWeight: 'bold',
+        fontSize: textSizes.listEntry,
     },
     chevronExpanded: {
         transform: [{ rotate: '90deg' }],

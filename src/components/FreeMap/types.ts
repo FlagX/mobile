@@ -110,6 +110,10 @@ export interface TFreeMapProps {
     // Color customization for the current rider's own position marker, always rendered as an
     // avatar SVG (same figure as `riderMarkers`). Omit for default colors.
     markerAvatar?: AvatarConfig;
+    // Set for a map that is shown on top of another native view (e.g. Street View). Android only:
+    // two SurfaceViews are stacked in creation order, regardless of the view hierarchy, so a map
+    // created before the view below it would be hidden. A TextureView follows the view hierarchy.
+    overlay?: boolean;
 }
 
 // Internal type for MapLibre which uses [longitude, latitude]

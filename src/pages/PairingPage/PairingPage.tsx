@@ -8,6 +8,8 @@ import { PairingPageView } from './View'
 import { Platform } from 'react-native'
 import { PairingPageProps } from './types'
 import { useBlePermissionRequest } from './useBlePermissionRequest'
+import { useBluetoothAccess } from './useBluetoothAccess'
+import { useCancelRideOnBack } from './useCancelRideOnBack'
 
 
 const initialProps:PairingDisplayProps = { 
@@ -64,7 +66,9 @@ export const PairingPage = ( {forRide}:PairingPageProps) => {
 
     }, [service, logError, logEvent, onUpdate, forRide])
 
-    useBlePermissionRequest(forRide)
+    const permission = useBlePermissionRequest(forRide)
+    const onBluetoothAction = useBluetoothAccess(service, permission.request)
+    useCancelRideOnBack(forRide, props.buttons, props.helper)
 
     useUnmountEffect( ()=> {
         service.closePage()        
@@ -77,7 +81,12 @@ export const PairingPage = ( {forRide}:PairingPageProps) => {
     const showExit = Platform.OS==='android'
     return  (
     <ErrorBoundary>
-        <PairingPageView {...props} showExit={showExit} />
+        <PairingPageView
+            {...props}
+            showExit={showExit}
+            onBluetoothAction={onBluetoothAction}
+            locationPermission={permission.explaining ? permission : undefined}
+        />
     </ErrorBoundary>
     )
 

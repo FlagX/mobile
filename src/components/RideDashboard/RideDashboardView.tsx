@@ -7,6 +7,9 @@ import { METRIC_ICON, RideDashboardViewProps, getValueColor, ActivityDashboardIt
 const SEPARATOR_WIDTH = 1; // styles.separator's own width, below
 const CONTAINER_H_PADDING = 8; // styles.container's own paddingHorizontal, below — applies on both sides
 
+// The columns have fixed widths, so the values can only grow a little with the system's font size
+const MAX_FONT_SCALE = 1.15;
+
 export const RideDashboardView = ({ items, layout = 'icon-top', compact = false, workoutShoutout = null }: RideDashboardViewProps) => {
     const {width} = Dimensions.get('screen')
     const showWorkoutShoutout = !!workoutShoutout;
@@ -91,30 +94,30 @@ export const RideDashboardView = ({ items, layout = 'icon-top', compact = false,
                     <View style={[styles.metricCol, { width: currentColWidth }]}>
                         <Icon name={iconName} size={currentIconSize} color={primaryColor} />
                         <View style={styles.valueRow}>
-                            <Text style={[styles.value, { fontSize: effectiveValueSize, color: primaryColor }]}>
+                            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.value, { fontSize: effectiveValueSize, color: primaryColor }]}>
                                 {primary.value ?? '--'}
                             </Text>
                             {primary.unit && (
-                                <Text style={[styles.unit, { fontSize: unitSize }]}>
+                                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.unit, { fontSize: unitSize }]}>
                                     {primary.unit}
                                 </Text>
                             )}
                         </View>
                         {showSecondaryRow && (
                             <View style={styles.valueRow}>
-                                <Text
+                                <Text maxFontSizeMultiplier={MAX_FONT_SCALE}
                                     style={[styles.secValue, { fontSize: effectiveSecValueSize }]}
                                     numberOfLines={1}
                                 >
                                     {secondary.value ?? '--'}
                                 </Text>
                                 {secondary.unit && (
-                                    <Text style={[styles.secUnit, { fontSize: secUnitSize }]} numberOfLines={1}>
+                                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.secUnit, { fontSize: secUnitSize }]} numberOfLines={1}>
                                         {secondary.unit}
                                     </Text>
                                 )}
                                 {secondary.label && (
-                                    <Text style={[styles.secUnit, { fontSize: secUnitSize }]} numberOfLines={1}>
+                                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.secUnit, { fontSize: secUnitSize }]} numberOfLines={1}>
                                         {secondary.label}
                                     </Text>
                                 )}
@@ -131,27 +134,27 @@ export const RideDashboardView = ({ items, layout = 'icon-top', compact = false,
                         <Icon name={iconName} size={currentIconSize} color={primaryColor} />
                         <View style={styles.valueStack}>
                             <View style={styles.valueRow}>
-                                <Text style={[styles.value, { fontSize: effectiveValueSize, color: primaryColor }]}>
+                                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.value, { fontSize: effectiveValueSize, color: primaryColor }]}>
                                     {primary.value ?? '--'}
                                 </Text>
                                 {primary.unit && (
-                                    <Text style={[styles.unit, { fontSize: unitSize }]}>
+                                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.unit, { fontSize: unitSize }]}>
                                         {primary.unit}
                                     </Text>
                                 )}
                             </View>
                             {showSecondaryRow && (
                                 <View style={styles.valueRow}>
-                                    <Text style={[styles.secValue, { fontSize: secValueSize }]}>
+                                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.secValue, { fontSize: secValueSize }]}>
                                         {secondary.value ?? '--'}
                                     </Text>
                                     {secondary.unit && (
-                                        <Text style={[styles.secUnit, { fontSize: secUnitSize }]}>
+                                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.secUnit, { fontSize: secUnitSize }]}>
                                             {secondary.unit}
                                         </Text>
                                     )}
                                     {secondary.label && (
-                                        <Text style={[styles.secUnit, { fontSize: secUnitSize }]}>
+                                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.secUnit, { fontSize: secUnitSize }]}>
                                             {secondary.label}
                                         </Text>
                                     )}
@@ -208,7 +211,7 @@ const WorkoutShoutoutLine = ({
     numberOfLines: number
 }) => (
     <View testID="workout-shoutout" style={[styles.shoutout, { width, alignSelf: 'center' }]}>
-        <Text style={[styles.shoutoutText, { fontSize }]} numberOfLines={numberOfLines}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.shoutoutText, { fontSize }]} numberOfLines={numberOfLines}>
             {line.text}
         </Text>
     </View>

@@ -10,7 +10,7 @@ import {
 import { useLogging, useUnmountEffect, useScreenLayout } from '../../hooks';
 import { useScheduledWorkoutPrompt } from '../../hooks/workouts';
 import { RoutesPageView } from './View';
-import { ErrorBoundary, MainBackground, RouteDetailsDialog, RouteImportDialog, ScheduledWorkoutPromptModal } from '../../components';
+import { ErrorBoundary, RouteDetailsDialog, RouteImportDialog, ScheduledWorkoutPromptModal } from '../../components';
 import { navigate } from '../../services';
 
 
@@ -172,13 +172,10 @@ export const RoutesPage = () => {
         navigate(page)
     },[])
 
-    if (!refObserver.current) {
-        return <MainBackground />;
-    }
-
     return (
         <ErrorBoundary>
             <PageView
+                initializing={!refObserver.current}
                 loading={props.loading}
                 synchronizing={props.synchronizing ?? false}
                 routes={(props.routes as RouteItemProps[]) ?? []}
