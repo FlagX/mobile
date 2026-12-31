@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity, Platform, ScrollView } from 'react-native'
+import { isTV } from '../../bindings/appInfo/channel'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { InterfaceDisplayProps } from 'incyclist-services'
 
@@ -9,10 +10,11 @@ import {
     PairingConflictDialog, PairingHelperPanel, PairingStatusLine,
 } from '../../components'
 import { BleInterfaceSettings } from '../../components/BleInterfaceSettings'
+import { LocationPermissionDialog } from '../../components/LocationPermissionDialog'
 import { useScreenLayout } from '../../hooks'
 import ExitIcon from '../../assets/icons/exit.svg'
 import type { PairingPageViewProps } from './types'
-import { getLocationOffStatus, getStatusLinkHandler, getTvButtons } from './utils'
+import { getStatusLinkHandler, getTvButtons } from './utils'
 
 // the helper panel's width beside the tiles
 const PANEL_WIDTH_PHONE = 300
@@ -22,15 +24,15 @@ const PANEL_WIDTH_TABLET = 320
 const PANEL_TOP_CLEARANCE = 56
 
 export const PairingPageView = (props: PairingPageViewProps) => {
-    const { deviceSelection, onExit, helper, interfaces, capabilities, pendingConflict, locationOff, onOpenLocationSettings } = props
-    const locationStatus = locationOff ? getLocationOffStatus(props.status, interfaces) : undefined
-    const status = locationStatus ?? props.status
+    const { status, deviceSelection, onExit, helper, interfaces, capabilities, pendingConflict, onBluetoothAction, locationPermission } = props
     const compact = useScreenLayout() === 'compact'
     const panelLayout = compact ? 'phone' : 'tablet'
     const { left, right } = useSafeAreaInsets()
 
-    const statusLink = useMemo(() => getStatusLinkHandler(status, helper, interfaces), [status, helper, interfaces])
-    const onStatusLink = locationStatus ? onOpenLocationSettings : statusLink
+    const onStatusLink = useMemo(
+        () => getStatusLinkHandler(status, helper, interfaces, onBluetoothAction),
+        [status, helper, interfaces, onBluetoothAction]
+    )
 
     const helperOpen = helper !== undefined && helper.phase !== 'hidden'
     // on a TV, closing the helper returns the focus to the link that opened it - only then, not each time
@@ -41,7 +43,7 @@ export const PairingPageView = (props: PairingPageViewProps) => {
         refHelperWasOpen.current = helperOpen
     }, [helperOpen])
 
-    const buttons = useMemo(() => Platform.isTV ? getTvButtons(props.buttons) : props.buttons, [props.buttons])
+    const buttons = useMemo(() => isTV() ? getTvButtons(props.buttons) : props.buttons, [props.buttons])
 
     // on a phone, the helper's panel leaves too little room for tiles: the required row becomes status bars
     const showBars = helperOpen && compact
@@ -53,7 +55,7 @@ export const PairingPageView = (props: PairingPageViewProps) => {
     return (
         <View style={styles.container}>
             <MainBackground>
-                {deviceSelection && <DeviceSelector {...deviceSelection} />}
+                {deviceSelection && <DeviceSelector {...deviceSelection} onBluetoothAction={onBluetoothAction} />}
                 {/* the page service only gives a conflict while the helper and the device lists are closed */}
                 {pendingConflict && <PairingConflictDialog conflict={pendingConflict} />}
 
@@ -82,8 +84,8 @@ export const PairingPageView = (props: PairingPageViewProps) => {
                                 <PairingStatusLine
                                     status={status}
                                     variant={compact ? 'short' : 'full'}
-                                    // the helper beside it doesn't know about Location, so the link stays
-                                    stateOnly={showBars && !locationStatus}
+                                    // the helper beside it can't solve a Bluetooth issue, so that link stays
+                                    stateOnly={showBars && !status.action}
                                     onLinkPress={onStatusLink}
                                     focusLink={helperJustClosed}
                                 />
@@ -119,7 +121,11 @@ export const PairingPageView = (props: PairingPageViewProps) => {
                     </TouchableOpacity>
                 )}
 
-                {props.showInterfaceSettings === 'ble' && Platform.OS !== 'web' && <BleInterfaceSettings />}
+                {props.showInterfaceSettings === 'ble' && Platform.OS !== 'web' && onBluetoothAction && (
+                    <BleInterfaceSettings onAction={onBluetoothAction} />
+                )}
+                {/* last: it can be asked for from the dialogs above */}
+                {locationPermission && <LocationPermissionDialog {...locationPermission} />}
             </MainBackground>
         </View>
     )
@@ -151,8 +157,8 @@ const styles = StyleSheet.create({
     interfaceOverlay: {
         position: 'absolute',
         // on a TV, everything is larger: further up, the icons stay clear of the tiles
-        top: Platform.isTV ? 0 : 20,
-        right: Platform.isTV ? 8 : 20,
+        top: isTV() ? 0 : 20,
+        right: isTV() ? 8 : 20,
         flexDirection: 'row', // Icons will sit side-by-side
         zIndex: 999, // Ensures it floats above MainBackground children
         alignItems: 'flex-start',

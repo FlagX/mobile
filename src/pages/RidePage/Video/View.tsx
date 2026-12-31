@@ -25,6 +25,7 @@ import { useElevationGraphScales } from '../../../hooks/render/useElevationGraph
 import { useRouteOnlyRideGeometry } from '../hooks/useRouteOnlyRideGeometry';
 import { RideBottomBarAndMenu } from '../components/RideBottomBarAndMenu';
 import { AutosaveNotice } from '../components/AutosaveNotice';
+import { SlowConnectionNotice } from '../components/SlowConnectionNotice';
 import { createSharedRideViewStyles } from './sharedRideViewStyles';
 import { getGestureHintContent } from '../gestureHintContent';
 import { getSwipeToast } from '../swipeToast';
@@ -141,8 +142,8 @@ export const VideoRidePageView = (props: VideoRidePageViewProps) => {
     // Shared with Workout/View.tsx (getGestureHintContent()) - null when there's nothing useful
     // to teach (loadButtonMode==='hidden' with no workout attached, up/down has no effect at all).
     const gestureHintContent = useMemo(
-        () => getGestureHintContent({ workoutAttached, loadButtonMode, loadIncrementPct, swipesLocked: swipeLock?.locked }),
-        [workoutAttached, loadButtonMode, loadIncrementPct, swipeLock?.locked]
+        () => getGestureHintContent({ workoutAttached, loadButtonMode, loadIncrementPct, swipesLocked: swipeLock?.locked, remoteControls: gestureHint?.remoteControls }),
+        [workoutAttached, loadButtonMode, loadIncrementPct, swipeLock?.locked, gestureHint?.remoteControls]
     );
 
     // Same visibility condition the existing Map Overlay below already uses (unchanged) — reused
@@ -334,6 +335,7 @@ export const VideoRidePageView = (props: VideoRidePageViewProps) => {
             {!startOverlayProps && <RideSwipeFeedback visible={swipeToast.visible} message={swipeToast.message} onUndo={swipeToast.onUndo} undoKey={swipeToast.undoKey} />}
 
             {!startOverlayProps && <AutosaveNotice displayProps={displayProps} />}
+            {!startOverlayProps && <SlowConnectionNotice displayProps={displayProps} />}
 
             {/* Sequenced strictly after StartRideDisplay clears, never alongside it - matches
                 Workout/View.tsx. Visibility is entirely owned by RidePageService's gestureHint

@@ -1,5 +1,6 @@
 import React, { PropsWithChildren, useCallback, useRef, useState } from 'react'
 import { View, Text, TouchableOpacity, Pressable, StyleSheet, Switch, Platform, findNodeHandle, useWindowDimensions } from 'react-native'
+import { isTV } from '../../bindings/appInfo/channel'
 import { colors } from '../../theme'
 import { useLogging } from '../../hooks'
 
@@ -24,7 +25,7 @@ interface CapabilityTileProps extends CapabilityDisplayProps {
 }
 
 // The size with the larger text. A TV is read from further away, so it keeps that size a bit longer
-const LARGE_TILE_MIN_HEIGHT = Platform.isTV ? 135 : 150
+const LARGE_TILE_MIN_HEIGHT = isTV() ? 135 : 150
 
 export const CapabilityTile = ( props:PropsWithChildren<CapabilityTileProps>) => {
 
@@ -99,15 +100,15 @@ const useSwitchFocus = () => {
     const refPressed = useRef(false)
 
     const onTileRef = useCallback((node: NativeView | null) => {
-        if (Platform.isTV) setTileTag(getTag(node))
+        if (isTV()) setTileTag(getTag(node))
     }, [])
     const onSwitchRef = useCallback((node: NativeView | null) => {
-        if (!Platform.isTV) return
+        if (!isTV()) return
         setSwitchTag(getTag(node))
         if (node) refPressed.current = false
     }, [])
     const onSwitchPressed = useCallback(() => {
-        refPressed.current = Platform.isTV
+        refPressed.current = isTV()
     }, [])
 
     return { tileTag, switchTag, focusSwitch: refPressed.current || undefined, onTileRef, onSwitchRef, onSwitchPressed }

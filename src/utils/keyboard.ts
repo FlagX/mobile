@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import type { KeyboardTypeOptions } from 'react-native';
+import { isTV } from '../bindings/appInfo/channel';
 
 /**
  * Android 11. Below it, React Native detects the keyboard on the activity's window only, while
@@ -35,5 +36,5 @@ export const editTextInPlace = (): boolean => {
  * @param decimals - whether the value may have decimals
  */
 export const numberKeyboardType = (decimals: boolean): KeyboardTypeOptions => {
-    return Platform.isTV && decimals ? 'default' : 'numeric';
+    return isTV() && decimals ? 'default' : 'numeric';
 };

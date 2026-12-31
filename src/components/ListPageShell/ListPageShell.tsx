@@ -1,5 +1,6 @@
 import React from 'react';
-import { Platform, View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
+import { isTV } from '../../bindings/appInfo/channel';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MainBackground } from '../MainBackground';
 import { NavigationBar } from '../NavigationBar';
@@ -32,7 +33,7 @@ export const ListPageShell = ({
     const sidePadding = { paddingLeft: left, paddingRight: right };
     // Nothing covers the bar on a TV, and its items are far enough from the edges: it keeps the full
     // width there, and only the content below has the margin.
-    const fullWidthBar = Platform.isTV && compact;
+    const fullWidthBar = isTV() && compact;
 
     return (
     <MainBackground>

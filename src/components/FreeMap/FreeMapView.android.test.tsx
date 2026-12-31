@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, waitFor } from '@testing-library/react-native';
-import { ViewAnnotation } from '@maplibre/maplibre-react-native';
+import { Map, ViewAnnotation } from '@maplibre/maplibre-react-native';
 import { FreeMapView } from './FreeMapView.android';
 import { RiderAvatarMarker } from './RiderAvatarMarker';
 import { FreeMapViewProps } from './types';
@@ -34,6 +34,17 @@ beforeEach(() => {
 });
 
 describe('FreeMapView.android', () => {
+    it.each([
+        { overlay: true, androidView: 'texture' },
+        { overlay: undefined, androidView: 'surface' },
+    ])('uses a $androidView view when overlay is $overlay', async ({ overlay, androidView }) => {
+        const { UNSAFE_root } = render(<FreeMapView {...baseProps} overlay={overlay} />);
+
+        await waitFor(() => {
+            expect(UNSAFE_root.findByType(Map).props.androidView).toBe(androidView);
+        });
+    });
+
     it('renders the current-rider marker unchanged when no previous riders are given', async () => {
         const { UNSAFE_root } = render(
             <FreeMapView {...baseProps} markerCoordinate={[13.405, 52.52]} />

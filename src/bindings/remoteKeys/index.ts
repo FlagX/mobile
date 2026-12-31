@@ -1,4 +1,5 @@
-import { NativeModules, Platform } from 'react-native';
+import { NativeModules } from 'react-native';
+import { isTV } from '../appInfo/channel';
 
 interface RemoteKeysModule {
     setCaptureDirectionKeys: (enabled: boolean) => void;
@@ -18,4 +19,4 @@ export const getRemoteKeysModule = (): RemoteKeysModule | undefined => {
  * or lock buttons on the screen: on a TV with an older binary, the keys do nothing but move the
  * focus, so the buttons have to stay.
  */
-export const hasRemoteKeys = (): boolean => Platform.isTV && !!getRemoteKeysModule();
+export const hasRemoteKeys = (): boolean => isTV() && !!getRemoteKeysModule();

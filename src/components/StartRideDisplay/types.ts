@@ -21,7 +21,7 @@ export type StartCancelReason = {
 export type StartPhase = 'devices' | 'content' | 'ready'
 export type StartDeviceState = 'starting' | 'reconnecting' | 'uploading' | 'started' | 'not-connected' | 'failed' | 'ignored'
 export type StartContentInfo = {
-    kind: 'video' | 'map' | 'satellite' | 'streetview'
+    kind: 'video' | 'map' | 'satellite' | 'streetview' | 'world'
     label: string
     state: 'waiting' | 'loading' | 'ready' | 'unavailable' | 'failed'
     progress?: { convertPct?: number, convertSeconds?: number }

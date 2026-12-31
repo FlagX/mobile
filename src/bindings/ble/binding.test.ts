@@ -15,6 +15,7 @@ jest.mock('react-native-ble-manager', () => ({
         start: jest.fn(),
         scan: jest.fn(),
         stopScan: jest.fn(),
+        enableBluetooth: jest.fn(),
     },
 }))
 
@@ -24,6 +25,7 @@ jest.mock('../../services', () => ({
     PermissionService: jest.fn().mockImplementation(() => ({
         hasBlePermission: jest.fn().mockResolvedValue(true),
         hasLocationServicesEnabled: () => mockLocation(),
+        getBleAccessInfo: async () => ({ locationOff: !(await mockLocation()) }),
     })),
 }))
 
@@ -340,5 +342,43 @@ describe('BleBindingRN scan started with Location off', () => {
         mockLocation.mockResolvedValue(true)
         bleManager.scan.mockRejectedValue(new Error('scan failed'))
         await expect(binding.initializeAuthorization()).resolves.toBeUndefined()
+    })
+})
+
+describe('BleBindingRN access', () => {
+
+    let binding: BleBindingRN
+
+    beforeEach(() => {
+        jest.clearAllMocks()
+        bleManager.checkState.mockResolvedValue('on' as any)
+        binding = new BleBindingRN()
+    })
+
+    afterEach(() => {
+        mockLocation.mockResolvedValue(true)
+    })
+
+    test('is known before a listener is told that it was checked', async () => {
+        const seen: unknown[] = []
+        binding.on('access-checked', () => seen.push(binding.accessInfo?.locationOff))
+
+        mockLocation.mockResolvedValue(false)
+        await binding.initializeAuthorization()
+        mockLocation.mockResolvedValue(true)
+        await binding.refreshAccess()
+
+        expect(seen).toEqual([true, false])
+    })
+
+    test('turnOn: only asks for another way if the system could not ask', async () => {
+        bleManager.enableBluetooth.mockResolvedValueOnce(undefined as any)
+        await expect(binding.turnOn()).resolves.toBe(true)
+
+        bleManager.enableBluetooth.mockRejectedValueOnce('User refused to enable')
+        await expect(binding.turnOn()).resolves.toBe(true)
+
+        bleManager.enableBluetooth.mockRejectedValueOnce('Current activity not available')
+        await expect(binding.turnOn()).resolves.toBe(false)
     })
 })

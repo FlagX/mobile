@@ -10,11 +10,10 @@ import {
     Pressable,
     ScrollView,
     LayoutChangeEvent,
-    Platform,
 } from 'react-native';
+import { isTV } from '../../bindings/appInfo/channel';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RideMenuAction, RideMenuViewProps } from './types';
-import { hasRemoteKeys } from '../../bindings/remoteKeys';
 import { colors, textSizes } from '../../theme';
 import { useScreenLayout, useIsTablet, useLogging } from '../../hooks';
 import { Icon } from '../Icon';
@@ -59,7 +58,7 @@ const TABLET_MAX_PANEL_WIDTH = 420;
 const getPanelTopStyle = (isCompact: boolean, topInset?: number) =>
     isCompact && topInset ? { top: topInset } : undefined;
 
-const getTvStyles = (): Partial<typeof tvStyles> => (Platform.isTV ? tvStyles : {});
+const getTvStyles = (): Partial<typeof tvStyles> => (isTV() ? tvStyles : {});
 
 // The tiles in rows of two; the last row has one if their number is odd
 const getTilePairs = (workout: boolean, onWorkoutSettings: () => void, extraActions: RideMenuAction[]) => {
@@ -277,7 +276,7 @@ export const RideMenuView = ({
                 accessibilityLabel={accessibilityLabel ?? label}
                 style={({ pressed }) => [
                     styles.menuTile,
-                    Platform.isTV && styles.menuTileTv,
+                    isTV() && styles.menuTileTv,
                     pressed && !disabled && styles.menuItemPressed,
                 ]}
             >
@@ -385,8 +384,8 @@ export const RideMenuView = ({
         >
             <TouchableWithoutFeedback
                 onPress={onClose}
-                focusable={!Platform.isTV}
-                accessible={!Platform.isTV}
+                focusable={!isTV()}
+                accessible={!isTV()}
                 disabled={!backdropPointerEvents}
             >
                 <View
@@ -416,7 +415,7 @@ export const RideMenuView = ({
                     <ScrollView
                         contentContainerStyle={[styles.contentScroll, tv.contentScroll]}
                         // nothing else tells the user of a remote that there are more entries below
-                        persistentScrollbar={Platform.isTV}
+                        persistentScrollbar={isTV()}
                     >
                         {workout && renderMenuRow('Step',
                             { icon: 'chevron-left', label: 'Step Back', onPress: onStepBack, disabled: !canStepBack },
@@ -468,8 +467,7 @@ export const RideMenuView = ({
                             showRideSettings ? { label: 'Ride Settings', onPress: onRideSettings } : undefined
                         )}
                         {tilePairs.map(([left, right]) => renderTileRow(left.label, left, right))}
-                        {/* a TV has no swipes, and the lock doesn't apply to the remote */}
-                        {swipeLock && !hasRemoteKeys() && renderSwipeLockRow(swipeLock.locked)}
+                        {swipeLock && renderSwipeLockRow(swipeLock.locked)}
                         {extraActions.filter(action => action.final).map(renderFinalAction)}
                     </ScrollView>
                 </View>

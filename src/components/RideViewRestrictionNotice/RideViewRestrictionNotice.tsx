@@ -12,7 +12,6 @@ import { RideViewRestrictionNoticeComponentProps } from './types';
 const DISMISS_AFTER = 12000;
 const PHONE_WIDTH = '80%';
 const TABLET_WIDTH = '90%';
-const TV_HINT = 'Details and settings: press OK for the menu, then Ride Settings.';
 
 /**
  * In-ride notice that explains why the Map is shown instead of Street View/Satellite View,
@@ -76,6 +75,7 @@ export const RideViewRestrictionNotice = ({ notice, onAction, onClose }: RideVie
         return null;
     }
 
+    const remoteHint = hasRemoteKeys() ? notice.remoteHint : undefined;
     const toastStyle = { width: isTablet ? TABLET_WIDTH : PHONE_WIDTH } as const;
 
     return (
@@ -83,7 +83,7 @@ export const RideViewRestrictionNotice = ({ notice, onAction, onClose }: RideVie
             <View style={[styles.toast, toastStyle]}>
                 <View style={styles.content}>
                     {notice.text ? <Text style={styles.text}>{notice.text}</Text> : null}
-                    {hasRemoteKeys() ? <Text style={styles.tvHint}>{TV_HINT}</Text> : (
+                    {remoteHint ? <Text style={styles.tvHint}>{remoteHint}</Text> : (
                         <View style={styles.actions}>
                             {notice.actions.map((action) => (
                                 <NoticeAction key={action.id} id={action.id} label={action.label} onAction={onAction} />
@@ -91,7 +91,7 @@ export const RideViewRestrictionNotice = ({ notice, onAction, onClose }: RideVie
                         </View>
                     )}
                 </View>
-                {!hasRemoteKeys() && (
+                {!remoteHint && (
                     <Pressable
                         accessibilityRole="button"
                         accessibilityLabel="Close"

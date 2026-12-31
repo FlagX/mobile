@@ -71,7 +71,7 @@ export interface RideMenuViewProps {
     onDecreaseLoadBig?: () => void;
     // Opens WorkoutSettingsDialog (session 5.10) - load-increment editing, gated by `workout`.
     onWorkoutSettings?: () => void;
-    // Entries for what is a button on the ride screen elsewhere (TV only, see getTvActions)
+    // Entries for what is a button on the ride screen elsewhere (menuProps.actions, TV only)
     extraActions?: RideMenuAction[];
 
     // Whether the Ride Settings (Ride View selector) tile applies - false only for a route-less

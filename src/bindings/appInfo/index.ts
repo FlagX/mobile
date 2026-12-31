@@ -8,6 +8,10 @@ import DefaultPreference from 'react-native-default-preference';
 import settings from '@settings';
 import { EventLogger } from 'gd-eventlog';
 import { hasNativeFeature } from '../nativeCapabilities';
+import { getChannel } from './channel';
+import type { AppChannel } from './channel';
+
+export { getChannel, isTV } from './channel';
 
 const logError = (err: any, fn: string): void => {
     try {
@@ -29,10 +33,6 @@ export const getOS = () => {
         return {platform: 'unknown', arch, release: ''};
     }
 };
-
-export const getChannel = ():AppChannel=> {
-    return 'mobile' as AppChannel
-}
 
 /**
  * The real installed native app version - the single place this value is defined.
@@ -65,8 +65,6 @@ export const getAppInfo = () => {
         return {version:'', name:'', appDir:'', tempDir:''};
     }
 };
-
-type AppChannel = 'desktop' | 'mobile' | 'web' | 'tv' | 'backend';
 
 let activeVersion:string|undefined|null;
 let session:string|undefined;

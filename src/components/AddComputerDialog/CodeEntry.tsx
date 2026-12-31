@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Platform, View, Text, TextInput, TouchableWithoutFeedback, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableWithoutFeedback, StyleSheet } from 'react-native';
+import { isTV } from '../../bindings/appInfo/channel';
 import { colors, textSizes } from '../../theme';
 
 const CODE_LENGTH = 6;
@@ -26,7 +27,7 @@ export const CodeEntry = ({ compact, onSubmit }: CodeEntryProps) => {
     const digitStyle = compact ? styles.digitPhone : styles.digitTablet;
 
     return (
-        <TouchableWithoutFeedback onPress={handleFocus} accessible={false} focusable={!Platform.isTV}>
+        <TouchableWithoutFeedback onPress={handleFocus} accessible={false} focusable={!isTV()}>
             <View style={styles.row}>
                 {Array.from({ length: CODE_LENGTH }, (_, i) => (
                     <View key={`box-${i}`} style={[styles.box, boxStyle, i === value.length && styles.boxActive]}>
@@ -35,14 +36,14 @@ export const CodeEntry = ({ compact, onSubmit }: CodeEntryProps) => {
                 ))}
                 <TextInput
                     ref={refInput}
-                    style={Platform.isTV ? styles.overlay : styles.hidden}
+                    style={isTV() ? styles.overlay : styles.hidden}
                     value={value}
                     onChangeText={handleChange}
                     keyboardType="number-pad"
                     maxLength={CODE_LENGTH}
                     autoFocus={true}
                     // autoFocus alone has no effect on a TV: the focus stayed on the ScrollView around it
-                    onLayout={Platform.isTV ? handleFocus : undefined}
+                    onLayout={isTV() ? handleFocus : undefined}
                     caretHidden={true}
                     accessibilityLabel="6-digit code"
                     textContentType="oneTimeCode"

@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import { View, StyleSheet, ActivityIndicator, TouchableOpacity, Text, Platform, findNodeHandle } from 'react-native';
+import { View, StyleSheet, ActivityIndicator, TouchableOpacity, Text, findNodeHandle } from 'react-native';
+import { isTV } from '../../bindings/appInfo/channel';
 import { WorkoutListContentProps } from 'incyclist-services';
 import { ListPageShell, TNavigationItem, WorkoutsTable } from '../../components';
 import { Icon } from '../../components/Icon';
@@ -58,7 +59,7 @@ export const WorkoutListView = ({ data, onNavigate, onImport, onSelectGroup }: W
                     data={data}
                     compact={compact}
                     onSelectGroup={onSelectGroup}
-                    groupsNextFocusRight={Platform.isTV ? importTag : undefined}
+                    groupsNextFocusRight={isTV() ? importTag : undefined}
                 />
             )}
         </ListPageShell>
