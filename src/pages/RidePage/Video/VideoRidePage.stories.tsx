@@ -260,3 +260,22 @@ export const WorkoutOverlayFallback: Story = {
         viewport: { defaultViewport: 's23Ultra' },
     },
 };
+
+// not part of the type of the installed incyclist-services version yet
+const slowConnection = { slowConnectionNotice: { ts: 1 } } as object;
+
+/** The video can not keep up with the rider: the notice above the elevation profile disappears after 12s. */
+export const SlowConnection: Story = {
+    args: {
+        ...ActiveRide.args,
+        displayProps: { ...ActiveRide.args!.displayProps!, ...slowConnection },
+    },
+};
+
+/** The notice does not cover the workout. */
+export const SlowConnectionWorkout: Story = {
+    args: {
+        ...WorkoutOverlayActive.args,
+        displayProps: { ...WorkoutOverlayActive.args!.displayProps!, workoutAttached: true, ...slowConnection },
+    },
+};

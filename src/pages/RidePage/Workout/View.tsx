@@ -116,8 +116,8 @@ export const WorkoutRidePageView = (props: WorkoutRidePageViewProps) => {
     // copy can't drift apart for what is, per mode, the exact same swipe behaviour. A Workout ride
     // always has a workout attached, so this always resolves to the "workoutAttached" content.
     const gestureHintContent = useMemo(
-        () => getGestureHintContent({ workoutAttached: true, loadIncrementPct, swipesLocked: swipeLock?.locked }),
-        [loadIncrementPct, swipeLock?.locked]
+        () => getGestureHintContent({ workoutAttached: true, loadIncrementPct, swipesLocked: swipeLock?.locked, remoteControls: gestureHint?.remoteControls }),
+        [loadIncrementPct, swipeLock?.locked, gestureHint?.remoteControls]
     );
 
     // Measured, not analytically budgeted — unlike the 4.2 Storybook prototype (whose fixed-dp

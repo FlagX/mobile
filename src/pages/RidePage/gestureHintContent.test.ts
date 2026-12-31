@@ -79,41 +79,22 @@ describe('getGestureHintContent', () => {
     });
 
     describe('on a TV', () => {
-        beforeEach(() => {
-            jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(true);
-        });
+        const remoteControls = { message: 'Start', legendIntro: 'Use the keys of your remote:', legend: [{ symbol: 'OK', label: 'Menu', description: 'Press OK' }] };
+        const props = { workoutAttached: true, loadButtonMode: 'power' as const, loadIncrementPct: 1, remoteControls };
 
         afterEach(() => {
             jest.restoreAllMocks();
         });
 
-        test('names the remote\'s arrow keys instead of swipes', () => {
-            const content = getGestureHintContent({ workoutAttached: true, loadButtonMode: 'power', loadIncrementPct: 1 });
-
-            expect(content?.legendIntro).toBe('Use the arrow keys of your remote to control your workout:');
-            expect(content?.legend[0].description).toMatch(/^Press left or right/);
-            expect(content?.legend[1].description).toMatch(/^Press up or down/);
+        test('shows the keys of the remote, as provided by the service', () => {
+            jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(true);
+            expect(getGestureHintContent(props)).toBe(remoteControls);
+            expect(getGestureHintContent({ ...props, workoutAttached: false, loadButtonMode: 'hidden' })).toBe(remoteControls);
         });
 
-        test('keeps the legend when swipes are locked, as the lock does not apply to the keys', () => {
-            const content = getGestureHintContent({ workoutAttached: true, loadButtonMode: 'power', loadIncrementPct: 1, swipesLocked: true });
-
-            expect(content?.legend).toHaveLength(5);
-        });
-
-        test('no workout, load can not be changed: still names the keys for the menu and for pausing', () => {
-            for (const loadButtonMode of ['hidden', undefined] as const) {
-                const content = getGestureHintContent({ workoutAttached: false, loadButtonMode, loadIncrementPct: 1 });
-
-                expect(content?.message).toBe('Start pedalling to start your ride');
-                expect(content?.legend.map(item => item.symbol)).toEqual(['OK', 'Play/Pause']);
-            }
-        });
-
-        test('names the keys for the menu, for undo and for pausing', () => {
-            const content = getGestureHintContent({ workoutAttached: false, loadButtonMode: 'power', loadIncrementPct: 1 });
-
-            expect(content?.legend.slice(2).map(item => item.symbol)).toEqual(['OK', 'Back', 'Play/Pause']);
+        test('does not explain the keys if the installed app does not report them', () => {
+            jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(false);
+            expect(getGestureHintContent(props)?.legendIntro).toContain('Swipe');
         });
     });
 });

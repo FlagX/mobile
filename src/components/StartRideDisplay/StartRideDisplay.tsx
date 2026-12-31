@@ -1,7 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import { Dialog } from '../../components/Dialog';
-import { hasRemoteKeys } from '../../bindings/remoteKeys';
 import { colors, textSizes } from '../../theme';
 import { useScreenLayout, useWhyDidYouRender } from '../../hooks';
 import { PhasedStartContent, ContentRowInfo } from './PhasedStartContent';
@@ -217,7 +216,7 @@ export const StartRideDisplay = (props: StartRideDisplayProps) => {
                 onIgnoreDevice={onIgnoreDevice}
             />
             {/* provided by the ride page instead of the swipe legend, while the swipes are locked */}
-            {props.gestureLegend === 'locked' && !hasRemoteKeys() && (
+            {props.gestureLegend === 'locked' && (
                 <Text style={styles.lockedReminder} testID="swipes-locked-reminder">{SWIPES_LOCKED_REMINDER}</Text>
             )}
         </Dialog>

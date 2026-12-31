@@ -10,7 +10,7 @@ it without an error. Check it on a TV (Android TV, Google TV or Fire TV), with t
 
 - after a React Native, `react-native-video` or map library update
 - after a change to `DpadNavigation.kt` or `FocusTarget.kt`
-- after enabling `enableProguardInReleaseBuilds` (then with a release build)
+- after changing `proguard-rules.pro` (with a dev or release build: R8 shrinks both, but not a debug build)
 
 Which view a key moves to is unit tested: `cd android && ./gradlew :app:testDebugUnitTest`
 

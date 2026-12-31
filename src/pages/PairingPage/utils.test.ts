@@ -71,3 +71,11 @@ describe('getTvButtons', () => {
         expect(key(nothingFound![2])).toBe(key(searching![1]))
     })
 })
+
+describe('getStatusLinkHandler for a Bluetooth issue', () => {
+    it('solves the issue instead of opening the settings or the helper', () => {
+        const onAction = jest.fn()
+        getStatusLinkHandler({ ...status('S1b', 'Allow'), action: 'request-permission' }, undefined, [], onAction)?.()
+        expect(onAction).toHaveBeenCalledWith('request-permission')
+    })
+})

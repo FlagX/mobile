@@ -36,4 +36,11 @@ describe('VideoView', () => {
         const rnProps = (RNVideo as unknown as jest.Mock).mock.calls[0][0];
         expect(rnProps.bufferConfig).toEqual({ bufferForPlaybackMs: 1000 });
     });
+
+    test('keeps the video playing while another app plays sound', () => {
+        render(<VideoView {...props} />);
+
+        const rnProps = (RNVideo as unknown as jest.Mock).mock.calls.at(-1)[0];
+        expect(rnProps.disableFocus).toBe(true);
+    });
 });

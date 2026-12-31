@@ -14,6 +14,7 @@ import {
     findNodeHandle,
     BackHandler
 } from 'react-native';
+import { isTV } from '../../bindings/appInfo/channel';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import { SettingsSlideInProps } from './types';
@@ -69,7 +70,7 @@ export const SettingsSlideIn = ({
     const totalSize = isCompact ? rawScreenHeight : (stripSize + panelWidth);
     const { bottom: bottomInset, left, right } = useSafeAreaInsets();
     // on a TV, the shell doesn't inset the bar this panel is mounted in (see ListPageShell)
-    const sidePadding = Platform.isTV ? { paddingLeft: left, paddingRight: right } : undefined;
+    const sidePadding = isTV() ? { paddingLeft: left, paddingRight: right } : undefined;
     const compactRowHeight = isCompact
         ? computeCompactRowHeight(
             rawScreenHeight - stripSize - bottomInset - 2 * LIST_VERTICAL_PADDING,
@@ -169,7 +170,7 @@ export const SettingsSlideIn = ({
             testID="settings-slide-in"
         >
             {/* Backdrop */}
-            <TouchableWithoutFeedback onPress={onClose} focusable={!Platform.isTV} accessible={!Platform.isTV}>
+            <TouchableWithoutFeedback onPress={onClose} focusable={!isTV()} accessible={!isTV()}>
                 <View 
                     style={[styles.backdrop, { opacity: backdropOpacity }]} 
                     pointerEvents={backdropPointerEvents} 
@@ -190,8 +191,8 @@ export const SettingsSlideIn = ({
                     onPress={onClose} 
                     // the remote closes the panel with Back; elsewhere this is the way to close it
                     // with a screen reader
-                    focusable={!Platform.isTV}
-                    accessible={!Platform.isTV}
+                    focusable={!isTV()}
+                    accessible={!isTV()}
                     accessibilityRole="button"
                     accessibilityLabel="Close settings"
                     style={[styles.stripZone, dynamicStripStyle]} 
@@ -212,8 +213,8 @@ export const SettingsSlideIn = ({
                             <TouchableOpacity
                                 key={section.label}
                                 ref={index === sections.length - 1 ? onLastRowRef : undefined}
-                                hasTVPreferredFocus={Platform.isTV && visible && index === 0}
-                                nextFocusDown={Platform.isTV && index === sections.length - 1 ? lastRowTag : undefined}
+                                hasTVPreferredFocus={isTV() && visible && index === 0}
+                                nextFocusDown={isTV() && index === sections.length - 1 ? lastRowTag : undefined}
                                 style={compactRowHeight === undefined
                                     ? styles.row
                                     : [styles.row, styles.rowCompact, { height: compactRowHeight }]}

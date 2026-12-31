@@ -2,14 +2,12 @@ import React, { useCallback } from 'react';
 import { Pressable, Text, StyleSheet } from 'react-native';
 import { SwipeLockChipProps } from './types';
 import { getChipLabel } from './utils';
-import { hasRemoteKeys } from '../../bindings/remoteKeys';
 import { colors, textSizes } from '../../theme';
 import { useLogging } from '../../hooks';
 
 /**
  * Reminder that the ride swipes are locked, shown next to the menu button while locked.
  * Tapping it opens the Ride Menu, where the lock can be switched off.
- * Not shown on a TV: it has no swipes to lock.
  */
 export const SwipeLockChip = ({ compact, detail, onPress }: SwipeLockChipProps) => {
     const { logEvent } = useLogging('SwipeLockChip');
@@ -19,10 +17,6 @@ export const SwipeLockChip = ({ compact, detail, onPress }: SwipeLockChipProps) 
         logEvent({ message: 'button clicked', button: 'swipe-lock-chip', eventSource: 'user' });
         onPress();
     }, [logEvent, onPress]);
-
-    if (hasRemoteKeys()) {
-        return null;
-    }
 
     return (
         <Pressable

@@ -18,6 +18,7 @@ import {
     useWindowDimensions,
     Keyboard,
 } from 'react-native';
+import { isTV } from '../../bindings/appInfo/channel';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ButtonBar } from '../ButtonBar';
 import { colors, textSizes } from '../../theme';
@@ -165,7 +166,7 @@ export const Dialog = ({
         onOutsideClick?.();
     }, [onOutsideClick]);
 
-    const onRequestClose = (Platform.isTV ? onBack : undefined) ?? onOutsideClick;
+    const onRequestClose = (isTV() ? onBack : undefined) ?? onOutsideClick;
 
     const isCompact = layout === 'compact';
     const NAV_BAR_HEIGHT = 56;

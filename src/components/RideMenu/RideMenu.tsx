@@ -2,8 +2,6 @@ import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { RideMenuProps, ActiveDialog } from './types';
 import { getRidePageService } from 'incyclist-services';
 import { RideMenuView } from './RideMenuView';
-import { getTvActions } from './tvActions';
-import { hasRemoteKeys } from '../../bindings/remoteKeys';
 import { LARGE_LOAD_INCREMENT } from '../../hooks/ride/useRideGestures';
 
 export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{}, topInset }: RideMenuProps) => {
@@ -90,10 +88,12 @@ export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{}, t
     }, []);
 
     // they change what the ride screen shows: close the menu, which covers a part of it
-    const extraActions = useMemo(() => {
-        const actions = hasRemoteKeys() ? getTvActions(displayProps, service) : [];
-        return actions.map(({ onPress, ...action }) => ({ ...action, onPress: () => { onPress(); onClose(); } }));
-    }, [displayProps, service, onClose]);
+    const actions = menuProps?.actions;
+    const extraActions = useMemo(() => (actions ?? []).map(({ id, label, final }) => ({
+        label,
+        final,
+        onPress: () => { service.onMenuAction(id); onClose(); },
+    })), [actions, service, onClose]);
 
     const handlePauseResume = useCallback(() => {
         if (showResume) {

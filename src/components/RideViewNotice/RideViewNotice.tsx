@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { colors } from '../../theme';
+import { colors, textSizes } from '../../theme';
+import { useScreenLayout } from '../../hooks';
 import { RideViewNoticeProps } from './types';
 
 const DISMISS_AFTER = 8000;
@@ -12,25 +13,34 @@ const DISMISS_AFTER = 8000;
  * (never any raw cause/status) is captured into local state here to survive that prop going back
  * to undefined on the very next page update.
  */
-export const RideViewNotice = ({ notice, message, hidden }: RideViewNoticeProps) => {
+export const RideViewNotice = ({
+    notice,
+    message,
+    hidden,
+    prominent = false,
+    dismissAfter = DISMISS_AFTER,
+}: RideViewNoticeProps) => {
     const [visible, setVisible] = useState(false);
+    const isCompact = useScreenLayout() === 'compact';
 
     useEffect(() => {
         if (!notice)
             return;
 
         setVisible(true);
-        const to = setTimeout(() => setVisible(false), DISMISS_AFTER);
+        const to = setTimeout(() => setVisible(false), dismissAfter);
         return () => clearTimeout(to);
-    }, [notice]);
+    }, [notice, dismissAfter]);
 
     if (!visible || hidden)
         return null;
 
+    const prominentText = isCompact ? styles.prominentCompact : styles.prominent;
+
     return (
-        <View style={styles.container} pointerEvents="box-none">
-            <View style={styles.toast}>
-                <Text style={styles.text}>{message}</Text>
+        <View style={[styles.container, prominent ? styles.aboveElevation : styles.upperEdge]} pointerEvents="box-none">
+            <View style={[styles.toast, prominent && styles.toastProminent]}>
+                <Text style={[styles.text, prominent && prominentText]}>{message}</Text>
             </View>
         </View>
     );
@@ -41,9 +51,15 @@ const styles = StyleSheet.create({
         position: 'absolute',
         left: 0,
         right: 0,
-        top: '4%',
         alignItems: 'center',
         zIndex: 20,
+    },
+    upperEdge: {
+        top: '4%',
+    },
+    // the elevation profile takes the lower 12% of the screen
+    aboveElevation: {
+        bottom: '14%',
     },
     toast: {
         backgroundColor: 'rgba(25,25,25,0.85)',
@@ -58,5 +74,15 @@ const styles = StyleSheet.create({
         color: colors.text,
         fontSize: 16,
         textAlign: 'center',
+    },
+    // leaves the widgets on both sides of the screen visible
+    toastProminent: {
+        maxWidth: '58%',
+    },
+    prominent: {
+        fontSize: textSizes.dialogTitle,
+    },
+    prominentCompact: {
+        fontSize: textSizes.listEntry,
     },
 });

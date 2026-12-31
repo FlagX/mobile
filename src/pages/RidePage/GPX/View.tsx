@@ -185,8 +185,8 @@ export const GPXTourPageView = (props: GPXTourPageViewProps) => {
     // Shared with Workout/View.tsx (getGestureHintContent()) - null when there's nothing useful
     // to teach (loadButtonMode==='hidden' with no workout attached, up/down has no effect at all).
     const gestureHintContent = useMemo(
-        () => getGestureHintContent({ workoutAttached, loadButtonMode, loadIncrementPct, swipesLocked: swipeLock?.locked }),
-        [workoutAttached, loadButtonMode, loadIncrementPct, swipeLock?.locked]
+        () => getGestureHintContent({ workoutAttached, loadButtonMode, loadIncrementPct, swipesLocked: swipeLock?.locked, remoteControls: gestureHint?.remoteControls }),
+        [workoutAttached, loadButtonMode, loadIncrementPct, swipeLock?.locked, gestureHint?.remoteControls]
     );
 
     // Same visibility condition the existing corner map below already uses (unchanged, §1.3.1).
@@ -335,6 +335,7 @@ export const GPXTourPageView = (props: GPXTourPageViewProps) => {
                                     transform={transformPosition}
                                 >
                                     <FreeMap
+                                        overlay
                                         points={routeData.points as RoutePoint[]}
                                         draggable={false}
                                         followPosition={true}
