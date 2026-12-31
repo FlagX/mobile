@@ -1,5 +1,6 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { Linking, Platform, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { Linking, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { isTV } from '../../bindings/appInfo/channel';
 import InAppBrowser from 'react-native-inappbrowser-reborn';
 import { useAppsService } from 'incyclist-services';
 import type { AppsOperation } from 'incyclist-services';
@@ -149,7 +150,7 @@ const OAuthAppSettings = ({ appKey, name, onBack }: OAuthAppSettingsProps) => {
 
     const stravaConnectButton = useCallback(
         () => (
-            <TouchableOpacity onPress={onConnect} disabled={isConnecting} hasTVPreferredFocus={Platform.isTV && focusButton}>
+            <TouchableOpacity onPress={onConnect} disabled={isConnecting} hasTVPreferredFocus={isTV() && focusButton}>
                 <StravaConnectSvg />
             </TouchableOpacity>
         ),
@@ -163,7 +164,7 @@ const OAuthAppSettings = ({ appKey, name, onBack }: OAuthAppSettingsProps) => {
             <TouchableOpacity
                 onPress={onConnect}
                 disabled={isConnecting}
-                hasTVPreferredFocus={Platform.isTV && focusButton}
+                hasTVPreferredFocus={isTV() && focusButton}
                 style={styles.connectButton}
             >
                 <Text style={styles.connectButtonText}>{`Connect with ${title}`}</Text>
