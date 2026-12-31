@@ -1,5 +1,6 @@
 import React, { memo } from 'react';
-import { Platform, StyleSheet, View, DimensionValue } from 'react-native';
+import { StyleSheet, View, DimensionValue } from 'react-native';
+import { isTV } from '../../bindings/appInfo/channel';
 import RNVideo, { BufferConfig, ResizeMode, ViewType } from 'react-native-video';
 import { VideoViewProps } from './types';
 
@@ -38,7 +39,7 @@ export const VideoView = memo((props: VideoViewProps) => {
                 resizeMode={ResizeMode.COVER}
                 // react-native-video 6.19.0 ignores viewType on Android, hence our patch. Fixed upstream in
                 // 6.20.0 (TheWidlarzGroup/react-native-video#4871): with that version, the patch can go.
-                viewType={Platform.isTV ? ViewType.TEXTURE : undefined}
+                viewType={isTV() ? ViewType.TEXTURE : undefined}
                 rate={rate}
                 paused={paused} 
                 muted={muted}

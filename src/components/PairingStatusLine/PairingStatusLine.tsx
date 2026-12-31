@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react'
-import { Platform, View, Text, Pressable, StyleSheet } from 'react-native'
+import { View, Text, Pressable, StyleSheet } from 'react-native'
+import { isTV } from '../../bindings/appInfo/channel'
 
 import { colors, textSizes } from '../../theme'
 import { useLogging } from '../../hooks'
@@ -43,7 +44,7 @@ export const PairingStatusLine = ({ status, variant, stateOnly = false, onLinkPr
                     accessibilityLabel={link}
                     hitSlop={HIT_SLOP}
                     onPress={handleLinkPress}
-                    hasTVPreferredFocus={Platform.isTV && focusLink}
+                    hasTVPreferredFocus={isTV() && focusLink}
                     style={styles.linkTouch}
                 >
                     <Text style={[styles.link, textStyle]}>{link}</Text>
@@ -80,7 +81,7 @@ const styles = StyleSheet.create({
     },
     linkTouch: {
         // room for the focus ring, which is drawn inside the link
-        paddingHorizontal: Platform.isTV ? 6 : 0,
+        paddingHorizontal: isTV() ? 6 : 0,
         paddingVertical: 4,
         marginLeft: 6,
     },

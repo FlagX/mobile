@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, StyleSheet, Text, TouchableOpacity, Platform } from 'react-native';
+import { View, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { isTV } from '../../bindings/appInfo/channel';
 import { NavigationBarViewCompactProps, TNavigationItem } from './types';
 import { colors, textSizes } from '../../theme';
 import {
@@ -55,7 +56,7 @@ const CompactNavItem = ({ item, label, selected, preferredFocus, disabled=false,
             style={[styles.navItemContainer, TV && styles.navItemContainerTV]}
             onPress={() => onPress(item)}
             // on a TV, a new page starts with the focus on its own item (see Button.preferredFocus)
-            hasTVPreferredFocus={Platform.isTV && preferredFocus}
+            hasTVPreferredFocus={isTV() && preferredFocus}
             accessibilityRole="button"
             accessibilityState={{ selected }}
             accessibilityLabel={label || item}
@@ -120,7 +121,7 @@ export const NavigationBarViewCompact = (props: NavigationBarViewCompactProps) =
 // On a TV, the focus ring is drawn inside the focused item. The items fill the bar's height there
 // and get more room at the sides, so the ring doesn't run through the icon and label; the label
 // drops Android's font padding, which put it below the middle.
-const TV = Platform.isTV;
+const TV = isTV();
 
 const styles = StyleSheet.create({
     container: {

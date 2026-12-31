@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity, Platform, ScrollView } from 'react-native'
+import { isTV } from '../../bindings/appInfo/channel'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { InterfaceDisplayProps } from 'incyclist-services'
 
@@ -42,7 +43,7 @@ export const PairingPageView = (props: PairingPageViewProps) => {
         refHelperWasOpen.current = helperOpen
     }, [helperOpen])
 
-    const buttons = useMemo(() => Platform.isTV ? getTvButtons(props.buttons) : props.buttons, [props.buttons])
+    const buttons = useMemo(() => isTV() ? getTvButtons(props.buttons) : props.buttons, [props.buttons])
 
     // on a phone, the helper's panel leaves too little room for tiles: the required row becomes status bars
     const showBars = helperOpen && compact
@@ -156,8 +157,8 @@ const styles = StyleSheet.create({
     interfaceOverlay: {
         position: 'absolute',
         // on a TV, everything is larger: further up, the icons stay clear of the tiles
-        top: Platform.isTV ? 0 : 20,
-        right: Platform.isTV ? 8 : 20,
+        top: isTV() ? 0 : 20,
+        right: isTV() ? 8 : 20,
         flexDirection: 'row', // Icons will sit side-by-side
         zIndex: 999, // Ensures it floats above MainBackground children
         alignItems: 'flex-start',

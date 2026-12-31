@@ -23,7 +23,7 @@ jest.mock('@settings', () => ({ __esModule: true, default: { APP_ENV: 'test' } }
 import DeviceInfo from 'react-native-device-info';
 import DefaultPreference from 'react-native-default-preference';
 import { Platform } from 'react-native';
-import { getAppInfo, getAppInfoBinding, getAppVersion, getOS } from './index';
+import { getAppInfo, getAppInfoBinding, getAppVersion, getChannel, getOS, isTV } from './index';
 
 describe('appInfo binding never throws', () => {
     beforeEach(() => mockLogEvent.mockClear());
@@ -57,5 +57,14 @@ describe('appInfo binding never throws', () => {
         expect(binding.getTempDir()).toBe('');
         expect(binding.getChannel()).toBe('mobile');
         expect(binding.hasNativeFeature('local-link')).toBe(false);
+    });
+
+    test('the channel is tv on a TV, and mobile on everything else', () => {
+        expect(getChannel()).toBe('mobile');
+        expect(isTV()).toBe(false);
+        const platform = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        expect(getChannel()).toBe('tv');
+        expect(isTV()).toBe(true);
+        platform.mockRestore();
     });
 });

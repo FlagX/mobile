@@ -1,5 +1,6 @@
 import React, { useRef } from 'react'
-import { View, TouchableOpacity, Text, StyleSheet, Platform } from 'react-native'
+import { View, TouchableOpacity, Text, StyleSheet } from 'react-native'
+import { isTV } from '../../bindings/appInfo/channel'
 import { colors } from '../../theme'
 import { ButtonBarProps, ButtonProps } from './types'
 import { useLogging, useScreenLayout } from '../../hooks'
@@ -42,7 +43,7 @@ export const Button = ({ id,label, primary,attention, disabled, needsValidInput,
             disabled={disabled}
             // Android applies it as requestFocus() (ReactViewManager); only on a TV, as it also
             // makes the view focusable in touch mode, where a first tap would only focus it
-            hasTVPreferredFocus={Platform.isTV && !!preferredFocus}
+            hasTVPreferredFocus={isTV() && !!preferredFocus}
             hitSlop={isCompact ? COMPACT_HIT_SLOP : undefined}
             style={[styles.btn, bgStyle, isCompact && styles.btnCompact, disabled && styles.btnDisabled]}>
             <Text style={[ (primary||attention) ? styles.textPrimary : styles.textSecondary, isCompact && styles.textCompact, disabled && styles.textDisabled]}>
