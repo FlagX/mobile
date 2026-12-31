@@ -47,6 +47,9 @@ export const VideoView = memo((props: VideoViewProps) => {
                 playInBackground={false}
                 progressUpdateInterval={250}
                 bufferConfig={BUFFER_CONFIG}
+                // Without this, the Android player pauses the video for good (without changing the paused prop)
+                // as soon as another app, e.g. a music player, starts to play sound. iOS ignores the setting
+                disableFocus={true}
                 preventsDisplaySleepDuringVideoPlayback={true}
                 onLoad={onLoad}
                 onLoadStart={onLoadStart}

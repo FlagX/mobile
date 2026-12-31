@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity, Platform, ScrollView } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import type { PairingDisplayProps, InterfaceDisplayProps } from 'incyclist-services'
+import type { InterfaceDisplayProps } from 'incyclist-services'
 
 import { colors, textSizes } from '../../theme'
 import {
@@ -9,8 +9,10 @@ import {
     PairingConflictDialog, PairingHelperPanel, PairingStatusLine,
 } from '../../components'
 import { BleInterfaceSettings } from '../../components/BleInterfaceSettings'
+import { LocationPermissionDialog } from '../../components/LocationPermissionDialog'
 import { useScreenLayout } from '../../hooks'
 import ExitIcon from '../../assets/icons/exit.svg'
+import type { PairingPageViewProps } from './types'
 import { getStatusLinkHandler, getTvButtons } from './utils'
 
 // the helper panel's width beside the tiles
@@ -20,13 +22,16 @@ const PANEL_WIDTH_TABLET = 320
 // below them, so they never cover its close button.
 const PANEL_TOP_CLEARANCE = 56
 
-export const PairingPageView = (props: PairingDisplayProps) => {
-    const { deviceSelection, onExit, helper, status, interfaces, capabilities, pendingConflict } = props
+export const PairingPageView = (props: PairingPageViewProps) => {
+    const { status, deviceSelection, onExit, helper, interfaces, capabilities, pendingConflict, onBluetoothAction, locationPermission } = props
     const compact = useScreenLayout() === 'compact'
     const panelLayout = compact ? 'phone' : 'tablet'
     const { left, right } = useSafeAreaInsets()
 
-    const onStatusLink = useMemo(() => getStatusLinkHandler(status, helper, interfaces), [status, helper, interfaces])
+    const onStatusLink = useMemo(
+        () => getStatusLinkHandler(status, helper, interfaces, onBluetoothAction),
+        [status, helper, interfaces, onBluetoothAction]
+    )
 
     const helperOpen = helper !== undefined && helper.phase !== 'hidden'
     // on a TV, closing the helper returns the focus to the link that opened it - only then, not each time
@@ -49,7 +54,7 @@ export const PairingPageView = (props: PairingDisplayProps) => {
     return (
         <View style={styles.container}>
             <MainBackground>
-                {deviceSelection && <DeviceSelector {...deviceSelection} />}
+                {deviceSelection && <DeviceSelector {...deviceSelection} onBluetoothAction={onBluetoothAction} />}
                 {/* the page service only gives a conflict while the helper and the device lists are closed */}
                 {pendingConflict && <PairingConflictDialog conflict={pendingConflict} />}
 
@@ -78,7 +83,8 @@ export const PairingPageView = (props: PairingDisplayProps) => {
                                 <PairingStatusLine
                                     status={status}
                                     variant={compact ? 'short' : 'full'}
-                                    stateOnly={showBars}
+                                    // the helper beside it can't solve a Bluetooth issue, so that link stays
+                                    stateOnly={showBars && !status.action}
                                     onLinkPress={onStatusLink}
                                     focusLink={helperJustClosed}
                                 />
@@ -114,7 +120,11 @@ export const PairingPageView = (props: PairingDisplayProps) => {
                     </TouchableOpacity>
                 )}
 
-                {props.showInterfaceSettings === 'ble' && Platform.OS !== 'web' && <BleInterfaceSettings />}
+                {props.showInterfaceSettings === 'ble' && Platform.OS !== 'web' && onBluetoothAction && (
+                    <BleInterfaceSettings onAction={onBluetoothAction} />
+                )}
+                {/* last: it can be asked for from the dialogs above */}
+                {locationPermission && <LocationPermissionDialog {...locationPermission} />}
             </MainBackground>
         </View>
     )
