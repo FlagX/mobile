@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, Dimensions, Platform } from 'react-native';
+import { View, Text, StyleSheet, Dimensions } from 'react-native';
+import { isTV } from '../../bindings/appInfo/channel';
 import { Icon, IconName } from '../Icon';
 import { colors, textSizes } from '../../theme';
 import { getTvInsets } from '../../utils/tvInsets';
@@ -7,8 +8,8 @@ import { METRIC_ICON, RideDashboardViewProps, getValueColor, ActivityDashboardIt
 
 const SEPARATOR_WIDTH = 1; // styles.separator's own width, below
 // A TV is read from the bike, across the room: grey text on a see-through bar is lost over a bright map
-const BAR_COLOR = Platform.isTV ? 'rgba(0, 0, 0, 0.7)' : 'rgba(0, 0, 0, 0.45)';
-const MINOR_TEXT_COLOR = Platform.isTV ? colors.text : colors.disabled;
+const BAR_COLOR = isTV() ? 'rgba(0, 0, 0, 0.7)' : 'rgba(0, 0, 0, 0.45)';
+const MINOR_TEXT_COLOR = isTV() ? colors.text : colors.disabled;
 // On a TV everything is drawn larger (see withTvScale), which leaves too little width for equal columns.
 // This is the width each metric needs at full size for its longest usual value: "1:02:33", "123.45 km",
 // "36.9 km/h", "1000 W", "-12.3 %", "158 bpm", "105 rpm". If they don't fit together, all shrink alike.
@@ -38,7 +39,7 @@ export const RideDashboardView = ({ items, layout = 'icon-top', compact = false,
     const maxCols = Math.floor(width / minColWidth);
     const visibleItems = compact ? items.slice(0, maxCols) : items;
 
-    const isTvBar = compact && Platform.isTV;
+    const isTvBar = compact && isTV();
     // the bar itself reaches the TV's edges, its values keep clear of them
     const tvInsets = getTvInsets();
     const tvPadding = {
@@ -204,7 +205,7 @@ export const RideDashboardView = ({ items, layout = 'icon-top', compact = false,
 
     return (
         <View style={styles.wrapper}>
-            <View testID="ride-dashboard-bar" style={[styles.container, { alignSelf: compact ? 'stretch' : 'center' }, Platform.isTV && tvPadding]}>
+            <View testID="ride-dashboard-bar" style={[styles.container, { alignSelf: compact ? 'stretch' : 'center' }, isTV() && tvPadding]}>
                 {visibleItems.map((item, index) => renderMetric(item, index))}
             </View>
             {showWorkoutShoutout && (

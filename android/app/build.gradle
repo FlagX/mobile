@@ -67,11 +67,28 @@ react {
 }
 
 /**
- * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
- * Then check the app with a TV remote (rules/tv-remote-checklist.md): DpadNavigation finds some views
- * by their class name, which proguard-rules.pro has to keep.
+ * Dev and debug builds bundle the local builds of services and devices (see metro.config.js). They are
+ * outside of this project, so Gradle would not notice their changes and would package the previous bundle.
  */
-def enableProguardInReleaseBuilds = false
+def appVariant = System.getenv("APP_VARIANT")
+tasks.withType(com.facebook.react.tasks.BundleHermesCTask).configureEach {
+    inputs.property("appVariant", appVariant ?: "")
+    if (appVariant in ["dev", "debug"]) {
+        ["services", "devices"].each { library ->
+            inputs.files(fileTree("$rootDir/../../$library/lib/esm") { include "**/*.js" })
+                .withPropertyName("${library}Library")
+                .withPathSensitivity(PathSensitivity.RELATIVE)
+        }
+    }
+}
+
+/**
+ * Runs R8 (shrink, optimize, obfuscate) on release and dev builds. The keep rules are in
+ * proguard-rules.pro - read the note on UI bundle updates there before changing them.
+ * After changing them, also check the app with a TV remote (rules/tv-remote-checklist.md): DpadNavigation
+ * finds some views by their class name.
+ */
+def enableProguardInReleaseBuilds = true
 
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
@@ -119,7 +136,19 @@ android {
                 MAPS_API_KEY: getEnv("MAPS_API_KEY") ?: ""
             ]            
         }
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled enableProguardInReleaseBuilds
+            // Not proguard-android.txt: that one contains -dontoptimize.
+            // Resource shrinking stays off: UI bundles look up drawables and raw files by name.
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+            manifestPlaceholders = [
+                usesCleartextTraffic:"false",
+                MAPS_API_KEY: getEnv("MAPS_API_KEY") ?: ""                
+            ]
+        }
         // NEW: Test build type (Release-like but allowing local HTTP)
+        // Must stay below release: initWith copies the settings release has at this point.
         dev {
             initWith release // Inherits minification and Hermes settings
             signingConfig signingConfigs.debug 
@@ -128,15 +157,6 @@ android {
             manifestPlaceholders = [
                 usesCleartextTraffic:"true",
                 MAPS_API_KEY: getEnv("MAPS_API_KEY") ?: ""
-            ]
-        }        
-        release {
-            signingConfig signingConfigs.release
-            minifyEnabled enableProguardInReleaseBuilds
-            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
-            manifestPlaceholders = [
-                usesCleartextTraffic:"false",
-                MAPS_API_KEY: getEnv("MAPS_API_KEY") ?: ""                
             ]
         }
     }

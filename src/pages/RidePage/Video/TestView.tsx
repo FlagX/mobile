@@ -20,6 +20,7 @@ import {
 } from '../../../components';
 import { colors } from '../../../theme';
 import { useScreenLayout } from '../../../hooks';
+import { SlowConnectionNotice } from '../components/SlowConnectionNotice';
 import { createSharedRideViewStyles } from './sharedRideViewStyles';
 
 interface VideoRidePageViewProps {
@@ -247,6 +248,8 @@ export const VideoRidePageTestView = (props: VideoRidePageViewProps) => {
 
 
             </View>
+
+            {!startOverlayProps && <SlowConnectionNotice displayProps={displayProps} />}
 
             {startOverlayProps && <MainBackground />}
             {/* Start Overlay */}

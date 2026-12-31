@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react'
-import { Platform, View, Text, Pressable, StyleSheet } from 'react-native'
+import { View, Text, Pressable, StyleSheet } from 'react-native'
+import { isTV } from '../../bindings/appInfo/channel'
 import type { PairingHelperReasonProps } from 'incyclist-services'
 
 import { colors, textSizes } from '../../theme'
@@ -33,7 +34,7 @@ export const ReasonRow = ({ reason, tip, compact, preferredFocus = false }: Reas
                 accessibilityState={{ selected: reason.selected }}
                 accessibilityLabel={reason.label}
                 onPress={onPress}
-                hasTVPreferredFocus={Platform.isTV && preferredFocus}
+                hasTVPreferredFocus={isTV() && preferredFocus}
                 style={[styles.row, reason.selected && styles.rowSelected]}
             >
                 <View style={[styles.radio, reason.selected && styles.radioSelected]}>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, Platform } from 'react-native';
+import { BackHandler } from 'react-native';
 import type { AccessibilityActionEvent, TouchableOpacityProps, ViewProps } from 'react-native';
+import { isTV } from '../../bindings/appInfo/channel';
 import { useLogging } from '../logging';
 import { vibrateSafely } from '../ride/haptics';
 
@@ -59,7 +60,7 @@ export const useLongPressDelete = (list: DeletableList, enabled: boolean = true)
 
     useEffect(() => {
         // on a TV it holds the focus, which must not disappear below the rider's thumb
-        if (!open || Platform.isTV) {
+        if (!open || isTV()) {
             return undefined;
         }
         const timer = setTimeout(() => setOpen(false), DELETE_ACTION_TIMEOUT_MS);
@@ -68,7 +69,7 @@ export const useLongPressDelete = (list: DeletableList, enabled: boolean = true)
 
     // On a TV, Back is the way out of it, as from a menu - without this, it leaves the page or the app
     useEffect(() => {
-        if (!open || !Platform.isTV) {
+        if (!open || !isTV()) {
             return undefined;
         }
         const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -86,13 +87,13 @@ export const useLongPressDelete = (list: DeletableList, enabled: boolean = true)
     }, [onLongPress]);
 
     const tvRowProps = useMemo<TouchableOpacityProps>(
-        () => Platform.isTV && enabled ? { accessibilityRole: 'button', accessibilityActions: LONG_PRESS_ACTIONS, onAccessibilityAction, hasTVPreferredFocus: focusRow } : {},
+        () => isTV() && enabled ? { accessibilityRole: 'button', accessibilityActions: LONG_PRESS_ACTIONS, onAccessibilityAction, hasTVPreferredFocus: focusRow } : {},
         [enabled, onAccessibilityAction, focusRow]
     );
     const tvDeleteAreaProps = useMemo<ViewProps>(
-        () => Platform.isTV ? { onBlur: close } : {},
+        () => isTV() ? { onBlur: close } : {},
         [close]
     );
 
-    return { open, onLongPress, close, onDeletePressed, tvRowProps, focusDelete: Platform.isTV, tvDeleteAreaProps };
+    return { open, onLongPress, close, onDeletePressed, tvRowProps, focusDelete: isTV(), tvDeleteAreaProps };
 };

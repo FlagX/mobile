@@ -25,6 +25,7 @@ import { useElevationGraphScales } from '../../../hooks/render/useElevationGraph
 import { useRouteOnlyRideGeometry } from '../hooks/useRouteOnlyRideGeometry';
 import { RideBottomBarAndMenu } from '../components/RideBottomBarAndMenu';
 import { AutosaveNotice } from '../components/AutosaveNotice';
+import { SlowConnectionNotice } from '../components/SlowConnectionNotice';
 import { createSharedRideViewStyles } from './sharedRideViewStyles';
 import { getGestureHintContent } from '../gestureHintContent';
 import { getSwipeToast } from '../swipeToast';
@@ -334,6 +335,7 @@ export const VideoRidePageView = (props: VideoRidePageViewProps) => {
             {!startOverlayProps && <RideSwipeFeedback visible={swipeToast.visible} message={swipeToast.message} onUndo={swipeToast.onUndo} undoKey={swipeToast.undoKey} />}
 
             {!startOverlayProps && <AutosaveNotice displayProps={displayProps} />}
+            {!startOverlayProps && <SlowConnectionNotice displayProps={displayProps} />}
 
             {/* Sequenced strictly after StartRideDisplay clears, never alongside it - matches
                 Workout/View.tsx. Visibility is entirely owned by RidePageService's gestureHint

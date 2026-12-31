@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { isTV } from '../../bindings/appInfo/channel';
 import type {
     DonationChannel,
     DonationClickId,
@@ -34,7 +35,7 @@ const InfoRow = ({ label, children }: { label: string; children: React.ReactNode
 
 // The ID can be selected to copy it - not on a TV: there selecting makes it a focus stop of the
 // remote, where OK does nothing (copying it is what Share is for)
-const UUID_SELECTABLE = !Platform.isTV;
+const UUID_SELECTABLE = !isTV();
 
 const ShareUuidButton = ({ label, onShareUuid }: { label: string; onShareUuid: () => void }) => (
     <TouchableOpacity onPress={onShareUuid} accessibilityRole="button" style={styles.linkHitArea}>
