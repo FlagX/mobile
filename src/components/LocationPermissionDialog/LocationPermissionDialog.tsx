@@ -13,7 +13,7 @@ import { LocationPermissionDialogProps } from './types'
 export const LocationPermissionDialog = ({ onContinue, onNotNow }: LocationPermissionDialogProps) => {
     const buttons = useMemo<ButtonProps[]>(() => [
         { id: 'location-permission-not-now', label: 'Not now', primary: false, onClick: onNotNow },
-        { id: 'location-permission-continue', label: 'Continue', primary: true, onClick: onContinue },
+        { id: 'location-permission-continue', label: 'Continue', primary: true, preferredFocus: true, onClick: onContinue },
     ], [onContinue, onNotNow])
 
     return (
