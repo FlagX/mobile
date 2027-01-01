@@ -1,6 +1,6 @@
 import React from 'react';
 import { Linking } from 'react-native';
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { act, render, fireEvent, waitFor } from '@testing-library/react-native';
 import { useActivityRide } from 'incyclist-services';
 import { ActivitySummaryDialog } from './ActivitySummaryDialog';
 
@@ -23,7 +23,7 @@ jest.mock('../../hooks', () => ({
 jest.mock('./ActivitySummaryDialogView', () => {
     const { TouchableOpacity, Text } = require('react-native');
     return {
-        ActivitySummaryDialogView: ({ isSaved, onClose, onDeleteConfirm, videoRemoval, onVideoKeepInstead, donation, onDonateClicked, onDonateHidden }: any) => (
+        ActivitySummaryDialogView: ({ isSaving, isSaved, onSave, onClose, onDeleteConfirm, videoRemoval, onVideoKeepInstead, donation, onDonateClicked, onDonateHidden }: any) => (
             <>
                 {donation && (
                     <>
@@ -32,7 +32,9 @@ jest.mock('./ActivitySummaryDialogView', () => {
                         <TouchableOpacity onPress={onDonateHidden}><Text>HideDonation</Text></TouchableOpacity>
                     </>
                 )}
+                {isSaving && <Text>saving</Text>}
                 {isSaved && <Text>saved</Text>}
+                <TouchableOpacity onPress={onSave}><Text>SaveRide</Text></TouchableOpacity>
                 <TouchableOpacity onPress={onClose}><Text>CloseSummary</Text></TouchableOpacity>
                 <TouchableOpacity onPress={onDeleteConfirm}>
                     <Text>ConfirmDelete</Text>
@@ -94,22 +96,61 @@ describe('ActivitySummaryDialog', () => {
         await waitFor(() => expect(onExit).toHaveBeenCalledTimes(1));
     });
 
-    it.each([
-        ['saved', false, 1, 0],
-        ['not saved', true, 0, 1],
-    ])('opened for a ride that is %s: Close leaves the ride only if it is saved', (_name, showSave, exits, closes) => {
-        mockUseActivityRide.mockReturnValue({
-            getActivitySummaryDisplayProperties: () => ({ ...baseDisplayProps, showSave }),
-            save: jest.fn(),
-            delete: jest.fn(),
+    describe('saving', () => {
+        const SAVING = { ...baseDisplayProps, isSaving: true, isSaved: false };
+        const SAVED = { ...baseDisplayProps, showSave: false, isSaving: false, isSaved: true };
+        const FAILED = { ...baseDisplayProps, isSaving: false, isSaved: false, saveError: 'storage-full' };
+
+        const setup = (initial: object, running: boolean) => {
+            let current = initial;
+            const handlers: Record<string, () => void> = {};
+            const observer = { on: (event: string, cb: () => void) => { handlers[event] = cb; } };
+            const save = jest.fn(() => { current = SAVING; return observer; });
+            mockUseActivityRide.mockReturnValue({
+                getActivitySummaryDisplayProperties: () => current,
+                getSaveObserver: () => (running ? observer : undefined),
+                save,
+                delete: jest.fn(),
+            });
+            const finish = (result: object) => act(() => { current = result; handlers.done(); });
+            return { save, finish, ...render(<ActivitySummaryDialog onClose={onClose} onExit={onExit} />) };
+        };
+
+        it('shows the state of the service; once saved, Close leaves the ride', () => {
+            const { getByText, queryByText, finish } = setup(baseDisplayProps, false);
+            fireEvent.press(getByText('SaveRide'));
+            expect(queryByText('saving')).not.toBeNull();
+            expect(queryByText('saved')).toBeNull();
+
+            finish(SAVED);
+            expect(queryByText('saving')).toBeNull();
+            expect(queryByText('saved')).not.toBeNull();
+
+            fireEvent.press(getByText('CloseSummary'));
+            expect(onExit).toHaveBeenCalledTimes(1);
+            expect(onClose).not.toHaveBeenCalled();
         });
 
-        const { getByText, queryByText } = render(<ActivitySummaryDialog onClose={onClose} onExit={onExit} />);
-        expect(queryByText('saved') !== null).toBe(!showSave);
+        it('a ride that could not be saved: Close goes back to the ride', () => {
+            const { getByText, queryByText, finish } = setup(baseDisplayProps, false);
+            fireEvent.press(getByText('SaveRide'));
+            finish(FAILED);
+            expect(queryByText('saving')).toBeNull();
+            expect(queryByText('saved')).toBeNull();
 
-        fireEvent.press(getByText('CloseSummary'));
-        expect(onExit).toHaveBeenCalledTimes(exits);
-        expect(onClose).toHaveBeenCalledTimes(closes);
+            fireEvent.press(getByText('CloseSummary'));
+            expect(onClose).toHaveBeenCalledTimes(1);
+            expect(onExit).not.toHaveBeenCalled();
+        });
+
+        it('opened while the ride is being saved: follows the running save without starting one', () => {
+            const { queryByText, finish, save } = setup(SAVING, true);
+            expect(queryByText('saving')).not.toBeNull();
+
+            finish(SAVED);
+            expect(queryByText('saved')).not.toBeNull();
+            expect(save).not.toHaveBeenCalled();
+        });
     });
 
     it('logs the error and does not call onExit() when service.delete() rejects', async () => {

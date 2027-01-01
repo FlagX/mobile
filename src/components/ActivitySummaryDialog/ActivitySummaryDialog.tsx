@@ -1,8 +1,8 @@
-import React, { useState, useCallback} from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { Linking } from 'react-native';
 import { useActivityRide, DonationChannelId } from 'incyclist-services';
 import Share from 'react-native-share';
-import { ActivitySaveError, ActivitySummaryDialogProps, ActivitySummaryDialogViewProps } from './types';
+import { ActivitySaveObserver, ActivitySaveProps, ActivitySummaryDialogProps, ActivitySummaryDialogViewProps } from './types';
 import { ActivitySummaryDialogView } from './ActivitySummaryDialogView';
 import { useLogging } from '../../hooks';
 import { ErrorBoundary } from '../ErrorBoundary';
@@ -18,30 +18,31 @@ export const ActivitySummaryDialog = ({ onClose, onExit, videoRemoval, onVideoKe
         service.getActivitySummaryDisplayProperties()
     );
 
-
-
-    const [isSaving, setIsSaving] = useState(false);
-    const [isSaved, setIsSaved] = useState(displayProps?.showSave === false);
+    // isSaving, isSaved and saveError are not in the types of the currently installed incyclist-services yet
+    const { isSaving = false, isSaved = false, saveError } = (displayProps ?? {}) as ActivitySaveProps;
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+    const refresh = useCallback(() => {
+        setDisplayProps(service.getActivitySummaryDisplayProperties());
+    }, [service]);
+
+    const followSave = useCallback((observer: ActivitySaveObserver) => {
+        observer.on('done', refresh);
+        observer.on('save.done', refresh);
+        refresh();
+    }, [refresh]);
+
+    // opened again while the ride is being saved
+    useEffect(() => {
+        const { getSaveObserver } = service as { getSaveObserver?: () => ActivitySaveObserver | undefined };
+        const runningSave = getSaveObserver?.call(service);
+        if (runningSave) followSave(runningSave);
+    }, [service, followSave]);
 
     const handleSave = useCallback(() => {
         logEvent({ message: 'save clicked' });
-        setIsSaving(true);
-        const observer = service.save();
-        observer.on('done', () => {
-            setIsSaving(false);
-
-            // a ride that could not be stored (e.g. the storage is full) is not saved: it can be saved again
-            const props = service.getActivitySummaryDisplayProperties()
-            setIsSaved(!(props as { saveError?: ActivitySaveError }).saveError);
-            setDisplayProps(props);
-        });
-        observer.on('save.done',()=> {
-            const props = service.getActivitySummaryDisplayProperties()
-            setDisplayProps(props);
-
-        })
-    }, [service, logEvent]);
+        followSave(service.save());
+    }, [service, logEvent, followSave]);
 
     const handleClose = useCallback(() => {
         if (isSaved) {
@@ -85,8 +86,8 @@ export const ActivitySummaryDialog = ({ onClose, onExit, videoRemoval, onVideoKe
 
     const handleDonateHidden = useCallback(() => {
         service.onDonateHidden();
-        setDisplayProps(service.getActivitySummaryDisplayProperties());
-    }, [service]);
+        refresh();
+    }, [service, refresh]);
 
     const handleShareFile = useCallback(async (path: string) => {
         logEvent({ message: 'share file', path });
@@ -142,7 +143,6 @@ export const ActivitySummaryDialog = ({ onClose, onExit, videoRemoval, onVideoKe
         const extendedDisplayProps = displayProps as typeof displayProps & {
             showWorkoutSummary?: boolean
             workoutGraph?: ActivitySummaryDialogViewProps['workoutGraph']
-            saveError?: ActivitySaveError
         }
 
         return (
@@ -158,7 +158,7 @@ export const ActivitySummaryDialog = ({ onClose, onExit, videoRemoval, onVideoKe
                     units={displayProps.units}
                     isSaving={isSaving}
                     isSaved={isSaved}
-                    saveError={extendedDisplayProps.saveError}
+                    saveError={saveError}
                     showDeleteConfirm={showDeleteConfirm}
                     onSave={handleSave}
                     onClose={handleClose}
