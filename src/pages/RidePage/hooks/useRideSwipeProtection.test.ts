@@ -173,6 +173,19 @@ describe('useRideSwipeProtection', () => {
             expect(service.onMenuClose).toHaveBeenCalledTimes(1);
         });
 
+        it('ignores the repeats of a held menu key', () => {
+            const { rerender } = renderHook(
+                ({ props }: any) => useRideSwipeProtection(props, refService),
+                { initialProps: { props: {} } }
+            );
+            pressKey('menu');
+            rerender({ props: { menuProps: {} } });
+            pressKey('menu', 1);
+            pressKey('menu', 2);
+            expect(service.onMenuOpen).toHaveBeenCalledTimes(1);
+            expect(service.onMenuClose).not.toHaveBeenCalled();
+        });
+
         it('pauses and resumes the ride with Play/Pause, also with the menu open', () => {
             const { rerender } = renderHook(
                 ({ props }: any) => useRideSwipeProtection(props, refService),

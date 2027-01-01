@@ -71,7 +71,8 @@ export const useRideSwipeProtection = (
                 if (riding && !keysMoveFocus && event.repeatCount === 0) refService.current?.onMenuOpen();
                 break;
             case 'menu':
-                if (!riding) break;
+                // a held key repeats - the menu must not open and close all the time
+                if (!riding || event.repeatCount !== 0) break;
                 if (menuOpen) refService.current?.onMenuClose();
                 else refService.current?.onMenuOpen();
                 break;
