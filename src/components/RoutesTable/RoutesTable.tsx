@@ -13,6 +13,7 @@ const ITEM_HEIGHT = 84; // ITEM_HEIGHT + MARGIN_V * 2
 
 export const RoutesTable = memo(({
     routes,
+    onRendered,
 }: RoutesTableProps) => {
     const refInitialized = useRef(false);
 
@@ -34,6 +35,11 @@ export const RoutesTable = memo(({
         if (refInitialized.current) return;
         refInitialized.current = true;
     }, []);
+
+    // effects of the rows run before this one, i.e. all rows are already listening to their updates
+    useEffect(() => {
+        if (routes?.length) onRendered?.();
+    }, [routes, onRendered]);
 
     useUnmountEffect(() => {
         refElementsOutsideFold.current = [];

@@ -17,6 +17,18 @@ export interface ActivitySummaryDialogProps {
 /** why the last attempt to save the ride failed */
 export type ActivitySaveError = 'storage-full' | 'failed';
 
+/** the state of saving the ride, as provided by ActivityRideService.getActivitySummaryDisplayProperties() */
+export interface ActivitySaveProps {
+    isSaving?: boolean;
+    isSaved?: boolean;
+    saveError?: ActivitySaveError;
+}
+
+/** a running save, as provided by ActivityRideService */
+export interface ActivitySaveObserver {
+    on: (event: string, callback: () => void) => unknown;
+}
+
 export interface ActivityWorkoutSummaryGraph {
     plan: WorkoutGraphPlan;
     actuals: WorkoutGraphActuals;

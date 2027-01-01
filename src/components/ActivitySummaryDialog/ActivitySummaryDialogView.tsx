@@ -35,7 +35,7 @@ const buildDialogButtons = (props: {
     }
     buttons.push({ label: 'Delete', onClick: onDelete, primary: false, disabled: false });
     if (showContinue) {
-        buttons.push({ label: 'Close', onClick: onClose, primary: false, disabled: false });
+        buttons.push({ label: 'Close', onClick: onClose, primary: false, disabled: isSaving });
     }
 
     return buttons;

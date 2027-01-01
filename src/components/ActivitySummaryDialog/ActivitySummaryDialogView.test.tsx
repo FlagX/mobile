@@ -125,6 +125,16 @@ describe('ActivitySummaryDialogView', () => {
     it('renders with isSaving=true', () => {
         render(<ActivitySummaryDialogView {...MOCK_PROPS} isSaving={true} />);
     });
+    it('cannot be closed while the ride is being saved', () => {
+        const onClose = jest.fn();
+        const { getByText, rerender } = render(<ActivitySummaryDialogView {...MOCK_PROPS} onClose={onClose} isSaving={true} />);
+        fireEvent.press(getByText('Close'));
+        expect(onClose).not.toHaveBeenCalled();
+
+        rerender(<ActivitySummaryDialogView {...MOCK_PROPS} onClose={onClose} isSaved={true} />);
+        fireEvent.press(getByText('Close'));
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
     it('renders with isSaved true', () => {
         render(<ActivitySummaryDialogView {...MOCK_PROPS} isSaved={true} compact={false} />);
     });
