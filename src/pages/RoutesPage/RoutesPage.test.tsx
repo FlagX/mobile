@@ -9,6 +9,8 @@ const mockOnDownloadKeepInstead = jest.fn();
 const mockOnFilterChanged = jest.fn();
 const mockOnFilterVisibleChange = jest.fn();
 const mockOnImportClicked = jest.fn();
+// undefined: a version of incyclist-services that does not have the method yet
+let mockOnListRendered: jest.Mock | undefined;
 const mockOpenPage = jest.fn(() => ({ on: jest.fn(), stop: jest.fn() }));
 const mockClosePage = jest.fn();
 const mockGetPageDisplayProps = jest.fn(() => ({
@@ -33,6 +35,7 @@ jest.mock('incyclist-services', () => ({
         onFilterChanged: mockOnFilterChanged,
         onFilterVisibleChange: mockOnFilterVisibleChange,
         onImportClicked: mockOnImportClicked,
+        onListRendered: mockOnListRendered,
         start: jest.fn(),
         onDownloadStop: mockOnDownloadStop,
         onDownloadRetry: mockOnDownloadRetry,
@@ -66,6 +69,9 @@ jest.mock('./View', () => {
                 </TouchableOpacity>
                 <TouchableOpacity testID="keep" onPress={() => props.onDownloadKeepInstead('r4')}>
                     <Text>keep</Text>
+                </TouchableOpacity>
+                <TouchableOpacity testID="rendered" onPress={() => props.onListRendered()}>
+                    <Text>rendered</Text>
                 </TouchableOpacity>
                 {(props.routes ?? []).map((r: any) => (
                     <Text key={r.id} testID={`pill-${r.id}`}>{r.videoPill ?? 'none'}</Text>
@@ -122,6 +128,22 @@ describe('RoutesPage download handlers', () => {
         const { getByTestId } = render(<RoutesPage />);
         fireEvent.press(getByTestId('keep'));
         expect(mockOnDownloadKeepInstead).toHaveBeenCalledWith('r4');
+    });
+});
+
+describe('RoutesPage list rendered', () => {
+    afterEach(() => { mockOnListRendered = undefined; });
+
+    it('tells the page service that the list is rendered', () => {
+        mockOnListRendered = jest.fn();
+        const { getByTestId } = render(<RoutesPage />);
+        fireEvent.press(getByTestId('rendered'));
+        expect(mockOnListRendered).toHaveBeenCalledTimes(1);
+    });
+
+    it('works with a page service that does not know onListRendered', () => {
+        const { getByTestId } = render(<RoutesPage />);
+        expect(() => fireEvent.press(getByTestId('rendered'))).not.toThrow();
     });
 });
 
