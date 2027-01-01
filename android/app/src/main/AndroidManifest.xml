@@ -95,7 +95,7 @@
                 <data android:scheme="incyclist" android:host="pair"/>
             </intent-filter>
         </activity>
-        <!-- login pages on a TV without a usable browser -->
+        <!-- login pages on a TV, which must not open a browser -->
         <activity
             android:name=".WebLoginActivity"
             android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|density|uiMode"
