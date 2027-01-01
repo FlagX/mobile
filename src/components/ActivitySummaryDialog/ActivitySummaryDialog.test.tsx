@@ -23,7 +23,7 @@ jest.mock('../../hooks', () => ({
 jest.mock('./ActivitySummaryDialogView', () => {
     const { TouchableOpacity, Text } = require('react-native');
     return {
-        ActivitySummaryDialogView: ({ onDeleteConfirm, videoRemoval, onVideoKeepInstead, donation, onDonateClicked, onDonateHidden }: any) => (
+        ActivitySummaryDialogView: ({ isSaved, onClose, onDeleteConfirm, videoRemoval, onVideoKeepInstead, donation, onDonateClicked, onDonateHidden }: any) => (
             <>
                 {donation && (
                     <>
@@ -32,6 +32,8 @@ jest.mock('./ActivitySummaryDialogView', () => {
                         <TouchableOpacity onPress={onDonateHidden}><Text>HideDonation</Text></TouchableOpacity>
                     </>
                 )}
+                {isSaved && <Text>saved</Text>}
+                <TouchableOpacity onPress={onClose}><Text>CloseSummary</Text></TouchableOpacity>
                 <TouchableOpacity onPress={onDeleteConfirm}>
                     <Text>ConfirmDelete</Text>
                 </TouchableOpacity>
@@ -90,6 +92,24 @@ describe('ActivitySummaryDialog', () => {
 
         resolveDelete!();
         await waitFor(() => expect(onExit).toHaveBeenCalledTimes(1));
+    });
+
+    it.each([
+        ['saved', false, 1, 0],
+        ['not saved', true, 0, 1],
+    ])('opened for a ride that is %s: Close leaves the ride only if it is saved', (_name, showSave, exits, closes) => {
+        mockUseActivityRide.mockReturnValue({
+            getActivitySummaryDisplayProperties: () => ({ ...baseDisplayProps, showSave }),
+            save: jest.fn(),
+            delete: jest.fn(),
+        });
+
+        const { getByText, queryByText } = render(<ActivitySummaryDialog onClose={onClose} onExit={onExit} />);
+        expect(queryByText('saved') !== null).toBe(!showSave);
+
+        fireEvent.press(getByText('CloseSummary'));
+        expect(onExit).toHaveBeenCalledTimes(exits);
+        expect(onClose).toHaveBeenCalledTimes(closes);
     });
 
     it('logs the error and does not call onExit() when service.delete() rejects', async () => {

@@ -21,7 +21,7 @@ export const ActivitySummaryDialog = ({ onClose, onExit, videoRemoval, onVideoKe
 
 
     const [isSaving, setIsSaving] = useState(false);
-    const [isSaved, setIsSaved] = useState(false);
+    const [isSaved, setIsSaved] = useState(displayProps?.showSave === false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
     const handleSave = useCallback(() => {
