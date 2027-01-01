@@ -1,4 +1,4 @@
-import { NativeModules } from 'react-native';
+import { NativeModules, Platform } from 'react-native';
 import { needsWebLogin, openWebLogin } from '.';
 
 const mockIsAvailable = jest.fn((_name: string) => false);
@@ -24,9 +24,19 @@ describe('webLogin', () => {
         expect(mockIsAvailable).toHaveBeenCalledWith('web-browser');
     });
 
-    it('is not used when the device has a browser', () => {
+    it('is not used on a phone or tablet with a browser', () => {
         mockIsAvailable.mockReturnValue(true);
         expect(needsWebLogin()).toBe(false);
+    });
+
+    it('is needed on every TV, also on one with a browser', () => {
+        const tv = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        mockIsAvailable.mockReturnValue(true);
+        expect(needsWebLogin()).toBe(true);
+
+        delete NativeModules.WebLogin;
+        expect(needsWebLogin()).toBe(false);
+        tv.mockRestore();
     });
 
     it('is not used when the native app is too old for it', () => {

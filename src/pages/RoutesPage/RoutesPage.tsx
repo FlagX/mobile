@@ -127,6 +127,11 @@ export const RoutesPage = () => {
         service.onFilterChanged(filters);
     },[service])
 
+    const onListRendered = useCallback(() => {
+        // not available in older versions of incyclist-services
+        (service as { onListRendered?: () => void }).onListRendered?.();
+    }, [service]);
+
     const onStartRoute = useCallback( ()=> {
         service.start()
     },[service])
@@ -184,6 +189,7 @@ export const RoutesPage = () => {
                 filterVisible={props.filterVisible}            
                 onFilterChanged={onFilterChanged}
                 onFilterToggle={onFilterToggle}
+                onListRendered={onListRendered}
                 onImportClicked={onImportClicked}
                 onNavigate={onNavigate}
                 compact={compact}
