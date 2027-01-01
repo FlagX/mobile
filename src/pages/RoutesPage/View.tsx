@@ -25,6 +25,7 @@ import { useLogging } from '../../hooks';
 
 interface RoutesPageViewProps extends RoutePageDisplayProps {
     onFilterToggle: () => void;
+    onListRendered?: () => void;
     onNavigate: (item: TNavigationItem) => void;
     onImportClicked: () => void;
     onFilterChanged: (filters:SearchFilter)=>void;
@@ -57,6 +58,7 @@ export const RoutesPageView = (props: RoutesPageViewProps) => {
         filterVisible,
         onFilterChanged,
         onFilterToggle,
+        onListRendered,
         onImportClicked,
         onNavigate,
         compact,
@@ -198,6 +200,7 @@ export const RoutesPageView = (props: RoutesPageViewProps) => {
             ) : (
                 <RoutesTable
                     routes={routes!}
+                    onRendered={onListRendered}
                 />
             )}
         </ListPageShell>
