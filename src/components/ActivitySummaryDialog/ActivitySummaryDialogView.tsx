@@ -388,8 +388,8 @@ export const ActivitySummaryDialogView = (props: ActivitySummaryDialogViewProps)
             variant="full"
             title="Ride Summary"
             buttons={dialogButtons}
-            // a finished ride that isn't saved has no Close: Back must not lose it
-            onBack={isSaved || showContinue ? onClose : undefined}
+            // like Close: Back must not lose a finished ride that isn't saved, nor leave while it is being saved
+            onBack={isSaved || (showContinue && !isSaving) ? onClose : undefined}
         >
             {MainContent}
 

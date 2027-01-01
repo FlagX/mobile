@@ -1,4 +1,5 @@
 import React from 'react';
+import { Modal, Platform } from 'react-native';
 import { render, fireEvent } from '@testing-library/react-native';
 import { ActivitySummaryDialogView } from './ActivitySummaryDialogView';
 import { ActivitySummaryDialogViewProps } from './types';
@@ -134,6 +135,27 @@ describe('ActivitySummaryDialogView', () => {
         rerender(<ActivitySummaryDialogView {...MOCK_PROPS} onClose={onClose} isSaved={true} />);
         fireEvent.press(getByText('Close'));
         expect(onClose).toHaveBeenCalledTimes(1);
+    });
+    it('closes with Back on a TV, but not while the ride is being saved or would be lost', () => {
+        const isTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+        const onClose = jest.fn();
+        const props = { ...MOCK_PROPS, onClose };
+        const { UNSAFE_getAllByType, rerender } = render(<ActivitySummaryDialogView {...props} isSaving={true} />);
+        const pressBack = () => UNSAFE_getAllByType(Modal)[0].props.onRequestClose?.();
+
+        pressBack();
+        rerender(<ActivitySummaryDialogView {...props} showContinue={false} />);
+        pressBack();
+        expect(onClose).not.toHaveBeenCalled();
+
+        rerender(<ActivitySummaryDialogView {...props} />);
+        pressBack();
+        expect(onClose).toHaveBeenCalledTimes(1);
+
+        rerender(<ActivitySummaryDialogView {...props} showContinue={false} isSaved={true} />);
+        pressBack();
+        expect(onClose).toHaveBeenCalledTimes(2);
+        isTV.mockRestore();
     });
     it('renders with isSaved true', () => {
         render(<ActivitySummaryDialogView {...MOCK_PROPS} isSaved={true} compact={false} />);
