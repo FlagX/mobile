@@ -9,17 +9,16 @@ export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{}, t
     const refInitialized = useRef(false)
 
     const [activeDialog, setActiveDialog] = useState<ActiveDialog>(null);
-    // the display props (menuProps) in state, seeded from the current service value and refreshed on every
+    // menuProps in state, seeded from the current service value and refreshed on every
     // page-update while the menu is mounted (matching WorkoutSettingsDialog's subscription
     // pattern) - without this, nothing re-renders RideMenu when the service updates menuProps
     // out from under it (e.g. RidePageService.onDeviceModeChanged() recomputing loadControl while
     // the menu stays open behind the Gear Settings dialog).
-    const [displayProps, setDisplayProps] = useState(() => service.getPageDisplayProps());
-    const menuProps = displayProps?.menuProps;
+    const [menuProps, setMenuProps] = useState(() => service.getPageDisplayProps()?.menuProps);
 
     useEffect(() => {
         const observer = service.getPageObserver();
-        const onPageUpdate = () => setDisplayProps(service.getPageDisplayProps());
+        const onPageUpdate = () => setMenuProps(service.getPageDisplayProps()?.menuProps);
         observer?.on('page-update', onPageUpdate);
         return () => { observer?.off('page-update', onPageUpdate); };
     }, [service]);

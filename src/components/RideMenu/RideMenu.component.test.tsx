@@ -94,6 +94,17 @@ describe('RideMenu (smart component)', () => {
         expect(queryByText('Load')).toBeNull();
     });
 
+    it('does not render again on a page-update that leaves menuProps as they are', () => {
+        const onRender = jest.fn();
+        render(<React.Profiler id="menu" onRender={onRender}><RideMenu visible={true} onClose={jest.fn()} /></React.Profiler>);
+        const renders = onRender.mock.calls.length;
+
+        act(() => { capturedHandlers['page-update']?.(); });
+        act(() => { capturedHandlers['page-update']?.(); });
+
+        expect(onRender).toHaveBeenCalledTimes(renders);
+    });
+
     it('hides the Load/Gear row when a page-update resolves loadControl to hidden', () => {
         const { getByText, queryByText } = render(<RideMenu visible={true} onClose={jest.fn()} />);
         expect(getByText('Load')).toBeTruthy();
