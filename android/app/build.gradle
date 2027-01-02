@@ -85,6 +85,8 @@ tasks.withType(com.facebook.react.tasks.BundleHermesCTask).configureEach {
 /**
  * Runs R8 (shrink, optimize, obfuscate) on release and dev builds. The keep rules are in
  * proguard-rules.pro - read the note on UI bundle updates there before changing them.
+ * After changing them, also check the app with a TV remote (rules/tv-remote-checklist.md): DpadNavigation
+ * finds some views by their class name.
  */
 def enableProguardInReleaseBuilds = true
 
@@ -190,5 +192,7 @@ dependencies {
     // Pinned to 18.2.0 for deterministic builds, consistent with kotlinVersion
     // and other version pins in the project.
     implementation "com.google.android.gms:play-services-maps:18.2.0"
+
+    testImplementation "junit:junit:4.13.2"
 
 }

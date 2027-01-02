@@ -42,3 +42,7 @@
     public int isGooglePlayServicesAvailable(android.content.Context);
 }
 -keep class com.android.installreferrer.api.** { *; }
+
+# DpadNavigation finds these views by their class name (see findNotNavigable)
+-keepnames class androidx.media3.ui.PlayerView
+-keepnames class **MapView
