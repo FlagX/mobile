@@ -17,7 +17,7 @@ const OPERATION_LABELS: Record<AppsOperation, string> = {
  *
  * Renders a list of BinarySelect toggles for various app operations.
  */
-export const OperationsSelector = ({ operations = [], onChanged, compact }: OperationsSelectorProps) => {
+export const OperationsSelector = ({ operations = [], onChanged, compact, firstChipRef }: OperationsSelectorProps) => {
     const { logEvent } = useLogging('OperationsSelector');
 
     const handleToggle = useCallback(
@@ -37,12 +37,13 @@ export const OperationsSelector = ({ operations = [], onChanged, compact }: Oper
 
     return (
         <View style={containerStyle}>
-            {(operations ?? []).map((config) => (
+            {(operations ?? []).map((config, index) => (
                 <View key={config.operation} style={styles.row}>
                     <BinarySelect
                         label={OPERATION_LABELS[config.operation] ?? config.operation}
                         value={config.enabled}
                         onValueChange={(val) => handleToggle(config.operation, val)}
+                        firstChipRef={index === 0 ? firstChipRef : undefined}
                     />
                 </View>
             ))}

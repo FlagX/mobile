@@ -21,6 +21,7 @@ export const BinarySelect = (props: BinarySelectProps) => {
         falseLabel = 'No',
         disabled = false,
         labelWidth,
+        firstChipRef,
     } = props;
 
     const options = [trueLabel, falseLabel];
@@ -51,6 +52,7 @@ export const BinarySelect = (props: BinarySelectProps) => {
                 selected={selected}
                 onValueChange={handleValueChange}
                 disabled={disabled}
+                firstChipRef={firstChipRef}
             />
         );
     }
@@ -68,6 +70,7 @@ export const BinarySelect = (props: BinarySelectProps) => {
                     selected={selected}
                     onValueChange={handleValueChange}
                     disabled={disabled}
+                    firstChipRef={firstChipRef}
                 />
             </View>
         </View>

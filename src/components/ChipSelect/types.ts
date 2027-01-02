@@ -1,4 +1,7 @@
-import type { TextStyle } from 'react-native';
+import type { ComponentRef, RefCallback } from 'react';
+import type { TextStyle, TouchableOpacity } from 'react-native';
+
+export type ChipRef = RefCallback<ComponentRef<typeof TouchableOpacity>>;
 
 export type NormalizedChipOption = {
     label: string;
@@ -51,6 +54,8 @@ type ChipSelectCommonProps = {
      * (findNodeHandle). Unset, the focus goes to the nearest view on the right, if any.
      */
     nextFocusRight?: number;
+    /** The first chip, e.g. to lead a TV remote's focus there. */
+    firstChipRef?: ChipRef;
 };
 
 export type ChipSelectSingleProps = ChipSelectCommonProps & {

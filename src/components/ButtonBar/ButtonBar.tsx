@@ -14,7 +14,7 @@ import { commitPendingInput } from '../../utils/pendingInput'
 // overlap and turn near-misses into taps on the wrong button.
 const COMPACT_HIT_SLOP = { top: 8, bottom: 8, left: 6, right: 6 }
 
-export const Button = ({ id,label, primary,attention, disabled, needsValidInput, onClick, preferredFocus, focusable }:ButtonProps) => {
+export const Button = ({ id,label, primary,attention, disabled, needsValidInput, onClick, preferredFocus, focusable, nextFocusDown }:ButtonProps) => {
     const {logEvent} = useLogging('Incyclist')
     const layout  = useScreenLayout()
     const isCompact = layout === 'compact'
@@ -47,6 +47,7 @@ export const Button = ({ id,label, primary,attention, disabled, needsValidInput,
             // Android applies it as requestFocus() (ReactViewManager); only on a TV, as it also
             // makes the view focusable in touch mode, where a first tap would only focus it
             hasTVPreferredFocus={isTV() && !!preferredFocus}
+            nextFocusDown={nextFocusDown}
             hitSlop={isCompact ? COMPACT_HIT_SLOP : undefined}
             style={[styles.btn, bgStyle, isCompact && styles.btnCompact, disabled && styles.btnDisabled]}>
             <Text style={[ (primary||attention) ? styles.textPrimary : styles.textSecondary, isCompact && styles.textCompact, disabled && styles.textDisabled]}>

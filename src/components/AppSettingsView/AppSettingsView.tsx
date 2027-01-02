@@ -1,9 +1,11 @@
-import React, { useCallback, useContext } from 'react';
-import { View, StyleSheet, ActivityIndicator } from 'react-native';
+import React, { useCallback, useContext, useState } from 'react';
+import { View, StyleSheet, ActivityIndicator, findNodeHandle } from 'react-native';
+import { isTV } from '../../bindings/appInfo/channel';
 import { colors } from '../../theme';
 import { AppSettingsViewProps } from './types';
 import { Button } from '../ButtonBar/ButtonBar';
 import { OperationsSelector } from '../OperationsSelector';
+import type { ChipRef } from '../ChipSelect';
 import { Dialog } from '../Dialog';
 
 /**
@@ -30,6 +32,13 @@ export const AppSettingsView = ({
     const { standalone: contextStandalone } = useContext(AppSettingsContext);
     const standalone = standaloneProp ?? contextStandalone;
 
+    // With a TV remote, down from Disconnect went past the operations to the next app: their chips are
+    // at the left, not below the button (nextFocusDown takes the view's tag).
+    const [firstChipTag, setFirstChipTag] = useState<number | undefined>(undefined);
+    const onFirstChipRef = useCallback<ChipRef>((chip) => {
+        setFirstChipTag(chip ? findNodeHandle(chip) ?? undefined : undefined);
+    }, []);
+
     const handleDisconnect = useCallback(() => {
         if (onDisconnect) {
             onDisconnect();
@@ -43,6 +52,7 @@ export const AppSettingsView = ({
                 {isConnected && (
                     <Button 
                         label="Disconnect" 
+                        nextFocusDown={isTV() ? firstChipTag : undefined}
                         onClick={handleDisconnect} 
                         attention 
                     />
@@ -60,6 +70,7 @@ export const AppSettingsView = ({
                     <OperationsSelector 
                         operations={operations || []} 
                         onChanged={onOperationsChanged} 
+                        firstChipRef={onFirstChipRef}
                     />
                 </View>
             )}

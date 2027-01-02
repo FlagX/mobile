@@ -1,4 +1,6 @@
 import React from 'react';
+import { Platform, TouchableOpacity } from 'react-native';
+import * as RendererProxy from 'react-native/Libraries/ReactNative/RendererProxy';
 import { render } from '@testing-library/react-native';
 import { AppSettingsView } from './AppSettingsView';
 import { AppSettingsViewProps } from './types';
@@ -88,5 +90,34 @@ describe('AppSettingsView', () => {
         );
         // Should show the Dialog title
         expect(getByText('Strava Settings')).toBeTruthy();
+    });
+
+    describe('the remote of a TV', () => {
+        beforeEach(() => {
+            jest.spyOn(RendererProxy, 'findNodeHandle').mockReturnValue(7);
+        });
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        // Disconnect comes first, then the chips of the operations
+        const renderDisconnect = (operations: AppSettingsViewProps['operations']) => render(
+            <AppSettingsView {...MOCK_PROPS} isConnected={true} operations={operations} />
+        ).UNSAFE_getAllByType(TouchableOpacity)[0];
+
+        it('leads from Disconnect down to the first operation', () => {
+            jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+            expect(renderDisconnect([{ operation: 'ActivityUpload', enabled: true }]).props.nextFocusDown).toBe(7);
+        });
+
+        it('leaves the way down to Android without operations', () => {
+            jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+            expect(renderDisconnect([]).props.nextFocusDown).toBeUndefined();
+        });
+
+        it('changes nothing on other devices', () => {
+            expect(renderDisconnect([{ operation: 'ActivityUpload', enabled: true }]).props.nextFocusDown).toBeUndefined();
+        });
     });
 });
