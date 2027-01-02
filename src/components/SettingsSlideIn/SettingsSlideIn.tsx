@@ -49,6 +49,48 @@ export const computeCompactRowHeight = (available: number, count: number): numbe
     return available / (wholeRows + 0.5);
 };
 
+interface SectionRowProps {
+    label: string;
+    isFirst: boolean;
+    isLast: boolean;
+    /** the panel is open: the first row gets the remote's focus */
+    visible: boolean;
+    /** set for the compact panel only */
+    height?: number;
+    onPress: (label: string) => void;
+}
+
+/**
+ * The panel lies over the page and the navigation bar, which stay focusable. With a TV remote, the
+ * focus starts on the first row, and every direction without another row leads to the row itself
+ * (nextFocus... takes the view's tag), rather than to something hidden below the panel.
+ */
+const SectionRow = ({ label, isFirst, isLast, visible, height, onPress }: SectionRowProps) => {
+    const [tag, setTag] = useState<number | undefined>(undefined);
+    const onRef = useCallback((node: React.ComponentRef<typeof TouchableOpacity> | null) => {
+        setTag(node ? findNodeHandle(node) ?? undefined : undefined);
+    }, []);
+    const handlePress = useCallback(() => onPress(label), [onPress, label]);
+    const ownTag = isTV() ? tag : undefined;
+
+    return (
+        <TouchableOpacity
+            ref={onRef}
+            hasTVPreferredFocus={isTV() && visible && isFirst}
+            nextFocusLeft={ownTag}
+            nextFocusRight={ownTag}
+            nextFocusUp={isFirst ? ownTag : undefined}
+            nextFocusDown={isLast ? ownTag : undefined}
+            style={height === undefined ? styles.row : [styles.row, styles.rowCompact, { height }]}
+            onPress={handlePress}
+            testID={`section-${label}`}
+        >
+            <Text style={styles.label}>{label}</Text>
+            <Text style={styles.chevron}>›</Text>
+        </TouchableOpacity>
+    );
+};
+
 export const SettingsSlideIn = ({
     visible,
     sections,
@@ -84,14 +126,6 @@ export const SettingsSlideIn = ({
     // Track animation state to handle backdrop visibility and pointer events
     const [isAnimating, setIsAnimating] = useState(false);
     const [isFullyClosed, setIsFullyClosed] = useState(!visible);
-
-    // The panel lies over the page, which stays focusable. With a TV remote, the focus starts on
-    // the first section, and down from the last one leads to itself rather than to the page
-    // hidden below the panel (nextFocusDown takes the view's tag).
-    const [lastRowTag, setLastRowTag] = useState<number | undefined>(undefined);
-    const onLastRowRef = useCallback((node: React.ComponentRef<typeof TouchableOpacity> | null) => {
-        setLastRowTag(node ? findNodeHandle(node) ?? undefined : undefined);
-    }, []);
 
     // Android Back (a TV remote's Back key, the system back gesture) closes the panel instead of
     // leaving the app. Registered while open, after the app-level handler, so it is asked first.
@@ -210,20 +244,15 @@ export const SettingsSlideIn = ({
                         testID="settings-slide-in-scroll"
                     >
                         {sections.map((section, index) => (
-                            <TouchableOpacity
+                            <SectionRow
                                 key={section.label}
-                                ref={index === sections.length - 1 ? onLastRowRef : undefined}
-                                hasTVPreferredFocus={isTV() && visible && index === 0}
-                                nextFocusDown={isTV() && index === sections.length - 1 ? lastRowTag : undefined}
-                                style={compactRowHeight === undefined
-                                    ? styles.row
-                                    : [styles.row, styles.rowCompact, { height: compactRowHeight }]}
-                                onPress={() => handleSectionPress(section.label)}
-                                testID={`section-${section.label}`}
-                            >
-                                <Text style={styles.label}>{section.label}</Text>
-                                <Text style={styles.chevron}>›</Text>
-                            </TouchableOpacity>
+                                label={section.label}
+                                isFirst={index === 0}
+                                isLast={index === sections.length - 1}
+                                visible={visible}
+                                height={compactRowHeight}
+                                onPress={handleSectionPress}
+                            />
                         ))}
                     </ScrollView>
                 </BackgroundContainer>

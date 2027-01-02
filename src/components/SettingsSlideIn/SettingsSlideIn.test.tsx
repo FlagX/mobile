@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
-import { BackHandler, Platform, StyleSheet } from 'react-native';
+import { BackHandler, Platform, StyleSheet, TouchableOpacity } from 'react-native';
+import * as RendererProxy from 'react-native/Libraries/ReactNative/RendererProxy';
 import * as SafeAreaContext from 'react-native-safe-area-context';
 import { SettingsSlideIn, computeCompactRowHeight } from './SettingsSlideIn';
 import { SettingsSectionItem } from './types';
@@ -90,6 +91,41 @@ describe('SettingsSlideIn', () => {
         it('keeps the remote of a TV away from it, which has Back', () => {
             jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
             expect(renderPanel().getByTestId('settings-slide-in-tap-zone').props).toMatchObject({ accessible: false, focusable: false });
+        });
+    });
+
+    describe('the remote of a TV', () => {
+        const directions = ['nextFocusLeft', 'nextFocusRight', 'nextFocusUp', 'nextFocusDown'] as const;
+        // the directions in which a row leads to itself
+        const blocked = (row: { props: Record<string, unknown> }) => directions.filter(d => row.props[d] !== undefined);
+
+        beforeEach(() => {
+            jest.spyOn(RendererProxy, 'findNodeHandle').mockReturnValue(7);
+        });
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        const renderRows = () => render(
+            <SettingsSlideIn
+                visible={true}
+                sections={MOCK_SECTIONS.slice(0, 3)}
+                onClose={jest.fn()}
+                onSectionPress={jest.fn()}
+            />
+        ).UNSAFE_getAllByType(TouchableOpacity).filter(t => String(t.props.testID).startsWith('section-'));
+
+        it('stays in the panel, which covers the page and the navigation bar', () => {
+            jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true);
+            const [first, middle, last] = renderRows();
+            expect(blocked(first)).toEqual(['nextFocusLeft', 'nextFocusRight', 'nextFocusUp']);
+            expect(blocked(middle)).toEqual(['nextFocusLeft', 'nextFocusRight']);
+            expect(blocked(last)).toEqual(['nextFocusLeft', 'nextFocusRight', 'nextFocusDown']);
+        });
+
+        it('changes nothing on other devices', () => {
+            renderRows().forEach(row => expect(blocked(row)).toEqual([]));
         });
     });
 
