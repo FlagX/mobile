@@ -180,6 +180,25 @@ jobs:
             PROVISIONING_PROFILE_SPECIFIER="Incyclist Mobile Distribution" \
             archive
 
+      # ── Compatibility with older iOS versions ───────────────────────────────
+      # These libc++ functions exist since iOS 18 only. If the app needs them, iOS 17 and older
+      # stop it at launch, before any of its code runs. Newer iOS versions don't show the problem.
+      # See https://github.com/margelo/nitro/issues/1652
+      - name: Check for functions missing before iOS 18
+        run: |
+          APP="$RUNNER_TEMP/Incyclist.xcarchive/Products/Applications/Incyclist.app"
+          SYMBOLS=$(xcrun nm -um "$APP/Incyclist")
+          if [ -z "$SYMBOLS" ]; then
+            echo "::error::Could not read the symbols of the app"
+            exit 1
+          fi
+          FOUND=$(grep -E '__from_native_exception_pointer|___cxa_init_primary_exception' <<< "$SYMBOLS" | grep -v 'weak external' || true)
+          if [ -n "$FOUND" ]; then
+            echo "$FOUND"
+            echo "::error::The app would crash at launch on iOS 17 and older"
+            exit 1
+          fi
+
       # ── Export IPA ──────────────────────────────────────────────────────────
       - name: Export IPA
         run: |
