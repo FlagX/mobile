@@ -180,6 +180,9 @@ export const SupportSettingsView = ({
     const layout = useScreenLayout();
     const isPhone = compact ?? layout === 'compact';
 
+    // On phones, the right column has nothing but the donation card
+    const showRightColumn = !isPhone || !displayProps?.hideDonation;
+
     const leftColumnStyle = [styles.leftColumn, isPhone ? styles.leftColumnPhone : styles.leftColumnTablet];
 
     return (
@@ -206,7 +209,7 @@ export const SupportSettingsView = ({
                             <AppInfoTablet appInfo={displayProps.appInfo} onShareUuid={onShareUuid} onOpenUrl={onOpenUrl} />
                         )}
                     </ScrollView>
-                    <ScrollView style={styles.rightColumn} bounces={false}>
+                    {showRightColumn && <ScrollView style={styles.rightColumn} bounces={false}>
                         {!isPhone && (
                             <HelpTablet
                                 title={displayProps.helpTitle}
@@ -215,8 +218,10 @@ export const SupportSettingsView = ({
                                 onShareDetails={onShareDetails}
                             />
                         )}
-                        <DonationCard donation={displayProps.donation} stacked={isPhone} onDonate={onDonate} onOpenUrl={onOpenUrl} />
-                    </ScrollView>
+                        {!displayProps.hideDonation && (
+                            <DonationCard donation={displayProps.donation} stacked={isPhone} onDonate={onDonate} onOpenUrl={onOpenUrl} />
+                        )}
+                    </ScrollView>}
                 </View>
             )}
         </Dialog>
@@ -289,6 +294,9 @@ const styles = StyleSheet.create({
     linkHitArea: {
         minHeight: 44,
         justifyContent: 'center',
+        // keeps the focus ring on a TV off the text, without moving the text
+        paddingHorizontal: 8,
+        marginHorizontal: -8,
     },
     linkText: {
         color: colors.link,

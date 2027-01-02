@@ -7,7 +7,17 @@ import {
     DonationClickId,
 } from 'incyclist-services';
 import { useLogging, useUnmountEffect } from '../../hooks';
+import { QrCodeDialog, QrCodeLink } from '../QrCode';
 import { SupportSettingsView } from './SupportSettingsView';
+
+const getQrCodeLink = (props: SupportSettingsDisplayProps, url: string, id: SupportLinkClickId): QrCodeLink => {
+    const { appInfo } = props;
+    if (id === 'privacy') {
+        return { title: appInfo.labels.privacy, url, addressText: appInfo.privacyAddress };
+    }
+    const link = props.helpLinks.find(l => l.id === id);
+    return { title: link?.shortLabel ?? '', url, addressText: link?.addressText };
+};
 
 interface SupportSettingsProps {
     onClose: () => void;
@@ -20,6 +30,7 @@ const errorMessage = (err: unknown): string => {
 
 export const SupportSettings = ({ onClose }: SupportSettingsProps) => {
     const [displayProps, setDisplayProps] = useState<SupportSettingsDisplayProps | null>(null);
+    const [qrCodeLink, setQrCodeLink] = useState<QrCodeLink | null>(null);
     const refInitialized = useRef(false);
     const service = useSupportSettingsDisplay();
     const { logEvent } = useLogging('SupportSettingsPage');
@@ -91,12 +102,16 @@ export const SupportSettings = ({ onClose }: SupportSettingsProps) => {
 
     const onOpenUrl = useCallback((url: string, id: SupportLinkClickId) => {
         service.onLinkClicked(id);
-        if (id === 'email') {
+        if (displayProps?.linksAsQrCode) {
+            setQrCodeLink(getQrCodeLink(displayProps, url, id));
+        } else if (id === 'email') {
             openEmail(url);
         } else {
             openUrl(url);
         }
-    }, [service, openEmail, openUrl]);
+    }, [service, displayProps, openEmail, openUrl]);
+
+    const closeQrCode = useCallback(() => setQrCodeLink(null), []);
 
     const onDonate = useCallback((id: DonationClickId, url: string) => {
         service.onDonationClicked(id);
@@ -104,13 +119,16 @@ export const SupportSettings = ({ onClose }: SupportSettingsProps) => {
     }, [service, openUrl]);
 
     return (
-        <SupportSettingsView
-            displayProps={displayProps}
-            onClose={handleClose}
-            onShareUuid={onShareUuid}
-            onOpenUrl={onOpenUrl}
-            onDonate={onDonate}
-            onShareDetails={onShareDetails}
-        />
+        <>
+            <SupportSettingsView
+                displayProps={displayProps}
+                onClose={handleClose}
+                onShareUuid={onShareUuid}
+                onOpenUrl={onOpenUrl}
+                onDonate={onDonate}
+                onShareDetails={onShareDetails}
+            />
+            {qrCodeLink && <QrCodeDialog {...qrCodeLink} onClose={closeQrCode} />}
+        </>
     );
 };
