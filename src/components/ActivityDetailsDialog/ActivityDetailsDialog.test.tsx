@@ -2,6 +2,8 @@ import React from 'react';
 import { render, fireEvent, act } from '@testing-library/react-native';
 import { ActivityDetailsDialog } from './ActivityDetailsDialog';
 import { navigate } from '../../services';
+import { Linking } from 'react-native';
+import { QrCode } from '../QrCode';
 
 const mockNavigate = navigate as jest.Mock;
 
@@ -226,5 +228,20 @@ describe('ActivityDetailsDialog - workout attachment (workout-mobile-hld-phase2.
 
         expect(queryByText(/^Workout:/)).toBeNull();
         expect(getByText('Add Workout')).toBeTruthy();
+    });
+});
+
+describe('ActivityDetailsDialog - uploaded activity', () => {
+    const url = 'https://www.strava.com/activities/1';
+
+    it.each([true, undefined])('opens it, or shows its QR code on a TV (urlAsQrCode: %s)', (urlAsQrCode) => {
+        const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+        mockGetActivityDetailsProps.mockReturnValue({ activityId: 'a1', attachedWorkout: null });
+        mockOpenSelected.mockReturnValue({ ...baseDisplayProps, uploads: [{ type: 'strava', text: 'Strava', status: 'success', url, urlAsQrCode }] });
+        const { getByText, UNSAFE_queryAllByType } = render(<ActivityDetailsDialog onClose={jest.fn()} onRideAgain={jest.fn()} />);
+        fireEvent.press(getByText('Strava'));
+        expect(UNSAFE_queryAllByType(QrCode).map(c => c.props.value)).toEqual(urlAsQrCode ? [url] : []);
+        expect(openURL).toHaveBeenCalledTimes(urlAsQrCode ? 0 : 1);
+        openURL.mockRestore();
     });
 });

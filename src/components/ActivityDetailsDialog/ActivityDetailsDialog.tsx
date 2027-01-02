@@ -14,6 +14,7 @@ import { ActivityDetailsDialogProps } from './types';
 import { ActivityDetailsDialogView } from './ActivityDetailsDialogView';
 import { useLogging, useUnmountEffect } from '../../hooks';
 import { ErrorBoundary } from '../ErrorBoundary';
+import { QrCodeDialog, QrCodeLink } from '../QrCode';
 import { navigate } from '../../services';
 import { deleteIfExisting } from '../../utils/file';
 
@@ -27,6 +28,7 @@ export const ActivityDetailsDialog = ({ onClose, onRideAgain }: ActivityDetailsD
     const { logError, logEvent } = useLogging('ActivityDetailsDialog');
     const [displayProps, setDisplayProps] = useState<SelectedActivityDisplayProperties | null>(null);
     const [loading, setLoading] = useState(true);
+    const [qrCodeLink, setQrCodeLink] = useState<QrCodeLink | null>(null);
     const refInitialized = useRef(false);
     const refObserver = useRef<any>(null);
     const ftp = userSettings.getValue('user.ftp',undefined)
@@ -162,9 +164,18 @@ export const ActivityDetailsDialog = ({ onClose, onRideAgain }: ActivityDetailsD
         service.upload(type);
     }, [service]);
 
+    const uploads = displayProps?.uploads;
+
     const handleOpenUpload = useCallback((url: string) => {
+        const upload = uploads?.find(u => u.url === url);
+        if (upload?.urlAsQrCode) {
+            setQrCodeLink({ title: upload.text ?? upload.type, url });
+            return;
+        }
         Linking.openURL(url).catch((err) => logError(err, 'handleOpenUpload'));
-    }, [logError]);
+    }, [uploads, logError]);
+
+    const closeQrCode = useCallback(() => setQrCodeLink(null), []);
 
     // `service.rideAgain()` (ActivityListService) only resolves whether this activity has a
     // route to ride again and what it is - the actual pre-check (does its video still need a
@@ -197,6 +208,7 @@ export const ActivityDetailsDialog = ({ onClose, onRideAgain }: ActivityDetailsD
                 onClearWorkout={onClearWorkout}
                 onAddWorkout={onAddWorkout}
             />
+            {qrCodeLink && <QrCodeDialog {...qrCodeLink} onClose={closeQrCode} />}
         </ErrorBoundary>
     );
 };

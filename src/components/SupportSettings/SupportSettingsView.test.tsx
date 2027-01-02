@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import { SupportSettingsView } from './SupportSettingsView';
-import { SUPPORT_DIRECT_PROPS, SUPPORT_WEBSITE_PROPS } from './SupportSettings.mock';
+import { SUPPORT_DIRECT_PROPS, SUPPORT_TV_PROPS, SUPPORT_WEBSITE_PROPS } from './SupportSettings.mock';
 
 jest.mock('../../hooks', () => ({
     ...jest.requireActual('../../hooks'),
@@ -75,6 +75,15 @@ describe('SupportSettingsView', () => {
             fireEvent.press(getByText('Share details'));
             expect(defaultProps.onShareDetails).toHaveBeenCalled();
         });
+    });
+
+    it.each([false, true])('shows the links but no donation card where the service hides it (compact: %s)', (compact) => {
+        const { getByText, queryByText } = render(
+            <SupportSettingsView {...defaultProps} displayProps={SUPPORT_TV_PROPS} compact={compact} />
+        );
+        expect(queryByText('Ways to support Incyclist')).toBeNull();
+        fireEvent.press(getByText(SUPPORT_TV_PROPS.appInfo.labels.privacyLink));
+        expect(defaultProps.onOpenUrl).toHaveBeenCalledWith(SUPPORT_TV_PROPS.appInfo.privacyUrl, 'privacy');
     });
 
     it('renders labels from the service display props', () => {

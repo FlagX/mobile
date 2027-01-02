@@ -100,3 +100,15 @@ export const SUPPORT_WEBSITE_PROPS: SupportSettingsDisplayProps = {
         websiteLink: { label: 'Ways to support Incyclist', url: 'https://incyclist.com/#support', host: 'incyclist.com' },
     },
 };
+
+/** A TV app must not open a browser: links are shown as QR codes, and there is no donation card */
+export const SUPPORT_TV_PROPS: SupportSettingsDisplayProps = {
+    ...SUPPORT_WEBSITE_PROPS,
+    linksAsQrCode: true,
+    hideDonation: true,
+    appInfo: { ...appInfo, privacyAddress: 'incyclist.com/privacy' },
+    helpLinks: helpLinks.map(link => ({
+        ...link,
+        addressText: link.email?.address ?? link.url.replace('https://', ''),
+    })),
+};
