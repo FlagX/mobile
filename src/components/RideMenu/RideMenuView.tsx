@@ -9,10 +9,11 @@ import {
     useWindowDimensions,
     Pressable,
     ScrollView,
-    LayoutChangeEvent
+    LayoutChangeEvent,
 } from 'react-native';
+import { isTV } from '../../bindings/appInfo/channel';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { RideMenuViewProps } from './types';
+import { RideMenuAction, RideMenuViewProps } from './types';
 import { colors, textSizes } from '../../theme';
 import { useScreenLayout, useIsTablet, useLogging } from '../../hooks';
 import { Icon } from '../Icon';
@@ -57,6 +58,15 @@ const TABLET_MAX_PANEL_WIDTH = 420;
 const getPanelTopStyle = (isCompact: boolean, topInset?: number) =>
     isCompact && topInset ? { top: topInset } : undefined;
 
+const getTvStyles = (): Partial<typeof tvStyles> => (isTV() ? tvStyles : {});
+
+// The tiles in rows of two; the last row has one if their number is odd
+const getTilePairs = (workout: boolean, onWorkoutSettings: () => void, extraActions: RideMenuAction[]) => {
+    const actions: TileSpec[] = extraActions.filter(action => !action.final);
+    const tiles = workout ? [{ label: 'Workout Settings', onPress: onWorkoutSettings }, ...actions] : actions;
+    return tiles.filter((_tile, index) => index % 2 === 0).map((left, row) => [left, tiles[row * 2 + 1]] as const);
+};
+
 export const RideMenuView = ({
     visible,
     topInset,
@@ -83,6 +93,7 @@ export const RideMenuView = ({
     onIncreaseLoadBig = () => {},
     onDecreaseLoadBig = () => {},
     onWorkoutSettings = () => {},
+    extraActions = [],
     showRideSettings = true,
     videoRemoval,
     onVideoKeepInstead = () => {},
@@ -102,6 +113,7 @@ export const RideMenuView = ({
     renderWorkoutSettings = () => <WorkoutSettingsDialog onClose={onDialogClose} />,
 
 }: RideMenuViewProps) => {
+    const tv = getTvStyles();
     const { width: screenWidth, height: screenHeight } = useWindowDimensions();
     const layout = useScreenLayout();
     const isCompact = layout === 'compact';
@@ -184,11 +196,11 @@ export const RideMenuView = ({
         if (useSingleColumnRows) {
             return (
                 <React.Fragment key={rowLabel}>
-                    <View style={styles.menuRow}>
+                    <View style={[styles.menuRow, tv.row]}>
                         <Text style={styles.menuItemLabel}>{left.label}</Text>
                         <View style={styles.menuRowButtons}>{renderRowButton(left)}</View>
                     </View>
-                    <View style={styles.menuRow}>
+                    <View style={[styles.menuRow, tv.row]}>
                         <Text style={styles.menuItemLabel}>{right.label}</Text>
                         <View style={styles.menuRowButtons}>{renderRowButton(right)}</View>
                     </View>
@@ -197,7 +209,7 @@ export const RideMenuView = ({
         }
 
         return (
-            <View style={styles.menuRow} key={rowLabel}>
+            <View style={[styles.menuRow, tv.row]} key={rowLabel}>
                 <Text style={styles.menuItemLabel}>{rowLabel}</Text>
                 <View style={styles.menuRowButtons}>
                     {renderRowButton(left)}
@@ -236,7 +248,7 @@ export const RideMenuView = ({
     // onIncreaseLoad/onDecreaseLoad), big = the swipe gesture's own "big" step (via
     // onIncreaseLoadBig/onDecreaseLoadBig).
     const renderMagnitudeRow = ({ label, small, big }: MagnitudeRowSpec) => (
-        <View style={styles.menuRow} key={label}>
+        <View style={[styles.menuRow, tv.row]} key={label}>
             <Text style={styles.menuItemLabel}>{label}</Text>
             <View style={styles.menuRowButtons}>
                 {renderValueButton(small.text, small.onPress)}
@@ -264,6 +276,7 @@ export const RideMenuView = ({
                 accessibilityLabel={accessibilityLabel ?? label}
                 style={({ pressed }) => [
                     styles.menuTile,
+                    isTV() && styles.menuTileTv,
                     pressed && !disabled && styles.menuItemPressed,
                 ]}
             >
@@ -290,19 +303,28 @@ export const RideMenuView = ({
         if (useSingleColumnRows) {
             return (
                 <React.Fragment key={rowKey}>
-                    <View style={styles.menuTileRow}>{renderMenuTile(left)}</View>
-                    {right && <View style={styles.menuTileRow}>{renderMenuTile(right)}</View>}
+                    <View style={[styles.menuTileRow, tv.row]}>{renderMenuTile(left)}</View>
+                    {right && <View style={[styles.menuTileRow, tv.row]}>{renderMenuTile(right)}</View>}
                 </React.Fragment>
             );
         }
 
         return (
-            <View style={styles.menuTileRow} key={rowKey}>
+            <View style={[styles.menuTileRow, tv.row]} key={rowKey}>
                 {renderMenuTile(left)}
                 {right ? renderMenuTile(right) : <View style={styles.menuTileSpacer} />}
             </View>
         );
     };
+
+    // Workout Settings and the entries only a TV has
+    const tilePairs = getTilePairs(workout, onWorkoutSettings, extraActions);
+
+    const renderFinalAction = (action: RideMenuAction) => (
+        <View style={styles.finalAction} key={action.label} testID="ride-menu-final-action">
+            {renderTileRow(action.label, action)}
+        </View>
+    );
 
     // On/Off chips: re-selecting the active one must not flip the lock (the service only toggles)
     const swipesLocked = swipeLock?.locked ?? false;
@@ -314,7 +336,7 @@ export const RideMenuView = ({
 
     // The toggle itself logs (ChipSelect)
     const renderSwipeLockRow = (locked: boolean) => (
-        <View style={styles.menuRow} key="swipeLock">
+        <View style={[styles.menuRow, tv.row]} key="swipeLock">
             <BinarySelect
                 label="🔒 Lock swipes"
                 value={locked}
@@ -362,6 +384,8 @@ export const RideMenuView = ({
         >
             <TouchableWithoutFeedback
                 onPress={onClose}
+                focusable={!isTV()}
+                accessible={!isTV()}
                 disabled={!backdropPointerEvents}
             >
                 <View
@@ -380,7 +404,7 @@ export const RideMenuView = ({
                     panelAnimatedOpacityAndPointerEvents
                 ]}
             >
-                <View style={styles.header}>
+                <View style={[styles.header, tv.header]}>
                     <Text style={styles.headerTitle}>MENU</Text>
                     <TouchableOpacity onPress={onClose} style={styles.closeButton}>
                         <Text style={styles.closeButtonText}>✕</Text>
@@ -388,7 +412,11 @@ export const RideMenuView = ({
                 </View>
 
                 <View style={styles.content}>
-                    <ScrollView contentContainerStyle={styles.contentScroll}>
+                    <ScrollView
+                        contentContainerStyle={[styles.contentScroll, tv.contentScroll]}
+                        // nothing else tells the user of a remote that there are more entries below
+                        persistentScrollbar={isTV()}
+                    >
                         {workout && renderMenuRow('Step',
                             { icon: 'chevron-left', label: 'Step Back', onPress: onStepBack, disabled: !canStepBack },
                             { icon: 'chevron-right', label: 'Step Forward', onPress: onStepForward, disabled: !canStepForward }
@@ -438,15 +466,14 @@ export const RideMenuView = ({
                             { label: 'Gear Settings', onPress: onGearSettings },
                             showRideSettings ? { label: 'Ride Settings', onPress: onRideSettings } : undefined
                         )}
-                        {workout && renderTileRow('SettingsRow2',
-                            { label: 'Workout Settings', onPress: onWorkoutSettings }
-                        )}
+                        {tilePairs.map(([left, right]) => renderTileRow(left.label, left, right))}
                         {swipeLock && renderSwipeLockRow(swipeLock.locked)}
+                        {extraActions.filter(action => action.final).map(renderFinalAction)}
                     </ScrollView>
                 </View>
 
                 <View style={styles.footer}>
-                    <Button label={showResume ? 'Resume' : 'Pause'} primary onClick={showResume ? onResume : onPause} />
+                    <Button label={showResume ? 'Resume' : 'Pause'} primary preferredFocus onClick={showResume ? onResume : onPause} />
                     <View style={styles.buttonGap} />
                     <Button label='End Ride' attention onClick={onEndRide} />
                 </View>
@@ -573,6 +600,17 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
     },
+    // room for the focus ring, which else covers the first letter
+    menuTileTv: {
+        marginLeft: -8,
+        paddingLeft: 8,
+    },
+    finalAction: {
+        marginTop: 6,
+        paddingTop: 2,
+        borderTopWidth: 1,
+        borderTopColor: 'rgba(255,255,255,0.15)',
+    },
     menuTileSpacer: {
         flex: 1,
     },
@@ -582,5 +620,18 @@ const styles = StyleSheet.create({
     },
     buttonGap: {
         height: 8,
+    },
+});
+
+// A TV has only 450dp in height: tighter, so that all entries of a ride with a workout fit
+const tvStyles = StyleSheet.create({
+    header: {
+        paddingVertical: 8,
+    },
+    contentScroll: {
+        paddingVertical: 4,
+    },
+    row: {
+        minHeight: 44,
     },
 });

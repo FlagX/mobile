@@ -100,4 +100,15 @@ describe('PrevRidesCornerPanel', () => {
 
         expect(onVisibleRowsChange).toHaveBeenCalled();
     });
+
+    it('follows the caller when it is controlled', () => {
+        const slotRect = { top: 80, right: 0, width: 160, height: 60 };
+        const { getByTestId, queryByTestId, rerender } = render(
+            <PrevRidesCornerPanel slotRect={slotRect} screenHeight={450} rows={[]} expanded={false} />
+        );
+        expect(getByTestId('prev-rides-collapsed-slot')).toBeTruthy();
+
+        rerender(<PrevRidesCornerPanel slotRect={slotRect} screenHeight={450} rows={[]} expanded={true} />);
+        expect(queryByTestId('prev-rides-collapsed-slot')).toBeNull();
+    });
 });

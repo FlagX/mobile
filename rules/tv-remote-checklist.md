@@ -25,3 +25,6 @@ At every step exactly one element shows the white focus ring.
 | 5 | Settings > Apps, open one app, DOWN | "Close" can be reached |
 | 6 | A text field: move in, OK, type, Back | The keyboard opens and closes, the field keeps the ring, the arrow keys leave it |
 | 7 | Start a video ride and one with a map | The ring never gets stuck on the video or the map |
+| 8 | In a ride: arrow keys, OK, Play/Pause | They change the load or the step, open the ride menu, and pause and resume; the hint before the start names these keys |
+| 9 | In a ride with a workout: RIGHT, then Back at once | The step is skipped, then Back undoes it without opening the menu |
+| 10 | Ride menu: UP and DOWN through all entries | No entry is skipped, also in the part of the list that has to scroll |

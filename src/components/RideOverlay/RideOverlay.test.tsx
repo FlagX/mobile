@@ -7,6 +7,7 @@ import { MOCK_ROWS } from '../PrevRides/PrevRidesRow.mock';
 import { MOCK_ROWS as MOCK_NEARBY_ROWS, MOCK_ROW_AHEAD, MOCK_ROW_USER } from '../NearbyRiders/NearbyRiderRow.mock';
 import { SLOT_GAP } from '../../hooks/render/useRideOverlayLayout';
 import { ROW_MARGIN_BOTTOM } from '../PrevRides';
+import * as remoteKeys from '../../bindings/remoteKeys';
 
 // Same pattern useRideOverlayLayout.test.ts (session 3.2) uses — the hook reads the real browser
 // window via useWindowDimensions(), so tests drive it by mocking that module directly rather than
@@ -832,5 +833,19 @@ describe('RideOverlay — Stop-Workout button', () => {
         fireEvent.press(getByTestId('stop-workout-button'));
 
         expect(onStopWorkout).toHaveBeenCalledTimes(1);
+    });
+
+    it('on a TV: no Stop Workout button, in either arrangement (it is in the Ride Menu)', () => {
+        const isTV = jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(true);
+        setDimensions(800, 450);
+        const compact = render(<RideOverlay {...baseProps} compact cornerWidget="workout" />);
+        expect(compact.queryByLabelText('Stop Workout')).toBeNull();
+        // the remote's focus passes over the corner, which is switched in the menu
+        expect(compact.getByTestId('ride-overlay-corner-toggle').props).toMatchObject({ focusable: false, accessible: false });
+
+        setDimensions(1400, 900);
+        const normal = render(<RideOverlay {...baseProps} />);
+        expect(normal.queryByLabelText('Stop Workout')).toBeNull();
+        isTV.mockRestore();
     });
 });

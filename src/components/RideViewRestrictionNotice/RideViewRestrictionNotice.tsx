@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { RideViewNoticeActionId } from 'incyclist-services';
+import { hasRemoteKeys } from '../../bindings/remoteKeys';
 import { colors } from '../../theme';
 import { textSizes } from '../../theme/textSizes';
 import { useIsTablet, useLogging } from '../../hooks';
@@ -19,6 +20,9 @@ const TABLET_WIDTH = '90%';
  * Unlike RideViewNotice, the service prop is stateful and identified by `notice.id`: the
  * message is replaced in place by an acknowledgement, and one timer runs for the whole id.
  * Only the actions and the close button take touches - swipes on the ride view still work.
+ *
+ * A TV remote can't reach them while riding (the keys adjust the ride), so on a TV the notice
+ * tells where to find the same dialog instead.
  */
 export const RideViewRestrictionNotice = ({ notice, onAction, onClose }: RideViewRestrictionNoticeComponentProps) => {
     // same logger and event shape as InfoText, so the notices can be analysed together
@@ -71,6 +75,7 @@ export const RideViewRestrictionNotice = ({ notice, onAction, onClose }: RideVie
         return null;
     }
 
+    const remoteHint = hasRemoteKeys() ? notice.remoteHint : undefined;
     const toastStyle = { width: isTablet ? TABLET_WIDTH : PHONE_WIDTH } as const;
 
     return (
@@ -78,21 +83,25 @@ export const RideViewRestrictionNotice = ({ notice, onAction, onClose }: RideVie
             <View style={[styles.toast, toastStyle]}>
                 <View style={styles.content}>
                     {notice.text ? <Text style={styles.text}>{notice.text}</Text> : null}
-                    <View style={styles.actions}>
-                        {notice.actions.map((action) => (
-                            <NoticeAction key={action.id} id={action.id} label={action.label} onAction={onAction} />
-                        ))}
-                    </View>
+                    {remoteHint ? <Text style={styles.tvHint}>{remoteHint}</Text> : (
+                        <View style={styles.actions}>
+                            {notice.actions.map((action) => (
+                                <NoticeAction key={action.id} id={action.id} label={action.label} onAction={onAction} />
+                            ))}
+                        </View>
+                    )}
                 </View>
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Close"
-                    hitSlop={8}
-                    onPress={handleClosePress}
-                    style={styles.close}
-                >
-                    <Text style={styles.closeText}>✕</Text>
-                </Pressable>
+                {!remoteHint && (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Close"
+                        hitSlop={8}
+                        onPress={handleClosePress}
+                        style={styles.close}
+                    >
+                        <Text style={styles.closeText}>✕</Text>
+                    </Pressable>
+                )}
             </View>
         </View>
     );
@@ -139,6 +148,11 @@ const styles = StyleSheet.create({
     text: {
         color: colors.text,
         fontSize: textSizes.normalText,
+    },
+    tvHint: {
+        color: colors.text,
+        fontSize: textSizes.normalText,
+        paddingBottom: 8,
     },
     actions: {
         flexDirection: 'row',

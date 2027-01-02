@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, act, fireEvent } from '@testing-library/react-native';
+import { render, act, fireEvent, within } from '@testing-library/react-native';
 import { RideMenu } from './RideMenu';
 
 // Full end-to-end path (RidePageService -> RideMenu -> RideMenuView), unlike RideMenu.test.tsx
@@ -25,6 +25,7 @@ const mockService = {
     adjustLoad: jest.fn(),
     onVideoKeepInstead: jest.fn(),
     onToggleSwipeLock: jest.fn(),
+    onMenuAction: jest.fn(),
 };
 
 jest.mock('incyclist-services', () => ({
@@ -93,6 +94,17 @@ describe('RideMenu (smart component)', () => {
         expect(queryByText('Load')).toBeNull();
     });
 
+    it('does not render again on a page-update that leaves menuProps as they are', () => {
+        const onRender = jest.fn();
+        render(<React.Profiler id="menu" onRender={onRender}><RideMenu visible={true} onClose={jest.fn()} /></React.Profiler>);
+        const renders = onRender.mock.calls.length;
+
+        act(() => { capturedHandlers['page-update']?.(); });
+        act(() => { capturedHandlers['page-update']?.(); });
+
+        expect(onRender).toHaveBeenCalledTimes(renders);
+    });
+
     it('hides the Load/Gear row when a page-update resolves loadControl to hidden', () => {
         const { getByText, queryByText } = render(<RideMenu visible={true} onClose={jest.fn()} />);
         expect(getByText('Load')).toBeTruthy();
@@ -129,6 +141,36 @@ describe('RideMenu (smart component)', () => {
             fireEvent.press(getByText('videoRemoval:{"pending":true,"kept":false}'));
 
             expect(mockService.onVideoKeepInstead).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('additional entries (menuProps.actions)', () => {
+        const actions = [
+            { id: 'toggle-corner-widget', label: 'Show Elevation' },
+            { id: 'stop-workout', label: 'Stop Workout', final: true },
+        ];
+        const renderMenu = (props: object) => {
+            mockMenuProps = { ...mockMenuProps, canStepBack: true, canStepForward: true, ...props };
+            const onClose = jest.fn();
+            return { onClose, ...render(<RideMenu visible={true} onClose={onClose} />) };
+        };
+
+        it.each(actions)('reports $id to the service and closes the menu', ({ id, label }) => {
+            const { getByText, onClose } = renderMenu({ actions });
+            fireEvent.press(getByText(label));
+            expect(mockService.onMenuAction).toHaveBeenCalledTimes(1);
+            expect(mockService.onMenuAction).toHaveBeenCalledWith(id);
+            expect(onClose).toHaveBeenCalledTimes(1);
+        });
+
+        it('shows a final entry apart from the others', () => {
+            const final = within(renderMenu({ actions }).getByTestId('ride-menu-final-action'));
+            expect(final.getByText('Stop Workout')).toBeTruthy();
+            expect(final.queryByText('Show Elevation')).toBeNull();
+        });
+
+        it('has none if the service provides none, as on a phone', () => {
+            expect(renderMenu({}).queryByText('Stop Workout')).toBeNull();
         });
     });
 });

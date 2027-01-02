@@ -22,6 +22,7 @@ import {
     ErrorBoundary,
 } from '../../../components';
 import { LatLng } from '../../../components/FreeMap/types';
+import { hasRemoteKeys } from '../../../bindings/remoteKeys';
 import { colors, textSizes } from '../../../theme';
 import { useScreenLayout } from '../../../hooks';
 import { StreetView } from '../../../components/StreetView';
@@ -184,8 +185,8 @@ export const GPXTourPageView = (props: GPXTourPageViewProps) => {
     // Shared with Workout/View.tsx (getGestureHintContent()) - null when there's nothing useful
     // to teach (loadButtonMode==='hidden' with no workout attached, up/down has no effect at all).
     const gestureHintContent = useMemo(
-        () => getGestureHintContent({ workoutAttached, loadButtonMode, loadIncrementPct, swipesLocked: swipeLock?.locked }),
-        [workoutAttached, loadButtonMode, loadIncrementPct, swipeLock?.locked]
+        () => getGestureHintContent({ workoutAttached, loadButtonMode, loadIncrementPct, swipesLocked: swipeLock?.locked, remoteControls: gestureHint?.remoteControls }),
+        [workoutAttached, loadButtonMode, loadIncrementPct, swipeLock?.locked, gestureHint?.remoteControls]
     );
 
     // Same visibility condition the existing corner map below already uses (unchanged, §1.3.1).
@@ -404,6 +405,7 @@ export const GPXTourPageView = (props: GPXTourPageViewProps) => {
                             mapPoints={routeData?.points as RoutePoint[]}
                             transformPosition={transformPosition}
                             onStopWorkout={onStopWorkout}
+                            prevRidesExpanded={hasRemoteKeys() ? prevRides?.mode !== 'condensed' : undefined}
                             onExpandPrevRides={onExpandPrevRides}
                             onCollapsePrevRides={onCollapsePrevRides}
                             onVisibleRowsChange={onSetPrevRidesVisibleRows}
@@ -489,7 +491,7 @@ export const GPXTourPageView = (props: GPXTourPageViewProps) => {
                 ) : mainContent
             )}
 
-            {!startOverlayProps && <RideSwipeFeedback visible={swipeToast.visible} message={swipeToast.message} onUndo={swipeToast.onUndo} />}
+            {!startOverlayProps && <RideSwipeFeedback visible={swipeToast.visible} message={swipeToast.message} onUndo={swipeToast.onUndo} undoKey={swipeToast.undoKey} />}
 
             {!startOverlayProps && <AutosaveNotice displayProps={displayProps} />}
 

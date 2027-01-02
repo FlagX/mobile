@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, fireEvent, act } from '@testing-library/react-native';
 import { RideViewRestrictionNotice } from './RideViewRestrictionNotice';
+import * as remoteKeys from '../../bindings/remoteKeys';
 
 const TEXT = "Street View isn't available in simulated rides. Showing the Map instead.";
 const message = {
@@ -90,5 +91,31 @@ describe('RideViewRestrictionNotice', () => {
         rerender(<RideViewRestrictionNotice notice={{ ...message, id: 4 }} onAction={jest.fn()} onClose={jest.fn()} />);
 
         expect(getByText(TEXT)).toBeTruthy();
+    });
+
+    describe('on a TV', () => {
+        const remoteHint = 'Press OK for the menu.';
+        const show = (remoteKeysReported: boolean) => {
+            jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(remoteKeysReported);
+            return render(<RideViewRestrictionNotice notice={{ ...message, remoteHint }} onAction={jest.fn()} onClose={jest.fn()} />);
+        };
+
+        afterEach(() => jest.restoreAllMocks());
+
+        it('shows the hint of the service instead of links a remote can not reach', () => {
+            const { getByText, queryByText, queryByLabelText } = show(true);
+
+            expect(getByText(TEXT)).toBeTruthy();
+            expect(getByText(remoteHint)).toBeTruthy();
+            expect(queryByText('How to get Street View')).toBeNull();
+            expect(queryByLabelText('Close')).toBeNull();
+        });
+
+        it('keeps the links if the installed app does not report the keys', () => {
+            const { getByText, queryByText } = show(false);
+
+            expect(getByText('How to get Street View')).toBeTruthy();
+            expect(queryByText(remoteHint)).toBeNull();
+        });
     });
 });

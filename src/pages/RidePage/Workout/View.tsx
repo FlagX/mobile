@@ -3,7 +3,6 @@ import { Platform, StyleSheet, View } from 'react-native';
 import DeviceInfo from 'react-native-device-info';
 import type { IObserver, WorkoutGraphActuals, WorkoutRidePageDisplayProps } from 'incyclist-services';
 import {
-    Button,
     Dynamic,
     MainBackground,
     RideDashboard,
@@ -21,6 +20,7 @@ import { getTvInsets } from '../../../utils/tvInsets';
 import { getGestureHintContent } from '../gestureHintContent';
 import { getSwipeToast } from '../swipeToast';
 import { AutosaveNotice } from '../components/AutosaveNotice';
+import { RideMenuButton } from '../components/RideMenuButton';
 
 // WorkoutGraphView's default axisFontSize (10, phone-tuned) reads as illegibly small on a
 // tablet's much larger physical screen — confirmed unreadable via real tablet ride testing
@@ -67,10 +67,6 @@ export interface WorkoutRidePageViewProps {
     onUndoStepBurst?: () => void;
     onUndoLoadBurst?: () => void;
 }
-
-const MenuButton = React.memo(({ onPress }: { onPress: () => void }) => (
-    <Button id="menu" label="Menu" primary={true} onClick={onPress} />
-));
 
 /**
  * Pure view for the Workout ride screen (workout-mobile-hld.md §3.2/§5, session 5.6). Composes
@@ -120,8 +116,8 @@ export const WorkoutRidePageView = (props: WorkoutRidePageViewProps) => {
     // copy can't drift apart for what is, per mode, the exact same swipe behaviour. A Workout ride
     // always has a workout attached, so this always resolves to the "workoutAttached" content.
     const gestureHintContent = useMemo(
-        () => getGestureHintContent({ workoutAttached: true, loadIncrementPct, swipesLocked: swipeLock?.locked }),
-        [loadIncrementPct, swipeLock?.locked]
+        () => getGestureHintContent({ workoutAttached: true, loadIncrementPct, swipesLocked: swipeLock?.locked, remoteControls: gestureHint?.remoteControls }),
+        [loadIncrementPct, swipeLock?.locked, gestureHint?.remoteControls]
     );
 
     // Measured, not analytically budgeted — unlike the 4.2 Storybook prototype (whose fixed-dp
@@ -158,7 +154,7 @@ export const WorkoutRidePageView = (props: WorkoutRidePageViewProps) => {
             <View style={[styles.middleBand, midBandTopStyle]} onLayout={onMidBandLayout}>
                 <View style={isCompact ? styles.menuButtonCompact : styles.menuButtonTablet}>
                     <View style={styles.menuButtonRow}>
-                        <MenuButton onPress={onMenuOpen} />
+                        <RideMenuButton onPress={onMenuOpen} menuOpen={!!menuProps} />
                         {swipeLock?.locked && (
                             <SwipeLockChip compact={isCompact} detail={swipeLock.chipDetail} onPress={onMenuOpen} />
                         )}
@@ -215,7 +211,7 @@ export const WorkoutRidePageView = (props: WorkoutRidePageViewProps) => {
             )}
 
             {/* Outside the GestureDetector: the UNDO button must not compete with the swipe recognizers */}
-            {!startOverlayProps && <RideSwipeFeedback visible={swipeToast.visible} message={swipeToast.message} onUndo={swipeToast.onUndo} />}
+            {!startOverlayProps && <RideSwipeFeedback visible={swipeToast.visible} message={swipeToast.message} onUndo={swipeToast.onUndo} undoKey={swipeToast.undoKey} />}
 
             {/* Sequenced strictly after StartRideDisplay clears, never alongside it (session 5.9
                 — replaces 5.6's StartRideDisplay-embedded legend). Visibility is entirely owned

@@ -1,4 +1,5 @@
 import { getSwipeToast } from './swipeToast';
+import * as remoteKeys from '../../bindings/remoteKeys';
 
 const feedback = { visible: true, message: '+1%' };
 const noFeedback = { visible: false, message: '' };
@@ -42,5 +43,22 @@ describe('getSwipeToast', () => {
             feedback: noFeedback, stepBurst: { label: 'Step Forward ▶', netSteps: 1, canUndo: true }, menuOpen: true, ...handlers,
         });
         expect(toast.visible).toBe(true);
+    });
+
+    describe('on a TV', () => {
+        const isTV = () => jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(true);
+        afterEach(() => jest.restoreAllMocks());
+
+        it('names Back as the key for UNDO while riding', () => {
+            isTV();
+            const loadBurst = { label: '+10 W', canUndo: true };
+            expect(getSwipeToast({ feedback, loadBurst, menuOpen: false, ...handlers }).undoKey).toBe('Back');
+        });
+
+        it('names no key while the ride menu is open, where Back closes the menu', () => {
+            isTV();
+            const stepBurst = { label: 'Skipped 2 steps', netSteps: 2, canUndo: true };
+            expect(getSwipeToast({ feedback, stepBurst, menuOpen: true, ...handlers }).undoKey).toBeUndefined();
+        });
     });
 });

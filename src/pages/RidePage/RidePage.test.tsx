@@ -156,6 +156,7 @@ jest.mock('../../hooks', () => ({
     }),
     useSwipeLockGesture: () => ({ gesture: undefined }),
     composeSwipeGestures: () => undefined,
+    useRemoteKeys: jest.fn(),
     // Side-effect-only hook (no return value) - stubbed out here since this file's
     // 'incyclist-services' mock has no getPageObserver() on its bare service object; the hook's
     // own subscription behaviour is covered by useWorkoutStepAudioSignal.test.ts.

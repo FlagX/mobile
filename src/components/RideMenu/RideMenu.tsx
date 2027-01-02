@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { RideMenuProps, ActiveDialog } from './types';
 import { getRidePageService } from 'incyclist-services';
 import { RideMenuView } from './RideMenuView';
@@ -85,6 +85,14 @@ export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{}, t
     const handleWorkoutSettings = useCallback(() => {
         setActiveDialog('workoutSettings');
     }, []);
+
+    // they change what the ride screen shows: close the menu, which covers a part of it
+    const actions = menuProps?.actions;
+    const extraActions = useMemo(() => (actions ?? []).map(({ id, label, final }) => ({
+        label,
+        final,
+        onPress: () => { service.onMenuAction(id); onClose(); },
+    })), [actions, service, onClose]);
 
     const handlePauseResume = useCallback(() => {
         if (showResume) {
@@ -174,6 +182,7 @@ export const RideMenu = ({ visible, finished, onClose, onCloseRidePage=()=>{}, t
             onGearSettings={handleGearSettings}
             onRideSettings={handleRideSettings}
             onWorkoutSettings={handleWorkoutSettings}
+            extraActions={extraActions}
             onDialogClose={handleDialogClose}
             onExitFromSummary={handleExitFromSummary}
             onRideViewHelp={handleRideViewHelp}

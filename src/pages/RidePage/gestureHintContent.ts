@@ -1,5 +1,6 @@
 import type { LoadButtonMode } from 'incyclist-services';
 import type { RideGestureHintLegendItem } from '../../components/RideGestureHintOverlay/types';
+import { hasRemoteKeys } from '../../bindings/remoteKeys';
 import { LARGE_LOAD_INCREMENT } from '../../hooks/ride/useRideGestures';
 import { SWIPES_LOCKED_REMINDER } from '../../components/SwipeLockChip/utils';
 
@@ -21,6 +22,8 @@ export interface GestureHintContentProps {
     /** Persisted swipe lock (display prop `swipeLock.locked`): the legend is replaced by the
      *  reminder that swipes are locked and how to unlock them. */
     swipesLocked?: boolean;
+    /** What the keys of a TV remote do (display prop `gestureHint.remoteControls`), shown instead. */
+    remoteControls?: GestureHintContent;
 }
 
 // getPowerRangeDeltaVal()'s convention (incyclist-services, WorkoutRideService) for the nominal
@@ -40,6 +43,10 @@ const nominalErgWatts = (magnitude: number) => (magnitude === 1 ? 5 : 50);
  * effect at all - showing a hint would just be noise.
  */
 export const getGestureHintContent = (props: GestureHintContentProps): GestureHintContent | null => {
+    // an older binary on a TV doesn't report the keys, so it must not explain them
+    if (props.remoteControls && hasRemoteKeys()) {
+        return props.remoteControls;
+    }
     const content = getSwipeLegendContent(props);
     if (content && props.swipesLocked) {
         return { message: content.message, legendIntro: SWIPES_LOCKED_REMINDER, legend: [] };

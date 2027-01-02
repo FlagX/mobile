@@ -29,4 +29,9 @@ describe('RideSwipeFeedback', () => {
         fireEvent.press(getByText('UNDO'));
         expect(onUndo).toHaveBeenCalledTimes(1);
     });
+
+    it('names the key that does the same on the UNDO button', () => {
+        const { getByText } = render(<RideSwipeFeedback visible={true} message="+5 W" onUndo={jest.fn()} undoKey="Back" />);
+        expect(getByText('UNDO (Back)')).toBeTruthy();
+    });
 });

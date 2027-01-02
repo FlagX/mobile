@@ -1,5 +1,6 @@
 import { getGestureHintContent } from './gestureHintContent';
 import { LARGE_LOAD_INCREMENT } from '../../hooks/ride/useRideGestures';
+import * as remoteKeys from '../../bindings/remoteKeys';
 
 describe('getGestureHintContent', () => {
 
@@ -75,5 +76,25 @@ describe('getGestureHintContent', () => {
         const content = getGestureHintContent({ workoutAttached: false, loadButtonMode: 'hidden', loadIncrementPct: 1, swipesLocked: true });
 
         expect(content).toBeNull();
+    });
+
+    describe('on a TV', () => {
+        const remoteControls = { message: 'Start', legendIntro: 'Use the keys of your remote:', legend: [{ symbol: 'OK', label: 'Menu', description: 'Press OK' }] };
+        const props = { workoutAttached: true, loadButtonMode: 'power' as const, loadIncrementPct: 1, remoteControls };
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        test('shows the keys of the remote, as provided by the service', () => {
+            jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(true);
+            expect(getGestureHintContent(props)).toBe(remoteControls);
+            expect(getGestureHintContent({ ...props, workoutAttached: false, loadButtonMode: 'hidden' })).toBe(remoteControls);
+        });
+
+        test('does not explain the keys if the installed app does not report them', () => {
+            jest.spyOn(remoteKeys, 'hasRemoteKeys').mockReturnValue(false);
+            expect(getGestureHintContent(props)?.legendIntro).toContain('Swipe');
+        });
     });
 });
