@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
     View,
     StyleSheet,
@@ -10,8 +10,11 @@ import {
     Platform,
     Text,
     DimensionValue,
-    Dimensions
+    Dimensions,
+    findNodeHandle,
+    BackHandler
 } from 'react-native';
+import { isTV } from '../../bindings/appInfo/channel';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import { SettingsSlideInProps } from './types';
@@ -65,7 +68,9 @@ export const SettingsSlideIn = ({
     // the real bottom edge by exactly that amount.
     const rawScreenHeight = Dimensions.get('screen').height;
     const totalSize = isCompact ? rawScreenHeight : (stripSize + panelWidth);
-    const { bottom: bottomInset } = useSafeAreaInsets();
+    const { bottom: bottomInset, left, right } = useSafeAreaInsets();
+    // on a TV, the shell doesn't inset the bar this panel is mounted in (see ListPageShell)
+    const sidePadding = isTV() ? { paddingLeft: left, paddingRight: right } : undefined;
     const compactRowHeight = isCompact
         ? computeCompactRowHeight(
             rawScreenHeight - stripSize - bottomInset - 2 * LIST_VERTICAL_PADDING,
@@ -79,6 +84,28 @@ export const SettingsSlideIn = ({
     // Track animation state to handle backdrop visibility and pointer events
     const [isAnimating, setIsAnimating] = useState(false);
     const [isFullyClosed, setIsFullyClosed] = useState(!visible);
+
+    // The panel lies over the page, which stays focusable. With a TV remote, the focus starts on
+    // the first section, and down from the last one leads to itself rather than to the page
+    // hidden below the panel (nextFocusDown takes the view's tag).
+    const [lastRowTag, setLastRowTag] = useState<number | undefined>(undefined);
+    const onLastRowRef = useCallback((node: React.ComponentRef<typeof TouchableOpacity> | null) => {
+        setLastRowTag(node ? findNodeHandle(node) ?? undefined : undefined);
+    }, []);
+
+    // Android Back (a TV remote's Back key, the system back gesture) closes the panel instead of
+    // leaving the app. Registered while open, after the app-level handler, so it is asked first.
+    useEffect(() => {
+        if (Platform.OS !== 'android' || !visible) {
+            return undefined;
+        }
+        const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+            logEvent({ message: 'back pressed', eventSource: 'user' });
+            onClose();
+            return true;
+        });
+        return () => subscription.remove();
+    }, [visible, onClose, logEvent]);
     const hasMountedRef = useRef(false);
 
     useEffect(() => {
@@ -143,7 +170,7 @@ export const SettingsSlideIn = ({
             testID="settings-slide-in"
         >
             {/* Backdrop */}
-            <TouchableWithoutFeedback onPress={onClose}>
+            <TouchableWithoutFeedback onPress={onClose} focusable={!isTV()} accessible={!isTV()}>
                 <View 
                     style={[styles.backdrop, { opacity: backdropOpacity }]} 
                     pointerEvents={backdropPointerEvents} 
@@ -162,6 +189,12 @@ export const SettingsSlideIn = ({
                 {/* Transparent Tap Zone */}
                 <TouchableOpacity 
                     onPress={onClose} 
+                    // the remote closes the panel with Back; elsewhere this is the way to close it
+                    // with a screen reader
+                    focusable={!isTV()}
+                    accessible={!isTV()}
+                    accessibilityRole="button"
+                    accessibilityLabel="Close settings"
                     style={[styles.stripZone, dynamicStripStyle]} 
                     testID="settings-slide-in-tap-zone"
                 />
@@ -173,12 +206,15 @@ export const SettingsSlideIn = ({
                 >
                     <ScrollView
                         style={styles.content}
-                        contentContainerStyle={isCompact ? styles.contentContainerCompact : styles.contentContainer}
+                        contentContainerStyle={[isCompact ? styles.contentContainerCompact : styles.contentContainer, sidePadding]}
                         testID="settings-slide-in-scroll"
                     >
-                        {sections.map((section) => (
+                        {sections.map((section, index) => (
                             <TouchableOpacity
                                 key={section.label}
+                                ref={index === sections.length - 1 ? onLastRowRef : undefined}
+                                hasTVPreferredFocus={isTV() && visible && index === 0}
+                                nextFocusDown={isTV() && index === sections.length - 1 ? lastRowTag : undefined}
                                 style={compactRowHeight === undefined
                                     ? styles.row
                                     : [styles.row, styles.rowCompact, { height: compactRowHeight }]}

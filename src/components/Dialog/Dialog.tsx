@@ -18,6 +18,7 @@ import {
     useWindowDimensions,
     Keyboard,
 } from 'react-native';
+import { isTV } from '../../bindings/appInfo/channel';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ButtonBar } from '../ButtonBar';
 import { colors, textSizes } from '../../theme';
@@ -129,6 +130,7 @@ export const Dialog = ({
     visible = true,
     nested = false,
     onOutsideClick,
+    onBack,
     slideFrom,
     scrollable = true,
     footerNote,
@@ -163,6 +165,8 @@ export const Dialog = ({
         }
         onOutsideClick?.();
     }, [onOutsideClick]);
+
+    const onRequestClose = (isTV() ? onBack : undefined) ?? onOutsideClick;
 
     const isCompact = layout === 'compact';
     const NAV_BAR_HEIGHT = 56;
@@ -280,7 +284,7 @@ export const Dialog = ({
                 supportedOrientations={['landscape']}
                 animationType="none"
                 presentationStyle="overFullScreen"
-                onRequestClose={onOutsideClick}
+                onRequestClose={onRequestClose}
                 statusBarTranslucent
                 navigationBarTranslucent
             >
@@ -294,6 +298,10 @@ export const Dialog = ({
                                 style={styles.strip}
                                 onPress={onOutsideTap}
                                 activeOpacity={1}
+                                // an invisible tap zone, not a control: keep it out of the D-pad
+                                // focus (accessible makes a view focusable on Android)
+                                focusable={false}
+                                accessible={false}
                             />
                             <BackgroundContainer
                                 colors={gradientColors}
@@ -325,16 +333,16 @@ export const Dialog = ({
             transparent
             visible={isModalActive}
             animationType="fade"
-            onRequestClose={onOutsideClick}
+            onRequestClose={onRequestClose}
             presentationStyle="overFullScreen"
             supportedOrientations={['landscape']}
             statusBarTranslucent
             navigationBarTranslucent
         >
             <GestureHandlerRootView style={[styles.fullScreenWrapper, keyboardSpaceStyle]}>
-                <TouchableWithoutFeedback onPress={onOutsideTap}>
+                <TouchableWithoutFeedback onPress={onOutsideTap} focusable={false} accessible={false}>
                     <View style={styles.overlay}>
-                        <TouchableWithoutFeedback>
+                        <TouchableWithoutFeedback focusable={false} accessible={false}>
                             <BackgroundContainer
                                 colors={gradientColors}
                                 style={[backgroundStyle, style]}

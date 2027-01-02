@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useRef } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity, Platform, ScrollView } from 'react-native'
+import { isTV } from '../../bindings/appInfo/channel'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { InterfaceDisplayProps } from 'incyclist-services'
 
@@ -13,7 +14,7 @@ import { LocationPermissionDialog } from '../../components/LocationPermissionDia
 import { useScreenLayout } from '../../hooks'
 import ExitIcon from '../../assets/icons/exit.svg'
 import type { PairingPageViewProps } from './types'
-import { getStatusLinkHandler } from './utils'
+import { getStatusLinkHandler, getTvButtons } from './utils'
 
 // the helper panel's width beside the tiles
 const PANEL_WIDTH_PHONE = 300
@@ -34,6 +35,16 @@ export const PairingPageView = (props: PairingPageViewProps) => {
     )
 
     const helperOpen = helper !== undefined && helper.phase !== 'hidden'
+    // on a TV, closing the helper returns the focus to the link that opened it - only then, not each time
+    // the status changes to one with a link
+    const refHelperWasOpen = useRef(false)
+    const helperJustClosed = refHelperWasOpen.current && !helperOpen
+    useEffect(() => {
+        refHelperWasOpen.current = helperOpen
+    }, [helperOpen])
+
+    const buttons = useMemo(() => isTV() ? getTvButtons(props.buttons) : props.buttons, [props.buttons])
+
     // on a phone, the helper's panel leaves too little room for tiles: the required row becomes status bars
     const showBars = helperOpen && compact
     // the bars and the panel reach the screen's edges, where a phone has its notch. The tiles don't, and
@@ -76,6 +87,7 @@ export const PairingPageView = (props: PairingPageViewProps) => {
                                     // the helper beside it can't solve a Bluetooth issue, so that link stays
                                     stateOnly={showBars && !status.action}
                                     onLinkPress={onStatusLink}
+                                    focusLink={helperJustClosed}
                                 />
                             </View>
                         )}
@@ -92,7 +104,7 @@ export const PairingPageView = (props: PairingPageViewProps) => {
 
                         {/* exactly the page service's buttons, never filtered or added to */}
                         <View testID="pairing-page-buttons" style={styles.rowButtons}>
-                            {props.buttons && <ButtonBar buttons={props.buttons} />}
+                            {buttons && <ButtonBar buttons={buttons} />}
                         </View>
                     </View>
 
@@ -144,8 +156,9 @@ const styles = StyleSheet.create({
     rowButtons: {},
     interfaceOverlay: {
         position: 'absolute',
-        top: 20,
-        right: 20,
+        // on a TV, everything is larger: further up, the icons stay clear of the tiles
+        top: isTV() ? 0 : 20,
+        right: isTV() ? 8 : 20,
         flexDirection: 'row', // Icons will sit side-by-side
         zIndex: 999, // Ensures it floats above MainBackground children
         alignItems: 'flex-start',

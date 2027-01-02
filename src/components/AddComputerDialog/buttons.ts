@@ -33,7 +33,8 @@ const getFailedButtons = (screen: Extract<AddComputerScreen, { kind: 'failed' }>
 
 /** The dialog can always be left with Done; a computer whose routes could not be loaded can be checked again. */
 const getConnectedButtons = (screen: Extract<AddComputerScreen, { kind: 'connected' }>, h: ScreenHandlers): ButtonProps[] => {
-    const done: ButtonProps = { label: 'Done', onClick: h.onDone, primary: true };
+    // on a TV, the focus starts here and not in the name field, whose keyboard would cover the page
+    const done: ButtonProps = { label: 'Done', onClick: h.onDone, primary: true, preferredFocus: true };
     const retry = !screen.already && (screen.sync === 'failed' || screen.sync === 'media-unavailable');
     return retry ? [{ label: 'Check Again', onClick: h.onCheckAgain }, done] : [done];
 };

@@ -707,7 +707,7 @@ export const RouteDetailsView = (props: RouteDetailsViewProps) => {
     });
 
     const startButtons = canStartWithVideo ? [
-        { label: 'Start', primary: true, needsValidInput: true, onClick: () => onStart(data) },
+        { label: 'Start', primary: true, preferredFocus: true, needsValidInput: true, onClick: () => onStart(data) },
         ...(showAddWorkoutButton ? [{ label: 'Add Workout', needsValidInput: true, onClick: () => onAddWorkout(data) }] : [])
     ] : []
 

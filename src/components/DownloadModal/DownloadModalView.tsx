@@ -206,7 +206,9 @@ export const DownloadModalView = memo(({
             visible={visible}
             variant="details"
             onOutsideClick={onClose}
-            buttons={[{ label: 'Close', onClick: onClose, primary: true }]}
+            // on a TV, the focus starts on Close: on a row's Stop, an OK right after starting a
+            // download stopped it
+            buttons={[{ label: 'Close', onClick: onClose, primary: true, preferredFocus: true }]}
         >
             <View style={styles.container}>
                 {(rows??[]).length === 0 ? (

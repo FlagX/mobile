@@ -208,9 +208,9 @@ const FilterSelect = (props: any) => {
                 supportedOrientations={['landscape']}
                 onRequestClose={() => onOpen(null)}
             >
-                <TouchableWithoutFeedback onPress={() => onOpen(null)}>
+                <TouchableWithoutFeedback onPress={() => onOpen(null)} focusable={false} accessible={false}>
                     <View style={styles.modalBackdrop}>
-                        <TouchableWithoutFeedback>
+                        <TouchableWithoutFeedback focusable={false} accessible={false}>
                             <ScrollView
                                 style={[
                                     styles.dropdownList,

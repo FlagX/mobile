@@ -42,6 +42,7 @@ export const WorkoutItemView = (props: WorkoutItemViewProps) => {
                 onPress={handlePress}
                 onLongPress={deleteAction.onLongPress}
                 delayLongPress={DELETE_LONG_PRESS_MS}
+                {...deleteAction.tvRowProps}
                 activeOpacity={0.9}
             >
                 <View style={styles.graphColumn}>
@@ -74,9 +75,11 @@ export const WorkoutItemView = (props: WorkoutItemViewProps) => {
                 </View>
             </TouchableOpacity>
             {deleteAction.open && (
-                <TouchableOpacity style={styles.deleteAction} onPress={handleDelete}>
-                    <Text style={styles.deleteText}>Delete</Text>
-                </TouchableOpacity>
+                <View {...deleteAction.tvDeleteAreaProps}>
+                    <TouchableOpacity style={styles.deleteAction} onPress={handleDelete} hasTVPreferredFocus={deleteAction.focusDelete}>
+                        <Text style={styles.deleteText}>Delete</Text>
+                    </TouchableOpacity>
+                </View>
             )}
         </View>
     );

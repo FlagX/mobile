@@ -54,6 +54,7 @@ export const ActivityListItemView = memo((props: ActivityListItemViewProps) => {
                 onPress={handlePress}
                 onLongPress={deleteAction.onLongPress}
                 delayLongPress={DELETE_LONG_PRESS_MS}
+                {...deleteAction.tvRowProps}
                 activeOpacity={0.7}
             >
                 <View style={styles.leftSection}>
@@ -89,9 +90,11 @@ export const ActivityListItemView = memo((props: ActivityListItemViewProps) => {
                 </View>
             </TouchableOpacity>
             {deleteAction.open && (
-                <TouchableOpacity style={styles.deleteAction} onPress={handleDelete}>
-                    <Text style={styles.deleteText}>Delete</Text>
-                </TouchableOpacity>
+                <View {...deleteAction.tvDeleteAreaProps}>
+                    <TouchableOpacity style={styles.deleteAction} onPress={handleDelete} hasTVPreferredFocus={deleteAction.focusDelete}>
+                        <Text style={styles.deleteText}>Delete</Text>
+                    </TouchableOpacity>
+                </View>
             )}
         </View>
     );

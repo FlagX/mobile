@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { editTextInPlace } from './keyboard';
+import { editTextInPlace, numberKeyboardType } from './keyboard';
 
 describe('editTextInPlace', () => {
     afterEach(() => {
@@ -28,5 +28,28 @@ describe('editTextInPlace', () => {
     test('iOS: edits in place (the setting only applies to Android)', () => {
         jest.replaceProperty(Platform, 'OS', 'ios');
         expect(editTextInPlace()).toBe(true);
+    });
+});
+
+describe('numberKeyboardType', () => {
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    const givenTV = (isTV: boolean) => {
+        jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(isTV);
+    };
+
+    test('phones and tablets: always the number keyboard', () => {
+        givenTV(false);
+        expect(numberKeyboardType(true)).toBe('numeric');
+        expect(numberKeyboardType(false)).toBe('numeric');
+    });
+
+    // a TV's number pad has no decimal point
+    test('TV: the full keyboard for values with decimals', () => {
+        givenTV(true);
+        expect(numberKeyboardType(true)).toBe('default');
+        expect(numberKeyboardType(false)).toBe('numeric');
     });
 });

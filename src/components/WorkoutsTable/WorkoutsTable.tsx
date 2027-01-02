@@ -78,7 +78,7 @@ const ScheduledRow = ({ item }: ScheduledRowProps) => {
     );
 };
 
-export const WorkoutsTable = ({ data, compact, onSelectGroup }: WorkoutsTableProps) => {
+export const WorkoutsTable = ({ data, compact, onSelectGroup, groupsNextFocusRight }: WorkoutsTableProps) => {
     const { upcoming, groups, workouts, isEmpty } = data;
     const { logEvent } = useLogging('WorkoutsTable');
 
@@ -255,6 +255,7 @@ export const WorkoutsTable = ({ data, compact, onSelectGroup }: WorkoutsTablePro
                                 value={groups.selected ?? ALL_GROUPS}
                                 allowNew={false}
                                 onValueChange={handleGroupChange}
+                                nextFocusRight={groupsNextFocusRight}
                             />
                         </View>
                     )}

@@ -19,11 +19,12 @@ export const BleInterfaceSettingsView = ({ enabled, bluetoothIssue, onClose, onD
         maxHeight: 0.9 * height,
     };
 
+    // on a TV, start on the button that solves the issue: the text has nothing to focus
     const buttons = useMemo<ButtonProps[]>(() => {
         const { link, action } = bluetoothIssue ?? {};
-        const solve: ButtonProps[] = link && action ? [{ label: link, primary: true, onClick: () => onAction(action) }] : [];
+        const solve: ButtonProps[] = link && action ? [{ label: link, primary: true, preferredFocus: true, onClick: () => onAction(action) }] : [];
         const disable: ButtonProps[] = enabled ? [{ label: 'Disable', primary: false, onClick: onDisable }] : [];
-        return [{ label: 'Close', primary: solve.length === 0, onClick: onClose }, ...disable, ...solve];
+        return [{ label: 'Close', primary: solve.length === 0, preferredFocus: solve.length === 0, onClick: onClose }, ...disable, ...solve];
     }, [bluetoothIssue, enabled, onAction, onClose, onDisable]);
 
     return (

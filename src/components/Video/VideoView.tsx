@@ -1,6 +1,7 @@
 import React, { memo } from 'react';
 import { StyleSheet, View, DimensionValue } from 'react-native';
-import RNVideo, { BufferConfig, ResizeMode } from 'react-native-video';
+import { isTV } from '../../bindings/appInfo/channel';
+import RNVideo, { BufferConfig, ResizeMode, ViewType } from 'react-native-video';
 import { VideoViewProps } from './types';
 
 // Android only. The player default (2500ms) makes a seek take long to be confirmed, as it only
@@ -36,6 +37,9 @@ export const VideoView = memo((props: VideoViewProps) => {
                 ref={videoRef}
                 style={styles.video}
                 resizeMode={ResizeMode.COVER}
+                // react-native-video 6.19.0 ignores viewType on Android, hence our patch. Fixed upstream in
+                // 6.20.0 (TheWidlarzGroup/react-native-video#4871): with that version, the patch can go.
+                viewType={isTV() ? ViewType.TEXTURE : undefined}
                 rate={rate}
                 paused={paused} 
                 muted={muted}

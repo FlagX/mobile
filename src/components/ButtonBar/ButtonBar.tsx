@@ -1,5 +1,6 @@
 import React, { useRef } from 'react'
 import { View, TouchableOpacity, Text, StyleSheet } from 'react-native'
+import { isTV } from '../../bindings/appInfo/channel'
 import { colors } from '../../theme'
 import { ButtonBarProps, ButtonProps } from './types'
 import { useLogging, useScreenLayout } from '../../hooks'
@@ -13,7 +14,7 @@ import { commitPendingInput } from '../../utils/pendingInput'
 // overlap and turn near-misses into taps on the wrong button.
 const COMPACT_HIT_SLOP = { top: 8, bottom: 8, left: 6, right: 6 }
 
-export const Button = ({ id,label, primary,attention, disabled, needsValidInput, onClick }:ButtonProps) => {
+export const Button = ({ id,label, primary,attention, disabled, needsValidInput, onClick, preferredFocus }:ButtonProps) => {
     const {logEvent} = useLogging('Incyclist')
     const layout  = useScreenLayout()
     const isCompact = layout === 'compact'
@@ -40,6 +41,9 @@ export const Button = ({ id,label, primary,attention, disabled, needsValidInput,
     return (
         <TouchableOpacity onPress={onPress}
             disabled={disabled}
+            // Android applies it as requestFocus() (ReactViewManager); only on a TV, as it also
+            // makes the view focusable in touch mode, where a first tap would only focus it
+            hasTVPreferredFocus={isTV() && !!preferredFocus}
             hitSlop={isCompact ? COMPACT_HIT_SLOP : undefined}
             style={[styles.btn, bgStyle, isCompact && styles.btnCompact, disabled && styles.btnDisabled]}>
             <Text style={[ (primary||attention) ? styles.textPrimary : styles.textSecondary, isCompact && styles.textCompact, disabled && styles.textDisabled]}>
@@ -54,7 +58,7 @@ export const ButtonBar = ( {buttons}: ButtonBarProps) => {
 
     return (
         <View style={styles.bar}>
-            {buttons.map( (props:ButtonProps) => <Button key = {props.label} {...props} />)}
+            {buttons.map( (props:ButtonProps) => <Button key = {props.id ?? props.label} {...props} />)}
             
         </View>
     )
